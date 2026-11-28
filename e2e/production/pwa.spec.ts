@@ -55,6 +55,19 @@ test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度',
   await context.setOffline(true)
   const response = await page.reload()
   expect(response?.fromServiceWorker()).toBe(true)
+  // 图标地址带 ?v=<内容 hash>，断网时仍要从离线缓存读出（Service Worker 查缓存时忽略 v 参数）
+  const icons = await page.evaluate(async () => {
+    const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(link => link.href)
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!
+    const manifest = await (await fetch(manifestLink.href)).json() as { icons: { src: string }[] }
+    const urls = [...links, ...manifest.icons.map(icon => new URL(icon.src, manifestLink.href).href)]
+    return Promise.all(urls.map(async url => ({ url, status: (await fetch(url)).status })))
+  })
+  expect(icons).toHaveLength(6)
+  for (const icon of icons) {
+    expect(icon.url).toMatch(/\?v=[0-9a-f]{8}$/)
+    expect(icon.status).toBe(200)
+  }
   await page.waitForTimeout(3500)
   await drawOneRound(page)
   await expect(page.locator('.banner-winner')).toHaveCount(1)
