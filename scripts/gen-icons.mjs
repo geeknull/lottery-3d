@@ -1,5 +1,6 @@
 // 从 scripts/icons/ 的两个 SVG 生成 public/ 下全部图标。改了图标源文件后手动运行：
 //   node scripts/gen-icons.mjs
+// 文件名保持固定；index.html 和 manifest 里的引用由 vite.config.ts 在构建时自动加 ?v=<内容 hash>，不用手动改。
 // - ticket-large.svg：倾斜奖券，用于 48px 及以上（PWA 192/512、apple-touch、favicon.ico 的 48px）
 // - ticket-small.svg：横放粗线条版，用于标签栏 16/32px（favicon.ico 的 16/32px、favicon.svg）
 // apple-touch 和 maskable 需要铺满方形（iOS、Android 自己加圆角或裁形状），所以把圆角底换成直角；
