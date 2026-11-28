@@ -34,6 +34,7 @@ pnpm e2e        # 核心交互 E2E，独占 127.0.0.1:18180
 pnpm e2e:pwa    # 真实生产构建的离线/升级 E2E，独占 127.0.0.1:18181
 pnpm lint       # 代码检查
 pnpm lint:fix   # 代码检查并自动修复
+node scripts/gen-icons.mjs   # 改了 scripts/icons/*.svg 后重新生成 public/ 下的全部图标
 ```
 
 ## 部署
