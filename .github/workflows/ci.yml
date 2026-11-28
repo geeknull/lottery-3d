@@ -55,6 +55,13 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         with:
           path: dist
+      # 同一份 dist 另存成普通产物，供推送 dist 分支的任务取用（Pages 产物是 tar 包，不便复用）
+      - uses: actions/upload-artifact@v7
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        with:
+          name: site
+          path: dist
+          retention-days: 7
 
   deploy:
     # 只有非 PR（main 推送或手动触发）且 verify 全绿才部署
@@ -75,3 +82,33 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  publish-dist-branch:
+    # lottery.geeknull.com（Cloudflare Pages）和 lottery.geeknull.cn（阿里云 ESA Pages）都通过 Git 集成
+    # 发布 dist 分支，自己不构建。这里把 verify 通过的同一份 dist 推成该分支的唯一一个提交，
+    # 所以 GitHub 上不存这两家的凭证，没过 E2E 的版本也不会上线。
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    needs: verify
+    runs-on: ubuntu-latest
+    # 只用于推送 dist 分支
+    permissions:
+      contents: write
+    concurrency:
+      group: dist-branch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+      - name: 推送 dist 分支
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b dist
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "deploy: ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dist

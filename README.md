@@ -4,7 +4,11 @@
 
 ## 在线链接
 
-[https://geeknull.github.io/lottery-3d/](https://geeknull.github.io/lottery-3d/)
+- [https://lottery.geeknull.cn/](https://lottery.geeknull.cn/)（阿里云 ESA，国内访问用这个）
+- [https://lottery.geeknull.com/](https://lottery.geeknull.com/)（Cloudflare）
+- [https://geeknull.github.io/lottery-3d/](https://geeknull.github.io/lottery-3d/)（GitHub Pages）
+
+各地址发布同一份构建产物，但浏览器按地址分开保存配置、图片和中奖进度。活动从准备到结束只用一个地址；中途换地址要先导出配置和验证文件，再在新地址导入、恢复。
 
 ## 技术栈
 
@@ -34,7 +38,12 @@ pnpm lint:fix   # 代码检查并自动修复
 
 ## 部署
 
-push 到 `main` 分支后，GitHub Actions 会在 lint、单测、构建、核心 E2E 和生产 PWA E2E 通过后发布到 GitHub Pages（见 `.github/workflows/ci.yml`）。`gh-pages` 分支是旧部署方式的历史存档，已不参与部署。
+push 到 `main` 分支后，GitHub Actions 在 lint、单测、构建、核心 E2E 和生产 PWA E2E 通过后，把同一份 `dist` 发布到各个地址（见 `.github/workflows/ci.yml`）：
+
+- GitHub Pages：`actions/deploy-pages` 直接发布。
+- lottery.geeknull.com 和 lottery.geeknull.cn：CI 把 `dist` 强推成 `dist` 分支的唯一一个提交。Cloudflare Pages（项目 `lottery-3d`）和阿里云 ESA 函数和 Pages（应用 `lottery-3d`）都通过 Git 集成原样发布这个分支，不自己构建，GitHub 上不存这两家的凭证。Cloudflare 的项目、域名和 DNS 在 `geeknull/infra` 仓用 Terraform 管理；ESA 应用和 geeknull.cn 的解析在阿里云控制台。
+
+`gh-pages` 分支是旧部署方式的历史存档，已不参与部署。`dist` 分支只放构建产物，不要在上面提交。
 
 ## 项目介绍
 
