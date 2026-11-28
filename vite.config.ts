@@ -18,10 +18,12 @@ export default defineConfig({
         theme_color: '#021620',
         background_color: '#000000',
         display: 'standalone',
+        // 图标由 scripts/gen-icons.mjs 从 scripts/icons/*.svg 生成。maskable 单独一张：
+        // 满版底色、图案在中间 80% 安全区，Android 裁成圆形或圆角方形都不会切到图案。
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
