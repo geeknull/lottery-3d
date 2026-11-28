@@ -46,6 +46,10 @@ push 到 `main` 分支后，GitHub Actions 在 lint、单测、构建、核心 E
 
 `gh-pages` 分支是旧部署方式的历史存档，已不参与部署。`dist` 分支只放构建产物，不要在上面提交。
 
+两家都靠各自的 GitHub App 收到 `dist` 的推送：GitHub 设置里 Cloudflare Workers and Pages、AlibabaCloud ESA 的仓库访问范围都必须包含本仓库，少了哪个，那个地址就不会自动更新。
+
+缓存：入口文件（`/`、`index.html`、`sw.js`、`manifest.webmanifest`、`release-notes.json`）在两边都不会长期停在边缘。2026-11-28 实测，`dist` 推送后约 30 秒两家部署完成，两个地址 1～2 秒内返回新的 `sw.js`；从旧版页面能检测到更新，应用后断网打开的是新版。ESA 站点上另有一条只匹配 lottery.geeknull.cn 入口文件的缓存规则，让浏览器不缓存它们。
+
 ## 项目介绍
 
 基于 `moshang-xc` 的例子主要进行了如下修改：
