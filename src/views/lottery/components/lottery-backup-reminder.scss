@@ -1,21 +1,20 @@
-// 奖项抽完的备份提醒：底部居中的窄条，落在中奖卡片和屏幕底边之间，
-// 避开左下的抽奖按钮、右下的视角复位和更新提示。样式与更新提示一致。
-// 层级在舞台之上、所有面板（1000）和中奖名单浮层（999）之下，不能挡住面板底部的按钮。
+// 奖项抽完的备份提醒：悬浮在顶栏下方右上角，完全避开中央揭晓横幅、
+// 舞台底中演出胶囊、底部控制坞和右下视角复位；层级低于全屏配置/公平性弹窗（1000）。
 .lottery-backup-reminder {
   position: fixed;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
+  top: 66px;
+  right: 20px;
   z-index: 950;
-  width: max-content;
-  max-width: min(560px, calc(100vw - 40px));
-  padding: 10px 14px;
+  width: min(390px, calc(100vw - 32px));
+  padding: 12px 16px;
   color: var(--text-bright);
-  background: rgba(var(--hud-bg-rgb), 0.95);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.5);
-  border-radius: 8px;
-  box-shadow: 0 0 18px rgba(var(--accent-light-rgb), 0.25);
-  animation: backup-reminder-in 0.35s ease;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-mid);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+  animation: backup-reminder-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 
   .backup-text {
     margin: 0;
@@ -60,10 +59,10 @@
 @keyframes backup-reminder-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translateY(-10px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }

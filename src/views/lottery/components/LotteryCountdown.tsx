@@ -17,8 +17,9 @@ export default function LotteryCountdown() {
   }
 
   return (
-    <div className="lottery-countdown">
-      <span className="countdown-num" key={n}>{n === 0 ? 'GO!' : n}</span>
+    <div className="lottery-countdown" aria-hidden="true">
+      <span className="countdown-ring" key={`ring-${n}`} />
+      <span className="countdown-num" key={n}>{n === 0 ? 'GO' : n}</span>
     </div>
   )
 }

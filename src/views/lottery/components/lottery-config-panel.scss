@@ -86,17 +86,109 @@
     }
   }
 
+  .preset-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    max-width: 780px;
+
+    .preset-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 10px 12px;
+      text-align: left;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-bright);
+
+      strong {
+        font-size: 14px;
+      }
+
+      span {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.4;
+      }
+
+      &.selected {
+        border-color: var(--accent);
+        background: rgba(var(--accent-glow-rgb), 0.14);
+      }
+    }
+  }
+
+  .appearance-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-bottom: 12px;
+
+    .appearance-label {
+      min-width: 88px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .segmented-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seg-option {
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+
+      &.selected {
+        border-color: var(--accent);
+        background: rgba(var(--accent-glow-rgb), 0.18);
+        color: var(--text-bright);
+      }
+
+      &:disabled {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-top: 6px;
+  }
+
   // 主题选择：每个按钮用各自主题的代表色，选中加亮边框
   .theme-options {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
 
     .theme-option {
-      padding: 8px 18px;
-      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 9px;
       border: 1px solid transparent;
       cursor: pointer;
       color: #fff;
+
+      .theme-swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex: none;
+      }
 
       &.theme-cyan {
         background: rgba(0, 127, 127, 0.55);

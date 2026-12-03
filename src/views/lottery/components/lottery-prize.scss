@@ -1,49 +1,83 @@
+// =============================================================================
+// 奖项控制区（支持 3 种场景位置：bottom 底部一体化控制坞 / left 经典左栏 / top 顶部极简胶囊）
+// =============================================================================
+
 .prize-wrap {
-  height: 100%;
-  width: 10vw;
-  min-width: 320px;
-  display: flex;
-  flex-direction: column;
-}
-.prize-list {
-  //height: 100%;
-  flex: 1;
-  min-height: 0; // 关键：允许在矮屏下收缩，否则会把底部操作区顶出屏幕
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  align-items: center;
-}
-.prize-item {
-  padding: 10px;
-  display: flex;
-  align-items: center;
-  border-radius: 4px;
-  flex-wrap: nowrap;
-  background-color: rgba(var(--accent-dark-rgb), 0.37);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.25);
-  color: rgba(var(--accent-light-rgb), 0.75);
-  width: 80%;
-  height: 80px;
+  z-index: 12;
   box-sizing: border-box;
-  transition: transform 1s ease-in;
+}
+
+.prize-list {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  transition: opacity 0.35s ease;
+}
+
+.prize-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   cursor: pointer;
-  //margin-bottom: 40px;
-  &:last-child {
-    margin-bottom: 0;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-mid);
+    color: var(--text-bright);
+  }
+
+  &.shine {
+    background: var(--surface-elevated);
+    border-color: var(--border-bright);
+    color: var(--text-bright);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  &.done {
+    opacity: 0.62;
   }
 
   .prize-item-left {
-    width: 60px;
-    margin-right: 10px;
+    flex: none;
+    width: 38px;
+    height: 38px;
 
     img {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+      border-radius: 9px;
+      object-fit: cover;
       display: block;
+      border: 1px solid var(--border-subtle);
     }
+  }
+
+  .prize-item-emblem {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: rgba(var(--accent-glow-rgb), 0.10);
+    border: 1px solid var(--border-subtle);
+  }
+
+  &.shine .prize-item-emblem {
+    color: var(--stage-bg-deep);
+    background: var(--accent);
+    border-color: transparent;
   }
 
   .prize-item-right {
@@ -51,188 +85,296 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    gap: 5px;
 
     .prize-item-title {
-      font-size: 20px;
-      font-weight: bold;
-      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text-bright);
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
+
     .prize-item-count-wrap {
       width: 100%;
+
       .prize-item-counts {
         display: flex;
-        flex-wrap: wrap;
         justify-content: space-between;
-        gap: 2px 8px;
-        margin-bottom: 3px;
-        color: #fff;
-        font-size: 12px;
-        line-height: 16px;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 4px;
+        color: var(--text-secondary);
+        font-size: 11px;
+        line-height: 14px;
         font-variant-numeric: tabular-nums;
       }
+
       .prize-item-count-text {
-        font-weight: bold;
+        font-weight: 600;
+        color: var(--text-bright);
+        white-space: nowrap;
+      }
+
+      .prize-item-remaining {
+        color: var(--text-muted);
+        white-space: nowrap;
       }
     }
+
     .progress {
-      background: rgba(0, 0, 0, 0.5);
-      padding: 1px;
-      box-sizing: border-box;
+      background: rgba(255, 255, 255, 0.10);
       overflow: hidden;
-      border-radius: 1vh;
+      border-radius: 999px;
       width: 100%;
-      height: 5px;
-    }
+      height: 4px;
 
-    .progress .progress-bar {
-      border-radius: 1.8vh;
-      position: relative;
-      animation: animate-positive 2s;
-      // 跟随主题色（原为写死的红色 #d9534f）
-      background: linear-gradient(90deg, rgba(var(--accent-dark-rgb), 0.9), rgb(var(--accent-glow-rgb)));
-      //height: 1.8vh;
-      height: 100%;
-      transition: width 0.6s ease;
-    }
-    .progress-bar.active {
-      // 只保留一次性的入场增长动画；原来的无限滚动条纹动画作用在主题渐变背景的
-      // background-position 上会让整条来回闪烁（纯色时无害，换成渐变后暴露），去掉。
-      animation: animate-positive 2s;
-    }
-
-    .progress-bar-striped {
-      background-image: linear-gradient(
-        45deg,
-        rgba(255, 255, 255, 0.15) 25%,
-        transparent 25%,
-        transparent 50%,
-        rgba(255, 255, 255, 0.15) 50%,
-        rgba(255, 255, 255, 0.15) 75%,
-        transparent 75%,
-        transparent
-      );
-      -webkit-background-size: 8px 8px;
-      background-size: 8px 8px;
-    }
-
-    @keyframes animate-positive {
-      0% {
-        width: 0;
-      }
-    }
-
-    @keyframes progress-bar-stripes {
-      from {
-        background-position: 8px 0;
-      }
-
-      to {
-        background-position: 0 0;
+      .progress-bar {
+        border-radius: 999px;
+        background: var(--accent);
+        height: 100%;
+        transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
       }
     }
   }
+}
 
-  &.shine {
-    box-shadow: 0 0 15px 0 rgba(var(--accent-glow-rgb), 0.5);
-    transform: scale(1.1);
-    transform-origin: left center;
-    position: relative;
-    overflow: hidden;
+// -----------------------------------------------------------------------------
+// 模式 1：底部一体化控制坞（默认 —— 全宽居中 3D 舞台）
+// -----------------------------------------------------------------------------
+:root[data-prize-dock='bottom'],
+:root:not([data-prize-dock]) {
+  .prize-wrap {
+    flex: none;
+    width: calc(100% - 36px);
+    max-width: 1440px;
+    margin: 0 auto 14px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border-mid);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
   }
 
-  &.shine span {
-    position: absolute;
-    display: block;
+  .prize-list {
+    flex: 1;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 1px;
   }
 
-  &.shine span.line-1 {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--shine-color));
-    animation: animate1 1s linear infinite
-  }
+  .prize-item {
+    flex: 1 0 128px;
+    max-width: 196px;
+    padding: 7px 10px;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
 
-  @keyframes animate1 {
-    0% {
-      left: -100%;
+    .prize-item-emblem {
+      display: none;
     }
-    50%, 100% {
-      left: 100%;
+
+    .prize-item-left {
+      width: 32px;
+      height: 32px;
+    }
+
+    &.shine {
+      border-color: var(--winner-border);
+      background: rgba(var(--accent-glow-rgb), 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
   }
+}
 
-  &.shine span.line-2 {
-    top: -100%;
-    right: 0;
-    width: 2px;
+// -----------------------------------------------------------------------------
+// 模式 2：左侧竖排奖项轨（演播厅 / 经典复刻 / 多奖项友好）
+// -----------------------------------------------------------------------------
+:root[data-prize-dock='left'] {
+  .prize-wrap {
+    flex: none;
     height: 100%;
-    background: linear-gradient(180deg, transparent, var(--shine-color));
-    animation: animate2 1s linear infinite;
-    animation-delay: .25s
+    width: 268px;
+    padding: 8px 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
   }
 
-  @keyframes animate2 {
-    0% {
-      top: -100%;
-    }
-    50%, 100% {
-      top: 100%;
-    }
+  .prize-list {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    overflow-y: auto;
+    padding: 4px 2px;
   }
 
-  &.shine span.line-3 {
-    bottom: 0;
-    right: 0;
+  .prize-item {
     width: 100%;
-    height: 2px;
-    background: linear-gradient(270deg, transparent, var(--shine-color));
-    animation: animate3 1s linear infinite;
-    animation-delay: .50s
+    padding: 12px 13px;
+    flex-shrink: 0;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 模式 3：顶部极简悬浮胶囊（极致 92% 屏占比）
+// -----------------------------------------------------------------------------
+:root[data-prize-dock='top'] {
+  .prize-wrap {
+    display: contents;
   }
 
-  @keyframes animate3 {
-    0% {
-      right: -100%;
+  .prize-list {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    max-width: min(620px, calc(100vw - 440px));
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border-mid);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  .prize-item {
+    flex: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border-color: transparent;
+    background: transparent;
+    gap: 7px;
+
+    .prize-item-emblem {
+      display: none;
     }
-    50%, 100% {
-      right: 100%;
+
+    .prize-item-left {
+      width: 22px;
+      height: 22px;
+    }
+
+    .prize-item-right {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 6px;
+
+      .prize-item-title {
+        font-size: 13px;
+      }
+
+      .prize-item-count-wrap {
+        width: auto;
+
+        .prize-item-counts {
+          margin-bottom: 0;
+          gap: 5px;
+        }
+
+        .prize-item-remaining,
+        .progress {
+          display: none;
+        }
+      }
+    }
+
+    &.shine {
+      background: rgba(var(--accent-glow-rgb), 0.18);
+      border-color: var(--border-mid);
+      box-shadow: none;
+    }
+  }
+}
+
+// 经典赛博主题在左栏下保留经典高亮边光
+:root[data-theme='classic'] .prize-item.shine {
+  border-color: var(--shine-color);
+  box-shadow: 0 0 16px rgba(var(--accent-glow-rgb), 0.35);
+}
+
+// 窄屏与矮屏适配
+@media (max-width: 1024px) {
+  :root[data-prize-dock='bottom'],
+  :root:not([data-prize-dock]) {
+    .prize-wrap {
+      width: calc(100% - 20px);
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      gap: 10px;
+    }
+
+    .prize-item {
+      flex: 1 0 98px;
+      padding: 5px 8px;
     }
   }
 
-  &.shine span.line-4 {
-    bottom: -100%;
-    left: 0;
-    width: 2px;
-    height: 100%;
-    background: linear-gradient(360deg, transparent, var(--shine-color));
-    animation: animate4 1s linear infinite;
-    animation-delay: .75s
+  :root[data-prize-dock='top'] .prize-list {
+    max-width: calc(100vw - 240px);
   }
+}
 
-  @keyframes animate4 {
-    0% {
-      bottom: -100%;
+@media (max-width: 640px) {
+  :root[data-prize-dock='bottom'],
+  :root:not([data-prize-dock]) {
+    .prize-wrap {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 6px 8px;
     }
-    50%, 100% {
-      bottom: 100%;
+
+    .prize-item {
+      flex: 1 0 88px;
+    }
+  }
+}
+
+@media (max-height: 650px) {
+  :root[data-prize-dock='bottom'],
+  :root:not([data-prize-dock]) {
+    .prize-wrap {
+      margin-bottom: 8px;
+      padding: 6px 10px;
+    }
+
+    .prize-item {
+      padding: 5px 8px;
     }
   }
 
-  &.done {
-    position: relative;
-  }
+  :root[data-prize-dock='left'] {
+    .prize-wrap {
+      padding: 6px 10px 10px 14px;
+      gap: 8px;
+    }
 
-  &.done:after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    cursor: not-allowed;
+    .prize-list {
+      gap: 7px;
+    }
+
+    .prize-item {
+      padding: 8px 10px;
+    }
   }
 }

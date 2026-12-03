@@ -11,67 +11,130 @@
 
 .lottery-view-controls {
   position: absolute;
-  right: 20px;
-  bottom: 20px;
-  z-index: 5;
+  right: 18px;
+  bottom: 12px;
+  z-index: 8;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
+  transition: opacity 0.35s ease;
 }
 
 .lottery-view-hint {
-  color: rgba(var(--accent-light-rgb), 0.65);
+  color: var(--text-muted);
   font-size: 12px;
   white-space: nowrap;
-  text-shadow: 0 1px 4px #000;
 }
 
 .lottery-view-reset {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 13px;
-  border: 1px solid rgba(var(--accent-light-rgb), 0.4);
-  border-radius: 8px;
-  color: var(--text-bright);
-  background: rgba(var(--hud-bg-rgb), 0.88);
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
   }
 
   kbd {
     padding: 0 5px;
-    border: 1px solid rgba(var(--accent-light-rgb), 0.25);
-    border-radius: 3px;
-    color: rgba(var(--accent-light-rgb), 0.8);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    color: var(--text-muted);
     font: inherit;
-    font-size: 11px;
-    line-height: 20px;
+    font-size: 10px;
+    line-height: 18px;
   }
 
   &:hover:not(:disabled) {
-    border-color: rgba(var(--accent-light-rgb), 0.85);
-    background: rgba(var(--accent-dark-rgb), 0.8);
+    color: var(--text-bright);
+    border-color: var(--border-bright);
+    background: var(--surface-elevated);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--header-color);
-    outline-offset: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: wait;
+  }
+}
+
+// 揭晓演出控制胶囊：悬浮在 3D 舞台底部中央，解放左下角不再挤占矮屏
+.presentation-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-mid);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  color: var(--text-bright);
+  font-size: 12px;
+  max-width: calc(100% - 240px);
+
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font: inherit;
+    color: var(--text-secondary);
+    background: transparent;
+    white-space: nowrap;
+
+    &:hover:not(:disabled) {
+      color: var(--text-bright);
+      background: rgba(var(--accent-glow-rgb), 0.16);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+
+  .presentation-tools,
+  .presentation-groups {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .presentation-groups {
+    padding-left: 6px;
+    border-left: 1px solid var(--border-subtle);
+
+    span {
+      padding: 0 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--text-bright);
+    }
   }
 }
 
@@ -79,14 +142,19 @@
   visibility: hidden;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .lottery-view-controls {
     right: 12px;
-    bottom: 12px;
+    bottom: 10px;
   }
 
   .lottery-view-hint {
     display: none;
+  }
+
+  .presentation-controls {
+    max-width: calc(100% - 140px);
+    padding: 3px 6px;
   }
 }
 

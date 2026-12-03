@@ -8,7 +8,7 @@ import './lottery-win-banner.scss'
 
 interface RevealData { prizeName: string; prizeImg?: string; winners: Card[] }
 
-// A title above the result keeps the completed camera move visible.
+// 位于 3D 舞台容器顶部中央，自动对齐球体与中奖卡片，不写死侧栏偏移。
 export default function LotteryWinBanner() {
   const [reveal, setReveal] = useState<RevealData | null>(null)
   // 名单在页面生命周期内不变：重名者加工号（无工号用部门）后缀
@@ -22,14 +22,21 @@ export default function LotteryWinBanner() {
     return () => { bus.off('lottery-win-reveal', onReveal); unsubscribe() }
   }, [])
   if (!reveal) return null
-  return <button type="button" className="lottery-win-banner" onClick={() => setReveal(null)} aria-label={`收起${reveal.prizeName}揭晓标题`}>
-    {reveal.prizeImg && <img className="banner-prize-img" src={reveal.prizeImg} alt="" />}
-    <span className="banner-inner">
-      <span className="banner-congrats">恭喜中奖 · {reveal.winners.length} 位</span>
-      <span className="banner-prize-name">{reveal.prizeName}</span>
-    </span>
-    <span className="banner-winners" aria-live="polite">
-      {reveal.winners.map(w => <span className="banner-winner" key={w.id}>{labelOf(w)}</span>)}
-    </span>
-  </button>
+  return (
+    <button
+      type="button"
+      className="lottery-win-banner"
+      onClick={() => setReveal(null)}
+      aria-label={`收起${reveal.prizeName}揭晓标题`}
+    >
+      {reveal.prizeImg && <img className="banner-prize-img" src={reveal.prizeImg} alt="" />}
+      <span className="banner-inner">
+        <span className="banner-prize-name">{reveal.prizeName}</span>
+        <span className="banner-congrats">本轮中奖 {reveal.winners.length} 位</span>
+      </span>
+      <span className="banner-winners" aria-live="polite">
+        {reveal.winners.map(w => <span className="banner-winner" key={w.id}>{labelOf(w)}</span>)}
+      </span>
+    </button>
+  )
 }

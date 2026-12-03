@@ -8,10 +8,18 @@ export async function gotoFresh(page: Page) {
   await page.evaluate(() => {
     localStorage.removeItem('___lottery___')
     localStorage.removeItem('___lottery_config___')
+    localStorage.removeItem('___lottery_theme___')
+    localStorage.removeItem('___lottery_appearance___')
     localStorage.setItem('___lottery_countdown___', 'off') // 关倒计时，保持测试时序确定
   })
   await page.reload()
   await page.waitForTimeout(INIT_WAIT)
+}
+
+// 打开右上角「更多工具」菜单并点击其中的入口（公平性 / 历史 / 现场检查 / 独立彩排）
+export async function openMoreTool(page: Page, selector: string) {
+  await page.locator('.more-btn').click()
+  await page.locator(selector).click()
 }
 
 // 完整抽一轮：开始 → 等旋转 → 停 → 等开奖

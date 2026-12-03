@@ -4,206 +4,418 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
-.lottery-header {
+
+// 透明悬浮顶栏：彻底去掉旧版灰白实底条，视觉重心回归标题与 3D 舞台
+.stage-topbar {
   flex: none;
   height: 58px;
   width: 100%;
-  background-color: hsla(0,0%,100%,.1);
+  padding: 0 22px;
+  position: relative;
+  z-index: 14;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.lottery-header {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 460px);
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
   color: var(--header-color);
-  font-size: 26px;
-  font-weight: bold;
-  //position: fixed;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    width: 30px;
+    height: 1px;
+    flex: none;
+    background: linear-gradient(90deg, transparent, var(--accent));
+    opacity: 0.65;
+  }
+
+  &::after {
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
-.lottery-content {
-  flex: 1;
-  min-height: 0; // 不被 3D 球内容撑破，严格占据 header 以下高度，避免整列溢出视口
+
+:root[data-title-align='left'] .lottery-header {
+  position: static;
+  transform: none;
+  max-width: min(44vw, 520px);
+  font-size: clamp(18px, 1.7vw, 22px);
+  letter-spacing: 0.08em;
+
+  &::before,
+  &::after {
+    display: none;
+  }
+}
+
+:root[data-title-align='hidden'] .lottery-header {
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+// 经典赛博主题保留原版微弱顶栏分隔感
+:root[data-theme='classic'] .stage-topbar {
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(127, 255, 255, 0.14);
+}
+
+.stage-session-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-bright);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  z-index: 2;
+
+  a,
+  button {
+    font: inherit;
+    color: var(--text-bright);
+    padding: 3px 9px;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    white-space: nowrap;
+
+    &:hover {
+      border-color: var(--border-bright);
+      background: rgba(var(--accent-glow-rgb), 0.16);
+    }
+  }
+}
+
+.rehearsal-label {
+  color: #ffd166;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stage-topbar-right {
+  margin-left: auto;
   display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.35s ease;
 }
-// 右上角悬浮工具按钮组（配置 / 音乐），统一的赛博 HUD 风格
+
+// 统一 HUD 工具按钮：圆角矩形毛砂按钮（替代旧版 7 个高亮度霓虹大圆）
 .hud-btn {
-  position: fixed;
-  top: 6px; // 垂直居中于 58px header 内（6 + 46 = 52 < 58），不露出标题栏外
-  z-index: 6;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  display: flex;
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   user-select: none;
-  color: rgba(var(--accent-light-rgb), 0.85);
-  background: rgba(var(--hud-bg-rgb), 0.55);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.3);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 0 14px rgba(var(--accent-glow-rgb), 0.18), inset 0 0 10px rgba(var(--accent-glow-rgb), 0.08);
-  // 不在 transition 里包含 transform，避免与音乐播放时的旋转动画冲突
-  transition: border-color .25s, box-shadow .25s, color .25s, background-color .25s;
+  color: var(--text-secondary);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
 
   svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     display: block;
   }
 
-  &:hover {
+  &:hover,
+  &.open {
     color: var(--text-bright);
-    border-color: rgba(var(--accent-light-rgb), 0.75);
-    background: rgba(var(--hud-bg-rgb), 0.75);
-    box-shadow: 0 0 20px rgba(var(--accent-glow-rgb), 0.4), inset 0 0 12px rgba(var(--accent-glow-rgb), 0.15);
+    border-color: var(--border-bright);
+    background: var(--surface-elevated);
   }
 
-  // 能力不支持时置灰（如老浏览器无 BroadcastChannel 的双屏按钮），点击仍给 toast 提示
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   &.hud-disabled {
     opacity: 0.38;
     cursor: not-allowed;
 
     &:hover {
-      color: rgba(var(--accent-light-rgb), 0.85);
-      border-color: rgba(var(--accent-light-rgb), 0.3);
-      background: rgba(var(--hud-bg-rgb), 0.55);
-      box-shadow: 0 0 14px rgba(var(--accent-glow-rgb), 0.18), inset 0 0 10px rgba(var(--accent-glow-rgb), 0.08);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+      background: var(--surface-glass);
     }
   }
 
-  // hover 文字气泡：图标含义一目了然
   &[data-label]::after {
     content: attr(data-label);
     position: absolute;
-    top: 54px;
+    top: 46px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 3px 9px;
+    padding: 4px 9px;
     font-size: 12px;
     white-space: nowrap;
     color: var(--text-bright);
-    background: rgba(var(--hud-bg-rgb), 0.92);
-    border: 1px solid rgba(var(--accent-light-rgb), 0.35);
-    border-radius: 6px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border-mid);
+    border-radius: 7px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
     opacity: 0;
     pointer-events: none;
-    transition: opacity .18s;
+    transition: opacity 0.16s ease;
   }
+
   &[data-label]:hover::after {
     opacity: 1;
   }
-}
-.config-btn {
-  right: 68px;
-}
-.fullscreen-btn {
-  right: 124px;
-}
-.fairness-btn {
-  right: 180px;
-}
-.history-btn {
-  right: 236px;
-}
-.github-btn {
-  right: 292px;
-  text-decoration: none; // a 标签复用 hud-btn 样式，去掉默认下划线
-}
-.dual-screen-btn {
-  right: 348px;
-}
-// 窄屏（手机）：7 个 HUD 按钮按桌面间距横排会出屏，缩小尺寸 + 收紧间距塞进一行
-@media (max-width: 480px) {
-  .hud-btn {
-    width: 38px;
-    height: 38px;
-    top: 8px;
 
-    svg {
-      width: 18px;
-      height: 18px;
+  &.open[data-label]::after {
+    opacity: 0;
+  }
+}
+
+.more-menu-wrap {
+  position: relative;
+}
+
+.stage-more-menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  width: 196px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-mid);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 30;
+}
+
+.more-menu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-bright);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  small {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  &:hover {
+    background: rgba(var(--accent-glow-rgb), 0.15);
+    color: var(--text-bright);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+// 主舞台容器：根据 data-prize-dock 切换全宽底部横排 / 经典左栏 / 顶部极简胶囊
+.lottery-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+
+:root[data-prize-dock='bottom'] .lottery-content,
+:root:not([data-prize-dock]) .lottery-content {
+  flex-direction: column;
+
+  .lottery-3d-wrap {
+    order: 1;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .prize-wrap {
+    order: 2;
+  }
+}
+
+:root[data-prize-dock='left'] .lottery-content {
+  flex-direction: row;
+
+  .prize-wrap {
+    order: 1;
+  }
+
+  .lottery-3d-wrap {
+    order: 2;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+:root[data-prize-dock='top'] .lottery-content {
+  flex-direction: column;
+
+  .lottery-3d-wrap {
+    order: 1;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .prize-wrap {
+    order: 2;
+  }
+}
+
+// 演出专注模式：旋转与揭晓时柔化退隐外围非关键控件，鼠标移入或聚焦立刻恢复
+:root[data-focus-mode='on'] .lottery-wrap:is(
+  [data-stage-phase='spinning'],
+  [data-stage-phase='revealing'],
+  [data-stage-phase='presenting']
+) {
+  .stage-topbar-right,
+  .prize-list,
+  .secondary-actions,
+  .lottery-view-controls {
+    opacity: 0.36;
+    transition: opacity 0.35s ease;
+
+    &:hover,
+    &:focus-within {
+      opacity: 1;
     }
   }
-  .config-btn { right: 52px; }
-  .fullscreen-btn { right: 96px; }
-  .fairness-btn { right: 140px; }
-  .history-btn { right: 184px; }
-  .github-btn { right: 228px; }
-  .dual-screen-btn { right: 272px; }
 }
-// 控制窗连上后，展示窗自动隐藏操作 UI，投影画面只剩 3D 球 + 标题 + 揭晓 + 奖项进度
+
+// 控制窗连上后，展示窗自动隐藏操作 UI，投影画面只剩纯粹舞台 + 标题 + 揭晓 + 奖项进度
 .lottery-wrap.control-active {
   .lottery-action,
-  .hud-btn {
+  .stage-topbar-right,
+  .stage-session-tools,
+  .presentation-controls,
+  .lottery-view-controls {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.4s ease;
   }
-}
-// 主屏「退出双屏」逃生按钮：双屏控制期间常驻顶部中央，一键关副屏 + 恢复主屏操作
-.exit-dual-btn {
-  position: fixed;
-  top: 64px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  padding: 8px 22px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--text-bright);
-  background: rgba(var(--hud-bg-rgb), 0.92);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.6);
-  border-radius: 20px;
-  box-shadow: 0 0 16px rgba(var(--accent-glow-rgb), 0.3);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  animation: banner-in 0.35s ease;
 
-  &:hover {
-    background: rgba(var(--accent-light-rgb), 0.25);
-    border-color: rgba(var(--accent-light-rgb), 0.85);
+  .lottery-action {
+    display: none;
   }
 }
-// 中奖揭晓彩带画布：盖在 3D 场景上方、面板下方，不挡交互
+
+.lottery-wrap.is-rehearsal .lottery-header {
+  visibility: hidden;
+}
+
+// 主屏「退出双屏」逃生按钮
+.exit-dual-btn {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 7px 20px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-bright);
+  background: var(--surface-strong);
+  border: 1px solid var(--border-bright);
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+
+  &:hover {
+    background: var(--surface-elevated);
+  }
+}
+
+// 中奖揭晓彩带画布
 .lottery-confetti {
   position: fixed;
   inset: 0;
-  z-index: 800;
+  z-index: 6;
   pointer-events: none;
 }
 
-.stage-session-tools {
-  position: absolute;
-  left: 18px;
-  top: 14px;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--text-bright);
-  a, button { font: inherit; color: inherit; padding: 6px 8px; text-decoration: none; background: rgba(var(--hud-bg-rgb), .9); border: 1px solid rgba(var(--accent-light-rgb), .3); border-radius: 4px; outline: none; white-space: nowrap; }
-  a:hover, button:hover { border-color: rgba(var(--accent-light-rgb), .8); }
+@media (max-width: 960px) {
+  .stage-topbar {
+    height: 50px;
+    padding: 0 12px;
+  }
+
+  .lottery-header {
+    max-width: calc(100% - 260px);
+    font-size: 18px;
+    letter-spacing: 0.06em;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
 }
-.rehearsal-label { color: #ffd166; white-space: nowrap; }
-.lottery-wrap.control-active .stage-session-tools { display: none; }
-.lottery-wrap.is-rehearsal .lottery-header > span { visibility: hidden; }
-.lottery-header > span { max-width: calc(100% - 840px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1000px) {
-  .lottery-header > span { visibility: hidden; }
-  .stage-session-tools { left: 8px; gap: 5px; }
-  .is-rehearsal .github-btn, .is-rehearsal .fairness-btn, .is-rehearsal .history-btn { display: none; }
+
+@media (max-width: 600px) {
+  .lottery-header {
+    visibility: hidden;
+  }
+
+  .hud-btn {
+    width: 34px;
+    height: 34px;
+  }
 }
-.lottery-confetti { z-index: 4; }
-.lottery-wrap[data-stage-phase='presenting'] .prize-item.shine .line-1,
-.lottery-wrap[data-stage-phase='presenting'] .prize-item.shine .line-2,
-.lottery-wrap[data-stage-phase='presenting'] .prize-item.shine .line-3,
-.lottery-wrap[data-stage-phase='presenting'] .prize-item.shine .line-4 { animation-play-state: paused; opacity: .25; }
 
 @media (max-height: 650px) {
-  .prize-list { gap: 10px; padding: 6px 0; }
-  .prize-item { height: 64px; flex-shrink: 0; padding: 8px; }
-  .prize-item .prize-item-right .prize-item-title { font-size: 18px; margin-bottom: 2px; }
-  .prize-item .prize-item-left { width: 48px; }
-  .prize-item .prize-item-left img { width: 48px; height: 48px; }
+  .stage-topbar {
+    height: 48px;
+  }
 }

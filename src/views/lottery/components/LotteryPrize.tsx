@@ -28,16 +28,24 @@ export default function LotteryPrize() {
         {prizeList.map((item, index) => {
           const drawn = item.count - item.countRemain
           const progress = Math.max(0, Math.min(drawn, item.count))
+          const pct = item.count > 0 ? (progress / item.count) * 100 : 0
+          const emblem = Array.from(item.name.trim())[0] ?? '奖'
           return (
             <li
-              key={index}
-              className={'prize-item' + (index === currentPrizeIndex ? ' shine' : '')}
+              key={item.id}
+              className={
+                'prize-item'
+                + (index === currentPrizeIndex ? ' shine' : '')
+                + (item.countRemain <= 0 ? ' done' : '')
+              }
               onClick={() => selectPrize(item.id)}
             >
-              {item.img && (
+              {item.img ? (
                 <div className="prize-item-left">
                   <img src={item.img} alt={item.name} />
                 </div>
+              ) : (
+                <span className="prize-item-emblem" aria-hidden="true">{emblem}</span>
               )}
               <div className="prize-item-right">
                 <div className="prize-item-title">{item.name}</div>
@@ -56,16 +64,12 @@ export default function LotteryPrize() {
                     aria-valuetext={`已抽 ${drawn}/${item.count}，剩余 ${item.countRemain}`}
                   >
                     <div
-                      style={{ width: (item.count > 0 ? progress / item.count : 0) * 100 + '%' }}
-                      className="progress-bar progress-bar-danger progress-bar-striped active"
+                      style={{ width: pct + '%' }}
+                      className="progress-bar"
                     ></div>
                   </div>
                 </div>
               </div>
-              <span className="line-1"></span>
-              <span className="line-2"></span>
-              <span className="line-3"></span>
-              <span className="line-4"></span>
             </li>
           )
         })}

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 test('完整验证文件可跨场次导入，作废撤销可复算，篡改承诺会失败', async ({ page, browser, baseURL }, testInfo) => {
   await gotoFresh(page)
@@ -17,7 +17,7 @@ test('完整验证文件可跨场次导入，作废撤销可复算，篡改承�
   await drawOneRound(page)
   await closeBanner(page)
 
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '立即自验证', exact: true }).click()
   await expect(page.locator('.verify-result.ok')).toContainText('已复算 2 轮及全部操作')
   const downloaded = page.waitForEvent('download')
@@ -39,7 +39,7 @@ test('完整验证文件可跨场次导入，作废撤销可复算，篡改承�
   try {
     const verifier = await independent.newPage()
     await gotoFresh(verifier)
-    await verifier.locator('.fairness-btn').click()
+    await openMoreTool(verifier, '.fairness-btn')
     await expect(verifier.locator('.lottery-fairness')).toContainText('已记录 0 轮抽奖')
     const fileChooser = verifier.waitForEvent('filechooser')
     await verifier.getByRole('button', { name: '验证文件', exact: true }).click()
@@ -96,14 +96,14 @@ test('旧小数配置两轮抽奖后负余额可复算，刷新仍恢复相同�
   await closeBanner(page)
   await expect(page.locator('.prize-item-count-text')).toHaveText('已抽 2/1.5')
   await expect(page.locator('.element.prize')).toHaveCount(2)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '立即自验证', exact: true }).click()
   await expect(page.locator('.verify-result.ok')).toContainText('已复算 2 轮及全部操作')
 
   await page.reload()
   await expect(page.locator('.prize-item-count-text')).toHaveText('已抽 2/1.5')
   await expect(page.locator('.element.prize')).toHaveCount(2)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '立即自验证', exact: true }).click()
   await expect(page.locator('.verify-result.ok')).toContainText('已复算 2 轮及全部操作')
 })

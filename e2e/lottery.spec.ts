@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 test.describe('抽奖核心流程', () => {
   test('抽奖后剩余数量减少、卡片中奖染色、横幅展示', async ({ page }) => {
@@ -91,13 +91,13 @@ test.describe('可验证公平与历史', () => {
     await closeBanner(page)
 
     // 公平性自验证
-    await page.locator('.fairness-btn').click()
+    await openMoreTool(page, '.fairness-btn')
     await page.locator('button:has-text("立即自验证")').click()
     await expect(page.locator('.verify-result.ok')).toBeVisible()
     await page.locator('.lottery-fairness .close-btn').click()
 
     // 历史时间线记录了这一轮抽奖
-    await page.locator('.history-btn').click()
+    await openMoreTool(page, '.history-btn')
     await expect(page.locator('.history-item.type-draw')).toHaveCount(1)
   })
 })
@@ -232,7 +232,7 @@ test.describe('中奖名单 CSV 导出', () => {
     await drawOneRound(page)
     await closeBanner(page)
 
-    await page.locator('.history-btn').click()
+    await openMoreTool(page, '.history-btn')
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('.lottery-history .export-btn').click(),
@@ -276,12 +276,12 @@ test.describe('对话框键盘可达', () => {
     await page.keyboard.press('Escape')
     await expect(page.locator('.lottery-config-panel')).toHaveCount(0)
 
-    await page.locator('.fairness-btn').click()
+    await openMoreTool(page, '.fairness-btn')
     await expect(page.locator('.lottery-fairness')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.lottery-fairness')).toHaveCount(0)
 
-    await page.locator('.history-btn').click()
+    await openMoreTool(page, '.history-btn')
     await expect(page.locator('.lottery-history')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.lottery-history')).toHaveCount(0)

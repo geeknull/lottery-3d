@@ -10,6 +10,8 @@ import lotteryConfig from '../core/lottery-config'
 import { disposeControllerFlow, resetView } from '../core/lottery-controller'
 import STATUS from '../core/lottery-status'
 import { setIdleAllowed } from '../3d/idle-orbit'
+import LotteryWinBanner from './LotteryWinBanner'
+import LotteryPresentationControls from './LotteryPresentationControls'
 
 export default function Lottery3d() {
   const [ready, setReady] = useState(false)
@@ -58,7 +60,9 @@ export default function Lottery3d() {
         <div className="stage-orbits"><i /><i /></div>
         <div className="stage-vignette" />
       </div>
+      <LotteryWinBanner />
       <div id="container"></div>
+      <LotteryPresentationControls />
       <div className="lottery-view-controls">
         <span className="lottery-view-hint">拖拽旋转 · 滚轮缩放</span>
         <button
@@ -72,7 +76,7 @@ export default function Lottery3d() {
           aria-busy={resetting}
           title="恢复居中视角，保留当前布局和抽奖结果（R）"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span>{resetting ? '复位中…' : '视角复位'}</span>

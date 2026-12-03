@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 const INIT_WAIT = 3500
 
 async function downloadVerification(page: Page, path: string) {
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const downloaded = page.waitForEvent('download')
   await page.getByRole('button', { name: '下载验证文件', exact: true }).click()
   await (await downloaded).saveAs(path)
@@ -40,7 +40,7 @@ async function importConfig(page: Page, file: string | { name: string; mimeType:
 
 // 在公平性面板选择验证文件恢复。不点确认，留给调用方检查确认框。
 async function chooseRestoreFile(page: Page, path: string) {
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '从验证文件恢复进度', exact: true }).click()
   await (await chooser).setFiles(path)
@@ -89,7 +89,7 @@ test('换新浏览器上下文恢复后继续抽奖仍可验证；覆盖已有�
     // 恢复后接着抽一轮，整场仍然能复算。
     await drawOneRound(stage)
     await closeBanner(stage)
-    await stage.locator('.fairness-btn').click()
+    await openMoreTool(stage, '.fairness-btn')
     await expect(stage.locator('.lottery-fairness')).toContainText('已记录 3 轮抽奖')
     await stage.getByRole('button', { name: '立即自验证', exact: true }).click()
     await expect(stage.locator('.verify-result.ok')).toContainText('已复算 3 轮及全部操作')
@@ -126,7 +126,7 @@ test('另一个正式窗口恢复后，本窗口进入过期状态，强行恢�
   const other = await context.newPage()
   await other.goto('/')
   await other.waitForTimeout(INIT_WAIT)
-  await other.locator('.fairness-btn').click()
+  await openMoreTool(other, '.fairness-btn')
 
   await chooseRestoreFile(page, backup)
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '替换当前进度并刷新', exact: true }).click()])
@@ -155,7 +155,7 @@ test('当前名单和备份不同时拒绝恢复并指出差异，不弹确认',
   })
   await page.reload()
   await page.waitForTimeout(INIT_WAIT)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '从验证文件恢复进度', exact: true }).click()
   await (await chooser).setFiles(backup)
