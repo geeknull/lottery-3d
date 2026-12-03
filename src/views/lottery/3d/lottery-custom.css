@@ -1,50 +1,110 @@
 .element {
+  position: relative;
   width: 140px;
   height: 180px;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  overflow: hidden; /* 超长名字/id 不溢出卡片、不糊到隔壁 */
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background-color: var(--card-bg-2);
+  background-image: linear-gradient(160deg, var(--card-bg-1) 0%, var(--card-bg-2) 100%);
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.32);
+  overflow: hidden; /* 超长名字/工号不溢出卡片、不糊到隔壁 */
+  transition: border-color 0.2s ease;
 }
+
+.element:hover {
+  border-color: var(--border-bright);
+}
+
+/* 经典赛博主题保留原版随机透明青色卡片墙 */
+:root[data-theme='classic'] .element:not(.prize) {
+  border-radius: 4px;
+  background-image: none;
+  background-color: rgba(var(--card-rgb), var(--card-alpha, 0.5));
+  box-shadow: 0 0 12px rgba(var(--accent-glow-rgb), 0.42);
+}
+
+/* 已中奖卡片：实心底色（保证 winner-layout 检测及高对比度）+ 金属渐变光泽 */
 .element.prize.prize {
-  background-color: rgb(var(--prize-mark-rgb)) !important;
-  box-shadow: 0 0 12px rgba(var(--prize-mark-rgb), 0.95);
+  background-color: var(--winner-bg-1) !important;
+  background-image: linear-gradient(160deg, var(--winner-bg-1) 0%, var(--winner-bg-2) 100%);
+  border: 1.5px solid var(--winner-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 12px 28px rgba(0, 0, 0, 0.48),
+    0 0 18px var(--winner-aura);
 }
+
+:root[data-theme='classic'] .element.prize.prize {
+  border-radius: 5px;
+  background-image: none;
+  box-shadow: 0 0 14px rgba(var(--prize-mark-rgb), 0.9);
+}
+
 .element.winner-background {
   opacity: 0.18;
   transition: opacity 0.35s ease;
 }
-.element.prize .symbol {
-  text-shadow: none;
-  color: #fff;
-}
-.element.prize .details {
-  text-shadow: none;
-  color: #fff;
-}
 
 .element .symbol {
   position: relative;
-  font-size: 30px;
   top: 0;
-  max-width: 90%;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  line-height: 1.18;
+  color: var(--text-bright);
+  max-width: 92%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .element .details {
   position: relative;
   top: 0;
-  font-size: 16px;
-  max-width: 90%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  max-width: 92%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.element .details:empty {
+  display: none;
+}
+
+.element.prize .symbol {
+  text-shadow: none;
+  color: var(--winner-text);
+}
+
+.element.prize .details {
+  text-shadow: none;
+  color: var(--winner-sub);
+}
+
 .card-avatar {
-  height: 100px;
-  width: 100px;
-  border-radius:50%;
-  background-color: #fff;
+  height: 82px;
+  width: 82px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+}
+
+.element.prize .card-avatar {
+  border: 2px solid var(--winner-border);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
 }

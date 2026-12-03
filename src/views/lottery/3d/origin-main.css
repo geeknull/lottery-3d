@@ -3,8 +3,8 @@
    DOM 或已被 app.scss 全局样式覆盖，已删除。 */
 body {
     margin: 0;
-    background-color: #000;
-    color: #fff;
+    background-color: var(--stage-bg-deep, #040911);
+    color: var(--text-bright, #fff);
     font-size: 13px;
     line-height: 24px;
     overscroll-behavior: none;

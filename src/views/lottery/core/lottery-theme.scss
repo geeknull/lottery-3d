@@ -1,39 +1,214 @@
-// 主题 CSS 变量。带 -rgb 后缀的是 RGB 三元组，供 rgba(var(--x-rgb), a) 按需配透明度。
+// 主题 CSS 变量。
+// 语义 Token 负责背景光影、毛砂表面、卡片/中奖荣誉卡材质、主按钮与边框；
+// 同时保留 --accent-*-rgb / --hud-bg-rgb / --prize-mark-rgb 等基础三元组供透明叠加。
 :root {
-  // 赛博青（默认）
-  --accent-dark-rgb: 0, 127, 127; // 面板/卡片底色
-  --accent-light-rgb: 127, 255, 255; // 文字/边框
-  --accent-glow-rgb: 0, 255, 255; // 发光/悬停
-  --shine-color: #03e9f4; // 选中奖项流光
-  --header-color: lightseagreen; // 标题
-  --text-bright: #d4ffff; // 高亮文字
-  --hud-bg-rgb: 2, 22, 30; // HUD/对话框深色底
-  --card-rgb: 0, 127, 127; // 3D 卡片底色（随机透明度）
-  --prize-mark-rgb: 253, 105, 0; // 中奖卡片染色
+  // 深空极光（默认，原赛博青升级版）
+  --stage-bg-deep: #040911;
+  --stage-bg-mid: #081523;
+  --stage-glow-top: rgba(56, 189, 248, 0.16);
+  --stage-glow-core: rgba(20, 184, 166, 0.22);
+  --stage-glow-bottom: rgba(14, 116, 144, 0.12);
+
+  --accent-dark-rgb: 12, 74, 92;
+  --accent-light-rgb: 153, 238, 242;
+  --accent-glow-rgb: 56, 217, 220;
+  --accent: #38d9dc;
+  --accent-soft: #99eef2;
+  --gold: #f4c96b;
+  --gold-rgb: 244, 201, 107;
+  --shine-color: #38d9dc;
+  --header-color: #e6f9fc;
+  --text-bright: #f2f9fc;
+  --text-secondary: rgba(198, 234, 242, 0.74);
+  --text-muted: rgba(164, 212, 224, 0.50);
+  --hud-bg-rgb: 8, 18, 30;
+  --card-rgb: 12, 36, 52;
+  --prize-mark-rgb: 14, 48, 66;
+
+  --surface-glass: rgba(9, 20, 32, 0.74);
+  --surface-strong: rgba(8, 18, 30, 0.92);
+  --surface-elevated: rgba(15, 33, 50, 0.86);
+  --border-subtle: rgba(153, 238, 242, 0.14);
+  --border-mid: rgba(153, 238, 242, 0.28);
+  --border-bright: rgba(153, 238, 242, 0.58);
+
+  --card-bg-1: rgba(14, 38, 54, 0.78);
+  --card-bg-2: rgba(7, 21, 33, 0.90);
+  --card-border: rgba(120, 224, 234, 0.22);
+
+  --winner-bg-1: #0c2c3c;
+  --winner-bg-2: #061824;
+  --winner-border: rgba(244, 201, 107, 0.86);
+  --winner-inner-border: rgba(244, 201, 107, 0.30);
+  --winner-aura: rgba(56, 217, 220, 0.36);
+  --winner-accent: #f4c96b;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(218, 242, 248, 0.84);
+
+  --cta-bg: linear-gradient(135deg, #1698a6 0%, #0d6a7c 100%);
+  --cta-bg-hover: linear-gradient(135deg, #1db4c2 0%, #117f94 100%);
+  --cta-text: #ffffff;
+  --cta-border: rgba(160, 244, 248, 0.52);
+  --cta-shadow: 0 12px 32px rgba(6, 130, 148, 0.42);
+  --cta-spin-bg: linear-gradient(135deg, #d94646 0%, #9f222a 100%);
+  --cta-spin-shadow: 0 12px 34px rgba(217, 70, 70, 0.45);
 }
 
 :root[data-theme='festive'] {
-  // 春节红金
-  --accent-dark-rgb: 150, 28, 28;
-  --accent-light-rgb: 255, 205, 130;
-  --accent-glow-rgb: 255, 120, 60;
-  --shine-color: #ffd700;
-  --header-color: #ffd166;
-  --text-bright: #fff1d6;
-  --hud-bg-rgb: 42, 8, 8;
-  --card-rgb: 158, 32, 32;
-  --prize-mark-rgb: 255, 196, 0;
+  // 盛典红金：深绯红丝绒底 + 暖金舞台光 + 高对比深酒红鎏金中奖卡
+  --stage-bg-deep: #140407;
+  --stage-bg-mid: #2c080e;
+  --stage-glow-top: rgba(245, 185, 84, 0.20);
+  --stage-glow-core: rgba(196, 36, 48, 0.32);
+  --stage-glow-bottom: rgba(154, 26, 32, 0.18);
+
+  --accent-dark-rgb: 128, 22, 32;
+  --accent-light-rgb: 255, 226, 164;
+  --accent-glow-rgb: 243, 196, 107;
+  --accent: #f3c46b;
+  --accent-soft: #ffe2a4;
+  --gold: #fad276;
+  --gold-rgb: 250, 210, 118;
+  --shine-color: #fad276;
+  --header-color: #ffe2a4;
+  --text-bright: #fff8ee;
+  --text-secondary: rgba(255, 228, 186, 0.78);
+  --text-muted: rgba(242, 198, 148, 0.52);
+  --hud-bg-rgb: 30, 7, 11;
+  --card-rgb: 88, 17, 25;
+  --prize-mark-rgb: 107, 16, 27;
+
+  --surface-glass: rgba(36, 9, 14, 0.76);
+  --surface-strong: rgba(30, 7, 11, 0.92);
+  --surface-elevated: rgba(54, 14, 20, 0.88);
+  --border-subtle: rgba(248, 210, 124, 0.16);
+  --border-mid: rgba(248, 210, 124, 0.32);
+  --border-bright: rgba(248, 210, 124, 0.68);
+
+  --card-bg-1: rgba(92, 18, 26, 0.80);
+  --card-bg-2: rgba(46, 8, 13, 0.92);
+  --card-border: rgba(245, 198, 112, 0.26);
+
+  --winner-bg-1: #6b101b;
+  --winner-bg-2: #36070d;
+  --winner-border: rgba(250, 210, 118, 0.92);
+  --winner-inner-border: rgba(250, 210, 118, 0.36);
+  --winner-aura: rgba(245, 176, 66, 0.38);
+  --winner-accent: #fad276;
+  --winner-text: #fffcf5;
+  --winner-sub: rgba(255, 232, 184, 0.88);
+
+  --cta-bg: linear-gradient(135deg, #c92434 0%, #8f1220 100%);
+  --cta-bg-hover: linear-gradient(135deg, #df2d3e 0%, #a81728 100%);
+  --cta-text: #fff8e6;
+  --cta-border: rgba(250, 212, 126, 0.68);
+  --cta-shadow: 0 12px 34px rgba(180, 24, 42, 0.52);
+  --cta-spin-bg: linear-gradient(135deg, #d89b28 0%, #9f6710 100%);
+  --cta-spin-shadow: 0 12px 34px rgba(216, 155, 40, 0.45);
 }
 
 :root[data-theme='violet'] {
-  // 极客紫
-  --accent-dark-rgb: 84, 44, 150;
-  --accent-light-rgb: 205, 175, 255;
-  --accent-glow-rgb: 168, 108, 255;
-  --shine-color: #b388ff;
-  --header-color: #c4a4ff;
-  --text-bright: #efe4ff;
-  --hud-bg-rgb: 18, 8, 40;
-  --card-rgb: 92, 50, 160;
+  // 星云紫金：黑曜深紫 + 紫罗兰光束 + 香槟金高光
+  --stage-bg-deep: #090613;
+  --stage-bg-mid: #170e2e;
+  --stage-glow-top: rgba(167, 139, 250, 0.18);
+  --stage-glow-core: rgba(124, 58, 237, 0.25);
+  --stage-glow-bottom: rgba(192, 132, 252, 0.12);
+
+  --accent-dark-rgb: 76, 40, 142;
+  --accent-light-rgb: 223, 208, 255;
+  --accent-glow-rgb: 183, 148, 244;
+  --accent: #b794f4;
+  --accent-soft: #dfd0ff;
+  --gold: #f2cfa0;
+  --gold-rgb: 242, 207, 160;
+  --shine-color: #b794f4;
+  --header-color: #efe8ff;
+  --text-bright: #f7f4ff;
+  --text-secondary: rgba(226, 212, 255, 0.76);
+  --text-muted: rgba(196, 178, 236, 0.50);
+  --hud-bg-rgb: 16, 10, 32;
+  --card-rgb: 48, 28, 92;
+  --prize-mark-rgb: 52, 27, 102;
+
+  --surface-glass: rgba(21, 13, 40, 0.76);
+  --surface-strong: rgba(16, 10, 32, 0.92);
+  --surface-elevated: rgba(34, 21, 64, 0.88);
+  --border-subtle: rgba(215, 194, 255, 0.15);
+  --border-mid: rgba(215, 194, 255, 0.30);
+  --border-bright: rgba(215, 194, 255, 0.62);
+
+  --card-bg-1: rgba(50, 29, 96, 0.78);
+  --card-bg-2: rgba(24, 14, 48, 0.90);
+  --card-border: rgba(196, 168, 255, 0.24);
+
+  --winner-bg-1: #341b66;
+  --winner-bg-2: #190c36;
+  --winner-border: rgba(242, 207, 160, 0.88);
+  --winner-inner-border: rgba(212, 182, 255, 0.32);
+  --winner-aura: rgba(167, 114, 255, 0.40);
+  --winner-accent: #f2cfa0;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(235, 224, 255, 0.86);
+
+  --cta-bg: linear-gradient(135deg, #7c4dff 0%, #5528c8 100%);
+  --cta-bg-hover: linear-gradient(135deg, #8e63ff 0%, #6535de 100%);
+  --cta-text: #ffffff;
+  --cta-border: rgba(224, 206, 255, 0.56);
+  --cta-shadow: 0 12px 34px rgba(110, 62, 220, 0.48);
+  --cta-spin-bg: linear-gradient(135deg, #d9466a 0%, #9b2248 100%);
+  --cta-spin-shadow: 0 12px 34px rgba(217, 70, 106, 0.45);
+}
+
+:root[data-theme='classic'] {
+  // 经典赛博（原版配色留念与对比）
+  --stage-bg-deep: #000a14;
+  --stage-bg-mid: #000a14;
+  --stage-glow-top: rgba(0, 255, 255, 0.05);
+  --stage-glow-core: rgba(0, 127, 127, 0.08);
+  --stage-glow-bottom: rgba(0, 0, 0, 0);
+
+  --accent-dark-rgb: 0, 127, 127;
+  --accent-light-rgb: 127, 255, 255;
+  --accent-glow-rgb: 0, 255, 255;
+  --accent: #03e9f4;
+  --accent-soft: #7fffff;
+  --gold: #fd6900;
+  --gold-rgb: 253, 105, 0;
+  --shine-color: #03e9f4;
+  --header-color: #20b2aa;
+  --text-bright: #d4ffff;
+  --text-secondary: rgba(127, 255, 255, 0.78);
+  --text-muted: rgba(127, 255, 255, 0.50);
+  --hud-bg-rgb: 2, 22, 30;
+  --card-rgb: 0, 127, 127;
   --prize-mark-rgb: 253, 105, 0;
+
+  --surface-glass: rgba(2, 22, 30, 0.68);
+  --surface-strong: rgba(0, 10, 20, 0.94);
+  --surface-elevated: rgba(0, 84, 84, 0.55);
+  --border-subtle: rgba(127, 255, 255, 0.24);
+  --border-mid: rgba(127, 255, 255, 0.42);
+  --border-bright: rgba(127, 255, 255, 0.80);
+
+  --card-bg-1: rgba(0, 127, 127, 0.62);
+  --card-bg-2: rgba(0, 96, 96, 0.45);
+  --card-border: rgba(127, 255, 255, 0.30);
+
+  --winner-bg-1: #fd6900;
+  --winner-bg-2: #d95200;
+  --winner-border: rgba(255, 255, 255, 0.82);
+  --winner-inner-border: rgba(255, 255, 255, 0.25);
+  --winner-aura: rgba(253, 105, 0, 0.42);
+  --winner-accent: #7fffff;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(255, 255, 255, 0.88);
+
+  --cta-bg: linear-gradient(135deg, rgba(0, 127, 127, 0.78) 0%, rgba(0, 88, 96, 0.86) 100%);
+  --cta-bg-hover: linear-gradient(135deg, rgba(0, 158, 158, 0.85) 0%, rgba(0, 110, 120, 0.92) 100%);
+  --cta-text: #d4ffff;
+  --cta-border: rgba(127, 255, 255, 0.85);
+  --cta-shadow: 0 8px 24px rgba(0, 255, 255, 0.32);
+  --cta-spin-bg: linear-gradient(135deg, rgba(0, 158, 158, 0.88) 0%, rgba(0, 108, 118, 0.94) 100%);
+  --cta-spin-shadow: 0 10px 30px rgba(0, 255, 255, 0.55);
 }

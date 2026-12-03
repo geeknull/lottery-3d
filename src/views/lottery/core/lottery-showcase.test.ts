@@ -121,4 +121,15 @@ describe('lottery-showcase', () => {
     await showcase.returnToTable(deps)
     expect(calls[calls.length - 1]).toBe('table')
   })
+
+  it('带 startAfter 启动时会先停留再切换到下一个形态', async () => {
+    const { calls, deps } = makeDeps()
+    let waits = 0
+    deps.wait = async () => {
+      waits++
+      if (waits >= 2) showcase.stopShowcase()
+    }
+    await showcase.startShowcase(deps, { startAfter: 'sphere' })
+    expect(calls).toEqual(['helix'])
+  })
 })

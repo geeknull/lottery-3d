@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound } from './helpers'
+import { gotoFresh, drawOneRound, openMoreTool } from './helpers'
 
 // 名单身份列（工号、部门），见 plans/018。
 const ROSTER = '姓名,工号,部门\n张伟,A001,研发部\n张伟,A002,市场部\n李娜,A003,行政部'
@@ -67,7 +67,7 @@ test('导出中奖名单 CSV 与抽奖流水 CSV 带工号、部门列', async (
   expect(winners.slice(1).sort()).toEqual(['一等奖,张伟,A001,研发部', '一等奖,张伟,A002,市场部', '一等奖,李娜,A003,行政部'])
   await page.locator('.lottery-config-panel .close-btn').click()
 
-  await page.locator('.history-btn').click()
+  await openMoreTool(page, '.history-btn')
   const historyDownload = page.waitForEvent('download')
   await page.locator('.export-btn').click()
   const historyPath = testInfo.outputPath('history.csv')

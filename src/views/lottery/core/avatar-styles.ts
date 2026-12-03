@@ -10,40 +10,50 @@ export interface AvatarStyle {
   generate: (name: string) => string  // → data URI
 }
 
-export const DEFAULT_AVATAR_STYLE = 'fun-emoji'
+export const DEFAULT_AVATAR_STYLE = 'letter-rich'
 export const LIGHT_FALLBACK_STYLE = 'letter-rich'
 export const AVATAR_HEAVY_WARN = 500
 
-// 零依赖「渐变首字」：按名字 seed 出渐变底 + 几何点缀 + 首字
+// 沉稳高质感色对（低眩光、与深空/红金/紫金舞台都协调）
+const RICH_GRADIENTS: readonly [string, string][] = [
+  ['#155e75', '#0c2d42'],
+  ['#1d4ed8', '#172554'],
+  ['#0f766e', '#0d3638'],
+  ['#5b21b6', '#2a105a'],
+  ['#881337', '#450819'],
+  ['#9a3412', '#431407'],
+  ['#0369a1', '#0c2d48'],
+  ['#4338ca', '#1e1b4b'],
+  ['#7c2d12', '#3a1408'],
+  ['#334155', '#172030'],
+  ['#6d28d9', '#2e1054'],
+  ['#115e59', '#0a3332'],
+]
+
+// 零依赖「渐变首字」：按名字 seed 出宝石色调渐变底 + 细腻内环与微光 + 首字
 function richAvatar(name: string): string {
   const h = hashCode(name)
-  const h1 = h % 360
-  const h2 = (h1 + 40 + ((h >>> 3) % 80)) % 360
-  const s = 55 + ((h >>> 5) % 20)
-  const l1 = 32 + ((h >>> 7) % 10)
-  const l2 = 20 + ((h >>> 9) % 10)
-  const ang = (h >>> 11) % 360
-  const dot = (h >>> 13) % 3
+  const [c1, c2] = RICH_GRADIENTS[h % RICH_GRADIENTS.length]
+  const ang = 115 + ((h >>> 4) % 50)
   const ch = avatarInitial(name)
   const id = 'g' + h.toString(36)
-  const accent = dot === 0 ? ''
-    : dot === 1 ? `<circle cx="82" cy="20" r="26" fill="rgba(255,255,255,.10)"/>`
-    : `<path d="M0 78 L46 100 L0 100 Z" fill="rgba(255,255,255,.10)"/>`
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
     `<defs><linearGradient id="${id}" gradientTransform="rotate(${ang} .5 .5)">` +
-    `<stop offset="0" stop-color="hsl(${h1} ${s}% ${l1}%)"/>` +
-    `<stop offset="1" stop-color="hsl(${h2} ${s}% ${l2}%)"/></linearGradient></defs>` +
-    `<rect width="100" height="100" fill="url(#${id})"/>${accent}` +
-    `<text x="50" y="55" text-anchor="middle" dominant-baseline="central" ` +
-    `font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="48" font-weight="600" ` +
+    `<stop offset="0" stop-color="${c1}"/>` +
+    `<stop offset="1" stop-color="${c2}"/></linearGradient></defs>` +
+    `<rect width="100" height="100" fill="url(#${id})"/>` +
+    `<circle cx="78" cy="20" r="30" fill="rgba(255,255,255,0.09)"/>` +
+    `<circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>` +
+    `<text x="50" y="53" text-anchor="middle" dominant-baseline="central" ` +
+    `font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="44" font-weight="600" ` +
     `fill="rgba(255,255,255,0.95)">${ch}</text></svg>`
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
 }
 
 export const AVATAR_STYLES: AvatarStyle[] = [
-  { id: 'fun-emoji', label: '表情', heavy: false, generate: n => createAvatar(funEmoji, { seed: n, size: 96 }).toDataUri() },
   { id: 'letter-rich', label: '渐变首字', heavy: false, generate: richAvatar },
+  { id: 'fun-emoji', label: '表情', heavy: false, generate: n => createAvatar(funEmoji, { seed: n, size: 96 }).toDataUri() },
   { id: 'letter', label: '纯色首字', heavy: false, generate: letterAvatar },
   { id: 'bottts', label: '机器人', heavy: true, generate: n => createAvatar(bottts, { seed: n, size: 96 }).toDataUri() },
 ]

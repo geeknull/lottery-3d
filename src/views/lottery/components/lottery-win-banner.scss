@@ -1,32 +1,115 @@
 .lottery-win-banner {
   position: absolute;
-  top: 70px;
-  left: calc(50% + 160px);
+  top: 10px;
+  left: 50%;
   transform: translateX(-50%);
-  z-index: 6;
-  max-width: calc(100% - 360px);
-  display: flex;
+  z-index: 8;
+  max-width: calc(100% - 48px);
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding: 5px 22px;
-  background: rgba(0, 10, 20, .94);
+  gap: 14px;
+  padding: 8px 24px;
+  background: var(--surface-strong);
   color: var(--text-bright);
-  border: 0;
-  outline: 0;
-  border-radius: 6px;
+  border: 1px solid var(--winner-border);
+  border-radius: 999px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   text-align: center;
   cursor: pointer;
-  animation: reveal-title-in .4s ease-out;
+  animation: reveal-title-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 
-  .banner-inner { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .banner-congrats { font-size: 12px; letter-spacing: 3px; color: rgba(var(--accent-light-rgb), .8); }
-  .banner-prize-name { font-size: clamp(24px, 2.4vw, 36px); font-weight: 650; line-height: 1.2; color: var(--header-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .banner-prize-img { width: 48px; height: 48px; object-fit: contain; border-radius: 5px; }
-  .banner-winners { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  &:focus-visible { outline: 2px solid var(--header-color); outline-offset: 3px; }
+  .banner-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .banner-prize-name {
+    font-size: clamp(20px, 2.2vw, 28px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+    color: var(--winner-accent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .banner-congrats {
+    flex: none;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(var(--accent-glow-rgb), 0.12);
+    border: 1px solid var(--border-subtle);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .banner-prize-img {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border-mid);
+  }
+
+  .banner-winners {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  &:hover {
+    border-color: var(--border-bright);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
 }
-@keyframes reveal-title-in { from { opacity: 0; margin-top: -8px; } to { opacity: 1; margin-top: 0; } }
+
+:root[data-prize-dock='top'] .lottery-win-banner {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 4px 12px;
+}
+
+@keyframes reveal-title-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 @media (max-height: 650px) {
-  .lottery-win-banner { top: 65px; padding: 3px 14px; }
-  .lottery-win-banner .banner-prize-name { font-size: 24px; }
+  .lottery-win-banner {
+    top: 6px;
+    padding: 5px 16px;
+    gap: 10px;
+
+    .banner-prize-name {
+      font-size: 20px;
+    }
+
+    .banner-prize-img {
+      width: 28px;
+      height: 28px;
+    }
+  }
 }

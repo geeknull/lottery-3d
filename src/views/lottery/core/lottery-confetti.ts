@@ -14,11 +14,9 @@ export interface ConfettiParticle {
   wobble: number // 摆动相位，模拟纸片飘动
 }
 
-// 与卡片墙青色 + 喜庆金的配色
-const COLORS = [
-  '#ffd166', '#f4a261', '#ffe8a1', // 金
-  '#7fffff', '#4fd8d8', '#a0ffff', // 青
-  '#ffffff', '#ff8fa3', // 白、粉
+// 默认兜底色板（组件渲染时会传入当前主题的彩带色板）
+const DEFAULT_COLORS = [
+  '#7aeef2', '#f4c96b', '#e0f7fa', '#38bdf8', '#ffe7a8',
 ]
 
 const GRAVITY = 900 // px/s²
@@ -28,24 +26,32 @@ function rand(min: number, max: number) {
   return min + Math.random() * (max - min)
 }
 
-// 从屏幕左右两侧底部各发射一半彩带，向屏幕中央上方喷射
-export function createBurst(width: number, height: number, count: number): ConfettiParticle[] {
+// 从指定左右边界底部各发射一半彩带，向中央上方喷射
+export function createBurst(
+  width: number,
+  height: number,
+  count: number,
+  colors: readonly string[] = DEFAULT_COLORS,
+  leftEdge = 0,
+  rightEdge = width,
+): ConfettiParticle[] {
+  const palette = colors.length > 0 ? colors : DEFAULT_COLORS
   const particles: ConfettiParticle[] = []
   for (let i = 0; i < count; i++) {
     const fromLeft = i % 2 === 0
-    const speed = rand(700, 1300)
-    // 喷射角：左侧 -75°~-45°（向右上），右侧对称
+    const speed = rand(700, 1250)
+    // 喷射角：左侧向右上，右侧对称
     const angle = rand(Math.PI / 4, (Math.PI / 12) * 5)
     particles.push({
-      x: fromLeft ? 0 : width,
-      y: rand(height * 0.7, height),
+      x: fromLeft ? leftEdge : rightEdge,
+      y: rand(height * 0.68, height * 0.96),
       vx: (fromLeft ? 1 : -1) * Math.cos(angle) * speed,
       vy: -Math.sin(angle) * speed,
       rotation: rand(0, Math.PI * 2),
       rotSpeed: rand(-12, 12),
-      width: rand(6, 12),
-      height: rand(8, 16),
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      width: rand(6, 11),
+      height: rand(8, 15),
+      color: palette[Math.floor(Math.random() * palette.length)],
       life: rand(LIFE * 0.7, LIFE),
       wobble: rand(0, Math.PI * 2),
     })

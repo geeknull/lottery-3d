@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 test('彩排独立抽奖与刷新不会改写正式进度、随机流水或接管正式控制台', async ({ page, context }) => {
   await gotoFresh(page)
   await drawOneRound(page)
   await closeBanner(page)
+  await page.locator('.more-btn').click()
   await expect(page.locator('.rehearsal-btn')).toHaveAttribute('href', /\?mode=rehearsal$/)
+  await page.locator('.more-btn').click()
   const formalProgress = await page.evaluate(() => localStorage.getItem('___lottery___'))
   expect(formalProgress).toBeTruthy()
 
@@ -54,7 +56,7 @@ test('现场检查显示真实缺图、未确认音频与未连接双屏', async
     }))
   })
   await page.reload()
-  await page.locator('.preflight-btn').click()
+  await openMoreTool(page, '.preflight-btn')
   const dialog = page.getByRole('dialog', { name: '现场准备检查' })
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.preflight-check').filter({ has: page.getByRole('heading', { name: '奖品图与头像' }) })).toContainText('1 / 1 张图片缺失')

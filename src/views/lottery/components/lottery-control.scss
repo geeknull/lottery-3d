@@ -7,25 +7,33 @@
   gap: 16px;
   color: var(--text-bright);
   background:
-    radial-gradient(circle at 50% 0%, rgba(var(--accent-glow-rgb), 0.12), transparent 60%),
-    #02060c;
+    radial-gradient(ellipse 80% 50% at 50% 0%, var(--stage-glow-top), transparent 65%),
+    linear-gradient(180deg, var(--stage-bg-mid) 0%, var(--stage-bg-deep) 100%);
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
   .control-waiting {
     margin: auto;
     text-align: center;
-    color: rgba(var(--accent-light-rgb), 0.7);
+    color: var(--text-secondary);
 
-    p { margin: 8px 0; }
-    .control-hint { font-size: 13px; color: rgba(var(--accent-light-rgb), 0.45); max-width: 320px; line-height: 1.6; }
+    p {
+      margin: 8px 0;
+    }
+
+    .control-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 320px;
+      line-height: 1.6;
+    }
   }
 
   .control-spinner {
     width: 36px;
     height: 36px;
     margin: 0 auto 16px;
-    border: 3px solid rgba(var(--accent-light-rgb), 0.2);
-    border-top-color: rgb(var(--accent-glow-rgb));
+    border: 3px solid var(--border-subtle);
+    border-top-color: var(--accent);
     border-radius: 50%;
     animation: control-spin 0.9s linear infinite;
   }
@@ -38,14 +46,26 @@
 
     .control-title {
       font-size: 20px;
-      font-weight: bold;
+      font-weight: 700;
       color: var(--header-color);
     }
+
     .control-conn {
-      font-size: 13px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
       white-space: nowrap;
-      &.on { color: #6ee7a8; }
-      &.off { color: #ff9b9b; }
+
+      &.on {
+        color: #8ee8b5;
+        background: rgba(46, 184, 108, 0.16);
+      }
+
+      &.off {
+        color: #ffaaaa;
+        background: rgba(210, 64, 64, 0.20);
+      }
     }
   }
 
@@ -60,78 +80,101 @@
       justify-content: space-between;
       gap: 10px;
       padding: 14px 18px;
-      font-size: 17px;
+      font-size: 16px;
       cursor: pointer;
       color: var(--text-bright);
-      background: rgba(var(--accent-dark-rgb), 0.25);
-      border: 1px solid rgba(var(--accent-light-rgb), 0.25);
-      border-radius: 8px;
-      transition: border-color .2s, background-color .2s;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      transition: border-color 0.2s, background-color 0.2s;
 
       &.selected {
-        border-color: rgba(var(--accent-light-rgb), 0.85);
-        background: rgba(var(--accent-dark-rgb), 0.55);
-        box-shadow: 0 0 14px rgba(var(--accent-glow-rgb), 0.3);
+        border-color: var(--border-bright);
+        background: var(--surface-elevated);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
       }
-      &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
 
       .cp-counts {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-end;
         gap: 4px 12px;
-        font-size: 14px;
+        font-size: 13px;
         font-variant-numeric: tabular-nums;
-        color: rgba(var(--accent-light-rgb), 0.8);
-        > span { white-space: nowrap; }
+        color: var(--text-secondary);
+
+        > span {
+          white-space: nowrap;
+        }
       }
     }
   }
 
   .control-cta {
     margin-top: auto;
-    padding: 22px;
-    font-size: 26px;
-    font-weight: bold;
-    letter-spacing: 4px;
+    padding: 20px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
     cursor: pointer;
-    color: var(--text-bright);
-    background: rgba(var(--accent-dark-rgb), 0.6);
-    border: 2px solid rgba(var(--accent-light-rgb), 0.7);
-    border-radius: 12px;
-    box-shadow: 0 0 24px rgba(var(--accent-glow-rgb), 0.3);
-    transition: box-shadow .2s, background-color .2s;
+    color: var(--cta-text);
+    background: var(--cta-bg);
+    border: 1.5px solid var(--cta-border);
+    border-radius: 14px;
+    box-shadow: var(--cta-shadow);
+    transition: box-shadow 0.2s, background-color 0.2s, transform 0.12s;
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
 
     &.is-spinning {
-      border-color: #ff9b9b;
-      box-shadow: 0 0 28px rgba(255, 120, 120, 0.5);
-      animation: control-pulse 1s ease-in-out infinite;
+      background: var(--cta-spin-bg);
+      box-shadow: var(--cta-spin-shadow);
     }
-    &:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
   }
 
   .control-reveal {
     padding: 14px 16px;
-    background: rgba(var(--accent-dark-rgb), 0.2);
-    border: 1px solid rgba(var(--accent-light-rgb), 0.2);
-    border-radius: 8px;
+    background: var(--surface-glass);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
 
-    .cr-title { font-size: 13px; color: rgba(var(--accent-light-rgb), 0.6); margin-bottom: 6px; }
-    .cr-names { font-size: 16px; line-height: 1.6; }
+    .cr-title {
+      font-size: 12px;
+      color: var(--winner-accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .cr-names {
+      font-size: 15px;
+      line-height: 1.65;
+    }
   }
 
   .control-offline-tip {
     text-align: center;
     font-size: 13px;
-    color: #ff9b9b;
+    color: #ffaaaa;
   }
 }
 
 @keyframes control-spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes control-pulse {
-  50% { box-shadow: 0 0 36px rgba(255, 120, 120, 0.7); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .control-presentation {
@@ -139,7 +182,19 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
-  button { font: inherit; padding: 10px 14px; border: 1px solid rgba(var(--accent-light-rgb), .4); border-radius: 6px; outline: none; }
-  button:disabled { opacity: .35; }
+  gap: 8px;
+
+  button {
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 14px;
+    border: 1px solid var(--border-mid);
+    border-radius: 9px;
+    background: var(--surface-glass);
+    color: var(--text-bright);
+  }
+
+  button:disabled {
+    opacity: 0.35;
+  }
 }

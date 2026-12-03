@@ -68,6 +68,9 @@ test.describe('3D 视角复位', () => {
   test.beforeEach(async ({ page }) => {
     await gotoFresh(page)
     await expect(resetButton(page)).toBeEnabled()
+    // 开场默认 3D 球体会缓慢自转，先复位一次定格基准视角，再验证拖拽/快捷键复位精度。
+    await resetButton(page).click()
+    await waitForIdle(page)
   })
 
   test('拖动、右键平移和滚轮缩放后立即复位，动画结束后没有残留惯性', async ({ page }) => {

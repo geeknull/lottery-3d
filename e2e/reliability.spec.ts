@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 test('作废后撤销整轮不会重复归还名额，刷新后结果一致', async ({ page }) => {
   await gotoFresh(page)
@@ -131,7 +131,7 @@ test('名单序号撞车时全部人都能中奖，公平验证通过', async ({
   await drawOneRound(page)
   await closeBanner(page)
   await expect(page.locator('.element.prize')).toHaveCount(3)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '立即自验证', exact: true }).click()
   await expect(page.locator('.verify-result.ok')).toContainText('已复算 1 轮及全部操作')
 })

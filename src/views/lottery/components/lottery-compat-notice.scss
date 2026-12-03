@@ -5,31 +5,33 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
+  padding: 20px;
+  background: rgba(3, 6, 11, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 
   .compat-card {
     max-width: 520px;
     max-height: 80vh;
     overflow-y: auto;
-    margin: 20px;
-    padding: 28px 32px;
+    padding: 26px 28px;
     color: var(--text-bright);
-    background: rgba(var(--hud-bg-rgb), 0.97);
-    border: 1px solid rgba(var(--accent-light-rgb), 0.5);
-    border-radius: 10px;
-    box-shadow: 0 0 40px rgba(var(--accent-glow-rgb), 0.3);
+    background: var(--surface-strong);
+    border: 1px solid var(--border-mid);
+    border-radius: 16px;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.68);
 
     h3 {
       color: var(--header-color);
-      font-size: 20px;
-      margin-bottom: 14px;
+      font-size: 19px;
+      margin-bottom: 12px;
     }
 
     .compat-intro {
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1.7;
       margin-bottom: 16px;
-      color: rgba(var(--accent-light-rgb), 0.85);
+      color: var(--text-secondary);
 
       strong {
         color: var(--text-bright);
@@ -38,21 +40,25 @@
 
     .compat-issues {
       list-style: none;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
 
       li {
         font-size: 13px;
-        line-height: 1.7;
-        margin-bottom: 14px;
-        padding-left: 12px;
-        border-left: 2px solid rgba(var(--accent-light-rgb), 0.4);
-        color: rgba(var(--accent-light-rgb), 0.72);
+        line-height: 1.65;
+        padding: 10px 12px;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-secondary);
       }
 
       .compat-feature {
         display: block;
         color: var(--text-bright);
-        font-weight: bold;
+        font-weight: 650;
         margin-bottom: 2px;
       }
     }
@@ -61,13 +67,14 @@
       padding: 8px 20px;
       cursor: pointer;
       font-size: 14px;
-      color: var(--text-bright);
-      background: rgba(var(--accent-dark-rgb), 0.6);
-      border: 1px solid rgba(var(--accent-light-rgb), 0.6);
-      border-radius: 5px;
+      font-weight: 600;
+      color: var(--cta-text);
+      background: var(--cta-bg);
+      border: 1px solid var(--cta-border);
+      border-radius: 9px;
 
       &:hover {
-        background: rgba(var(--accent-light-rgb), 0.25);
+        background: var(--cta-bg-hover);
       }
     }
   }

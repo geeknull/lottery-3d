@@ -27,7 +27,7 @@ export interface UserLotteryConfig {
   headerTitle: string;
   prizes: PrizeConfig[];
   roster: (string | RosterEntry)[]; // 抽奖名单（允许重名）
-  avatarStyle?: string;          // 生成头像风格 id，缺省 fun-emoji
+  avatarStyle?: string;          // 生成头像风格 id，缺省 letter-rich（渐变首字）
   avatarAutoDowngrade?: boolean; // 大名单自动降级为轻量头像
 }
 

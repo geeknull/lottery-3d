@@ -1,0 +1,83 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import {
+  DEFAULT_STAGE_APPEARANCE,
+  IDLE_LAYOUTS,
+  initStageAppearance,
+  getStageAppearance,
+  updateStageAppearance,
+  resolveEffectiveActionDock,
+  resolveEffectiveTitleAlign,
+  subscribeStageAppearance,
+} from './stage-appearance'
+
+beforeEach(() => {
+  localStorage.clear()
+  delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.prizeDock
+  delete document.documentElement.dataset.actionDock
+  delete document.documentElement.dataset.titleAlign
+  delete document.documentElement.dataset.focusMode
+  initStageAppearance()
+})
+
+describe('stage-appearance', () => {
+  it('默认开场使用 3D 球体、自动轮播、左上标题、底部横排、底部操作栏、开启专注与微晃', () => {
+    expect(getStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
+    expect(IDLE_LAYOUTS.map(item => item.id)).toEqual(['sphere', 'helix', 'grid', 'table'])
+    expect(getStageAppearance().autoShowcase).toBe(true)
+    expect(document.documentElement.dataset.prizeDock).toBe('bottom')
+    expect(document.documentElement.dataset.actionDock).toBe('bottom')
+    expect(document.documentElement.dataset.titleAlign).toBe('left')
+    expect(document.documentElement.dataset.focusMode).toBe('on')
+  })
+
+  it('更新单个外观参数会即时写入 DOM、持久化并通知订阅者', () => {
+    const listener = vi.fn()
+    const unsub = subscribeStageAppearance(listener)
+    updateStageAppearance({ idleLayout: 'helix', autoShowcase: false, prizeDock: 'left', actionDock: 'with-prizes', focusMode: false })
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.prizeDock).toBe('left')
+    expect(document.documentElement.dataset.actionDock).toBe('with-prizes')
+    expect(document.documentElement.dataset.focusMode).toBe('off')
+
+    initStageAppearance()
+    expect(getStageAppearance()).toEqual({
+      idleLayout: 'helix',
+      autoShowcase: false,
+      prizeDock: 'left',
+      actionDock: 'with-prizes',
+      titleAlign: 'left',
+      focusMode: false,
+      idleSway: true,
+    })
+    unsub()
+  })
+
+  it('仅在奖项居左时允许操作栏随左侧栏，否则固定在底部', () => {
+    updateStageAppearance({ prizeDock: 'left', actionDock: 'bottom' })
+    expect(resolveEffectiveActionDock(getStageAppearance())).toBe('bottom')
+    expect(document.documentElement.dataset.actionDock).toBe('bottom')
+
+    updateStageAppearance({ prizeDock: 'left', actionDock: 'with-prizes' })
+    expect(resolveEffectiveActionDock(getStageAppearance())).toBe('with-prizes')
+    expect(document.documentElement.dataset.actionDock).toBe('with-prizes')
+
+    updateStageAppearance({ prizeDock: 'top' })
+    expect(resolveEffectiveActionDock(getStageAppearance())).toBe('bottom')
+    expect(document.documentElement.dataset.actionDock).toBe('bottom')
+  })
+
+  it('顶部胶囊模式下居中标题自动避让到左上，避免重叠', () => {
+    updateStageAppearance({ prizeDock: 'top', titleAlign: 'center' })
+    expect(resolveEffectiveTitleAlign(getStageAppearance())).toBe('left')
+    expect(document.documentElement.dataset.titleAlign).toBe('left')
+
+    updateStageAppearance({ titleAlign: 'hidden' })
+    expect(document.documentElement.dataset.titleAlign).toBe('hidden')
+  })
+
+  it('损坏的本地存储回退默认值，不抛错', () => {
+    localStorage.setItem('___lottery_appearance___', '{broken')
+    expect(initStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
+  })
+})

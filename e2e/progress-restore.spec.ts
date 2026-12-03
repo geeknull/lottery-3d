@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 const INIT_WAIT = 3500
 
 async function downloadVerification(page: Page, path: string) {
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const downloaded = page.waitForEvent('download')
   await page.getByRole('button', { name: '下载验证文件', exact: true }).click()
   await (await downloaded).saveAs(path)
@@ -40,7 +40,7 @@ async function importConfig(page: Page, file: string | { name: string; mimeType:
 
 // 在公平性面板选择验证文件恢复。不点确认，留给调用方检查确认框。
 async function chooseRestoreFile(page: Page, path: string) {
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '从验证文件恢复进度', exact: true }).click()
   await (await chooser).setFiles(path)
@@ -89,7 +89,7 @@ test('换新浏览器上下文恢复后继续抽奖仍可验证；覆盖已有�
     // 恢复后接着抽一轮，整场仍然能复算。
     await drawOneRound(stage)
     await closeBanner(stage)
-    await stage.locator('.fairness-btn').click()
+    await openMoreTool(stage, '.fairness-btn')
     await expect(stage.locator('.lottery-fairness')).toContainText('已记录 3 轮抽奖')
     await stage.getByRole('button', { name: '立即自验证', exact: true }).click()
     await expect(stage.locator('.verify-result.ok')).toContainText('已复算 3 轮及全部操作')
@@ -126,7 +126,7 @@ test('另一个正式窗口恢复后，本窗口进入过期状态，强行恢�
   const other = await context.newPage()
   await other.goto('/')
   await other.waitForTimeout(INIT_WAIT)
-  await other.locator('.fairness-btn').click()
+  await openMoreTool(other, '.fairness-btn')
 
   await chooseRestoreFile(page, backup)
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '替换当前进度并刷新', exact: true }).click()])
@@ -155,7 +155,7 @@ test('当前名单和备份不同时拒绝恢复并指出差异，不弹确认',
   })
   await page.reload()
   await page.waitForTimeout(INIT_WAIT)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '从验证文件恢复进度', exact: true }).click()
   await (await chooser).setFiles(backup)
@@ -169,7 +169,7 @@ test('当前名单和备份不同时拒绝恢复并指出差异，不弹确认',
   await page.screenshot({ path: testInfo.outputPath('restore-rejected-roster.png') })
 })
 
-test('奖项抽完后底部提醒下载验证文件，下载后收起，刷新后不再提醒', async ({ page }, testInfo) => {
+test('奖项抽完后不在舞台主动弹出备份提醒，需要时可从公平性面板手动下载验证文件', async ({ page }) => {
   await gotoFresh(page)
   await page.evaluate(() => {
     localStorage.setItem('___lottery_config___', JSON.stringify({
@@ -178,25 +178,14 @@ test('奖项抽完后底部提醒下载验证文件，下载后收起，刷新�
   })
   await page.reload()
   await page.waitForTimeout(INIT_WAIT)
-  await expect(page.locator('.lottery-backup-reminder')).toHaveCount(0)
   await drawOneRound(page)
-  const reminder = page.locator('.lottery-backup-reminder')
-  await expect(reminder).toContainText('「大奖」已抽完')
-  await page.waitForTimeout(500) // 等入场动画结束再截图
-  await page.screenshot({ path: testInfo.outputPath('backup-reminder.png') })
-  // 提醒不能挡住面板：配置面板底部的导出按钮照常可点。
-  await page.locator('.config-btn').click()
-  const csv = page.waitForEvent('download')
-  await page.getByRole('button', { name: '导出中奖名单 CSV', exact: true }).click({ timeout: 5000 })
-  expect((await csv).suggestedFilename()).toMatch(/\.csv$/)
-  await page.locator('.lottery-config-panel .close-btn').click()
+  await page.waitForTimeout(500)
+  await expect(page.locator('.lottery-backup-reminder')).toHaveCount(0)
+
+  await openMoreTool(page, '.fairness-btn')
   const downloaded = page.waitForEvent('download')
-  await reminder.getByRole('button', { name: '下载验证文件', exact: true }).click()
+  await page.getByRole('button', { name: '下载验证文件', exact: true }).click()
   const download = await downloaded
   expect(download.suggestedFilename()).toBe('抽奖验证.json')
-  await expect(reminder).toHaveCount(0)
-
-  await page.reload()
-  await page.waitForTimeout(INIT_WAIT)
-  await expect(page.locator('.lottery-backup-reminder')).toHaveCount(0)
+  await page.locator('.lottery-fairness .close-btn').click()
 })

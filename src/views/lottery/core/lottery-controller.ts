@@ -1,4 +1,4 @@
-import { transform, transformStatus } from '../3d/3d-animate'
+import { transform, transformStatus, type TransformType } from '../3d/3d-animate'
 import { finishReveal, prepareSpin, revealWinners, rotateBall, rotateBallStop, showWinnerGroup, WINNER_GROUP_SIZE } from '../3d/3d-action'
 import { resetCameraView } from '../3d/3d-camera-view'
 import lotteryConfig from './lottery-config'
@@ -12,6 +12,7 @@ import { START_REMINDER, takeStartReminder } from './attestation-reminder'
 import { startSpinTicks, stopSpinTicks, playReveal } from './lottery-sound'
 import { isCountdownEnabled, playCountdown } from './lottery-countdown'
 import { notifyLotteryChange } from './lottery-store'
+import { getStageAppearance } from './stage-appearance'
 import type { Card, PrizePresentation } from './lottery-types'
 import type { LotteryCommand } from './lottery-commands'
 
@@ -222,7 +223,7 @@ async function select(prizeId: string): Promise<boolean> {
     winnerGroupIndex = null
     lotteryConfig.currentPrize = prizeId
     notifyLotteryChange()
-    await transform('table', 1000)
+    await transform(getStageAppearance().idleLayout, 1000)
   })
 }
 
@@ -250,6 +251,7 @@ export function dispatchLotteryCommand(command: LotteryCommand): Promise<boolean
     case 'selectPrize': return select(command.prizeId)
     case 'resetView': return transition(() => resetCameraView(), true)
     case 'table': return transition(async () => { await transform('table', 1000); winnerGroupIndex = null })
+    case 'layout': return transition(async () => { await transform(command.layout, 1000); winnerGroupIndex = null })
     case 'skipReveal': return skip()
     case 'replayReveal': {
       stopShowcase()
@@ -269,3 +271,4 @@ export const toggleDraw = () => dispatchLotteryCommand({ action: 'toggleDraw' })
 export const selectPrize = (prizeId: string) => dispatchLotteryCommand({ action: 'selectPrize', prizeId })
 export const resetView = () => dispatchLotteryCommand({ action: 'resetView' })
 export const tableShow = () => dispatchLotteryCommand({ action: 'table' })
+export const showStageLayout = (layout: TransformType) => dispatchLotteryCommand({ action: 'layout', layout })

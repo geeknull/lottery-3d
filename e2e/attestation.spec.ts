@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
 
 test('公证卡浮层的分组指纹与面板一致，可导出 PNG，抽奖后显示红字', async ({ page }, testInfo) => {
   await gotoFresh(page)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const panelCommit = page.locator('.lottery-fairness .fairness-field code.mono').first()
   await expect(panelCommit).toHaveText(/^[0-9a-f]{64}$/)
   const commit = await panelCommit.textContent()
@@ -40,7 +40,7 @@ test('公证卡浮层的分组指纹与面板一致，可导出 PNG，抽奖后�
 
   await drawOneRound(page)
   await closeBanner(page)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '公证卡', exact: true }).click()
   await expect(card.locator('.attestation-stage.drawn')).toHaveCount(2)
   await expect(card.locator('.attestation-stage.drawn').first()).toHaveText('本场已抽 1 轮，此卡不是开抽前凭证')
@@ -52,7 +52,7 @@ test('彩排页的公证卡带水印', async ({ page }) => {
   await gotoFresh(page)
   await page.goto('/?mode=rehearsal')
   await page.waitForTimeout(3500)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '公证卡', exact: true }).click()
   const card = page.getByRole('dialog', { name: '开抽前公证卡' })
   await expect(card.locator('.attestation-watermark')).toHaveText('彩排，不具效力')
@@ -78,7 +78,7 @@ test('第一次开始时提醒还没展示公证卡，不阻塞开始；打开�
 
   // 新场次先打开公证卡再开始，不提醒。
   await gotoFresh(page)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '公证卡', exact: true }).click()
   await page.getByRole('dialog', { name: '开抽前公证卡' }).getByRole('button', { name: '关闭', exact: true }).click()
   await page.locator('.lottery-fairness .close-btn').click()
@@ -89,7 +89,7 @@ test('第一次开始时提醒还没展示公证卡，不阻塞开始；打开�
 
 test('公平性面板默认隐藏种子，点击后才显示', async ({ page }) => {
   await gotoFresh(page)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const panel = page.locator('.lottery-fairness')
   // 打开面板会锁定指纹并落盘，之后存档里一定有种子。
   await expect(panel.locator('.fairness-field code.mono').first()).toHaveText(/^[0-9a-f]{64}$/)
@@ -107,7 +107,7 @@ test('公平性面板默认隐藏种子，点击后才显示', async ({ page }) 
 
 test('导入验证文件后显示文件指纹，核对卡片指纹一致或指出不同分组', async ({ page }, testInfo) => {
   await gotoFresh(page)
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '公证卡', exact: true }).click()
   const card = page.getByRole('dialog', { name: '开抽前公证卡' })
   const cardGroups = await card.locator('.attestation-fingerprint .fp-group').allTextContents()
@@ -116,7 +116,7 @@ test('导入验证文件后显示文件指纹，核对卡片指纹一致或指�
   await drawOneRound(page)
   await closeBanner(page)
 
-  await page.locator('.fairness-btn').click()
+  await openMoreTool(page, '.fairness-btn')
   const downloaded = page.waitForEvent('download')
   await page.getByRole('button', { name: '下载验证文件', exact: true }).click()
   const filePath = testInfo.outputPath('verification.json')

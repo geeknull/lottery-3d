@@ -11,67 +11,130 @@
 
 .lottery-view-controls {
   position: absolute;
-  right: 20px;
-  bottom: 20px;
-  z-index: 5;
+  right: 18px;
+  bottom: 12px;
+  z-index: 8;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
+  transition: opacity 0.35s ease;
 }
 
 .lottery-view-hint {
-  color: rgba(var(--accent-light-rgb), 0.65);
+  color: var(--text-muted);
   font-size: 12px;
   white-space: nowrap;
-  text-shadow: 0 1px 4px #000;
 }
 
 .lottery-view-reset {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 13px;
-  border: 1px solid rgba(var(--accent-light-rgb), 0.4);
-  border-radius: 8px;
-  color: var(--text-bright);
-  background: rgba(var(--hud-bg-rgb), 0.88);
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
   }
 
   kbd {
     padding: 0 5px;
-    border: 1px solid rgba(var(--accent-light-rgb), 0.25);
-    border-radius: 3px;
-    color: rgba(var(--accent-light-rgb), 0.8);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    color: var(--text-muted);
     font: inherit;
-    font-size: 11px;
-    line-height: 20px;
+    font-size: 10px;
+    line-height: 18px;
   }
 
   &:hover:not(:disabled) {
-    border-color: rgba(var(--accent-light-rgb), 0.85);
-    background: rgba(var(--accent-dark-rgb), 0.8);
+    color: var(--text-bright);
+    border-color: var(--border-bright);
+    background: var(--surface-elevated);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--header-color);
-    outline-offset: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: wait;
+  }
+}
+
+// 揭晓演出控制胶囊：悬浮在 3D 舞台底部中央，解放左下角不再挤占矮屏
+.presentation-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-mid);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  color: var(--text-bright);
+  font-size: 12px;
+  max-width: calc(100% - 240px);
+
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font: inherit;
+    color: var(--text-secondary);
+    background: transparent;
+    white-space: nowrap;
+
+    &:hover:not(:disabled) {
+      color: var(--text-bright);
+      background: rgba(var(--accent-glow-rgb), 0.16);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+
+  .presentation-tools,
+  .presentation-groups {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .presentation-groups {
+    padding-left: 6px;
+    border-left: 1px solid var(--border-subtle);
+
+    span {
+      padding: 0 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--text-bright);
+    }
   }
 }
 
@@ -79,82 +142,238 @@
   visibility: hidden;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .lottery-view-controls {
     right: 12px;
-    bottom: 12px;
+    bottom: 10px;
   }
 
   .lottery-view-hint {
     display: none;
   }
+
+  .presentation-controls {
+    max-width: calc(100% - 140px);
+    padding: 3px 6px;
+  }
 }
 
-// Two quiet CSS ellipses add depth without introducing a WebGL layer or
-// per-card animation/compositing effects on the large roster.
-.stage-orbits {
+// 纯 CSS 舞台光影层（顶光锥 + 中央氛围光晕 + 边缘暗角）：
+// 仅在阶段切换时过渡，不跑逐帧重绘，不增加大名单每卡合成开销。
+.stage-lights {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.45;
-  transition: opacity 0.5s ease;
+}
 
-  i {
-    position: absolute;
-    top: 56%;
-    left: 50%;
-    width: 78%;
-    height: 27%;
-    border: 1px solid rgba(var(--accent-light-rgb), 0.15);
-    border-radius: 50%;
-    transform: translate(-50%, -50%) rotate(-12deg);
-    box-shadow: 0 0 40px rgba(var(--accent-glow-rgb), 0.035);
+.stage-light-cone {
+  position: absolute;
+  top: -18%;
+  left: 50%;
+  width: 78%;
+  height: 84%;
+  transform: translateX(-50%);
+  background: conic-gradient(
+    from 180deg at 50% 0%,
+    transparent 148deg,
+    var(--stage-glow-top) 174deg,
+    rgba(255, 255, 255, 0.04) 180deg,
+    var(--stage-glow-top) 186deg,
+    transparent 212deg
+  );
+  opacity: 0.72;
+  transition: opacity 0.55s ease;
+}
+
+.stage-light-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(640px, 76vw);
+  height: min(640px, 76vw);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(1);
+  background: radial-gradient(circle, var(--stage-glow-core) 0%, transparent 68%);
+  opacity: 0.58;
+  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 88% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.30) 100%);
+}
+
+// 左侧奖项栏模式下撤掉 3D 容器边缘暗角，避免左栏与舞台交界出现竖线感
+:root[data-prize-dock='left'] .stage-vignette {
+  opacity: 0;
+}
+
+.lottery-3d-wrap:has(#container[data-stage-phase='spinning']) .stage-light-halo {
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.lottery-3d-wrap:has(#container[data-stage-phase='anticipation']) .stage-light-cone {
+  opacity: 0.95;
+}
+
+.lottery-3d-wrap:has(#container[data-stage-phase='presenting']) {
+  .stage-light-cone {
+    opacity: 0.92;
   }
 
-  i + i {
-    width: 63%;
-    height: 42%;
-    transform: translate(-50%, -50%) rotate(21deg);
+  .stage-light-halo {
+    opacity: 0.78;
+    background: radial-gradient(circle, var(--winner-aura) 0%, transparent 66%);
   }
 }
 
-.lottery-3d-wrap:has(#container[data-stage-phase='presenting']) .stage-orbits {
-  opacity: 0.12;
+.stage-ceremonial-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(480px, 64vh);
+  height: min(480px, 64vh);
+  border-radius: 50%;
+  border: 1px solid var(--winner-inner-border);
+  background: radial-gradient(circle, var(--winner-aura) 0%, transparent 66%);
+  transform: translate(-50%, -50%) scale(0.84);
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lottery-3d-wrap:has(#container[data-stage-phase='presenting'][data-reveal-presentation='ceremonial']) {
+  .stage-ceremonial-ring {
+    opacity: 0.88;
+    transform: translate(-50%, -50%) scale(1);
+    animation: ceremonial-ring-breathe 4.2s ease-in-out infinite;
+  }
+
+  .stage-light-halo {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+}
+
+@keyframes ceremonial-ring-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.97); opacity: 0.78; }
+  50% { transform: translate(-50%, -50%) scale(1.04); opacity: 0.96; }
+}
+
+// 待机平铺墙呼吸微晃：纯 GPU 合成层作用于 CSS3DRenderer 视图层，不碰相机坐标与卡片矩阵，零 rAF 开销。
+#container > div > div {
+  transition: transform 0.45s ease-out;
+}
+
+#container[data-table-sway='active'] > div > div {
+  transform-origin: 50% 50% !important;
+  animation: stage-table-sway 16s ease-in-out infinite;
+}
+
+@keyframes stage-table-sway {
+  0%, 100% { transform: perspective(1800px) rotateX(1.2deg) rotateY(-2deg); }
+  25% { transform: perspective(1800px) rotateX(-1deg) rotateY(0.8deg); }
+  50% { transform: perspective(1800px) rotateX(1.1deg) rotateY(2deg); }
+  75% { transform: perspective(1800px) rotateX(-1.1deg) rotateY(-0.8deg); }
+}
+
+:root[data-theme='classic'] {
+  .stage-light-cone,
+  .stage-vignette,
+  .stage-ceremonial-ring {
+    opacity: 0;
+    animation: none;
+  }
+
+  .stage-light-halo {
+    opacity: 0.16;
+  }
 }
 
 .element.winner-current {
-  border: 1px solid rgba(255, 255, 255, 0.76);
-  border-radius: 5px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 20px rgba(var(--prize-mark-rgb), 0.32);
+  border: 1.5px solid var(--winner-border);
+  border-radius: 14px;
+  gap: 6px;
+  padding: 12px 10px;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.56),
+    0 0 26px var(--winner-aura),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+  // 细腻内框：模拟金属荣誉卡层次
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 9px;
+    border: 1px solid var(--winner-inner-border);
+    pointer-events: none;
+  }
+
+  // 顶部柔和镜面高光线
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+    pointer-events: none;
+  }
 
   .symbol {
-    max-width: 92%;
-    margin-top: 5px;
-    font-size: var(--winner-name-size, 29px);
-    line-height: 1.12;
+    max-width: 96%;
+    margin-top: 2px;
+    font-size: var(--winner-name-size, 27px);
+    font-weight: 700;
+    line-height: 1.14;
     white-space: normal;
     overflow-wrap: anywhere;
     text-overflow: clip;
   }
 
   .details {
-    margin-top: 5px;
-    font-size: 12px;
-    opacity: 0.84;
+    margin-top: 1px;
+    font-size: 11px;
+    opacity: 0.88;
   }
 
   .card-avatar {
     flex-shrink: 0;
-    width: 82px;
-    height: 82px;
+    width: 78px;
+    height: 78px;
+  }
+}
+
+:root[data-theme='festive'] .element.winner-current::before {
+  border-color: rgba(250, 210, 118, 0.48);
+  box-shadow: inset 0 0 12px rgba(250, 210, 118, 0.12);
+}
+
+:root[data-theme='classic'] .element.winner-current {
+  border-radius: 5px;
+  border-color: rgba(255, 255, 255, 0.78);
+
+  &::before,
+  &::after {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage-orbits,
+  .stage-light-cone,
+  .stage-light-halo,
+  .stage-ceremonial-ring,
   .element.winner-background {
     transition: none;
+    animation: none;
+  }
+
+  #container[data-table-sway='active'] > div > div {
+    animation: none;
   }
 }
 

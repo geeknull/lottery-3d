@@ -7,7 +7,7 @@ import { create3DCard } from './3d-card-element';
 import { targetsCoord } from './3d-card-coord';
 import { clearSceneData, setSceneData, type SceneData } from './3d-scene-data';
 import { clearLayoutBounds } from './3d-calc-distance';
-import { disposeCameraView } from './3d-camera-view';
+import { disposeCameraView, refitCameraView } from './3d-camera-view';
 import { disposeActions } from './3d-action';
 import { tweenGroup } from './tween-group';
 import { initIdleOrbit, disposeIdleOrbit } from './idle-orbit';
@@ -33,6 +33,13 @@ function onWindowResize() {
   renderer.setSize(width, height);
   controls.handleResize();
   render();
+}
+
+// 切换奖项栏布局导致容器比例变化时，同步视口尺寸并重新贴合镜头构图。
+export function syncSceneLayout(refitCamera = true) {
+  if (!initialized) return;
+  onWindowResize();
+  if (refitCamera) refitCameraView();
 }
 
 function init(sceneData: SceneData) {

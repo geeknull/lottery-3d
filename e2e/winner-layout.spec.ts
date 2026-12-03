@@ -149,7 +149,8 @@ test.describe('中奖卡片自适应排布', () => {
     expectReadableLayout(await projectedWinners(page), 10)
     await page.screenshot({ path: test.info().outputPath('winners-1280x600.png') })
 
-    await page.setViewportSize({ width: 720, height: 600 })
+    // 切到竖屏窄视口后，十人中奖自动折成更多行，依然完整入镜且不改变结果
+    await page.setViewportSize({ width: 520, height: 720 })
     await resetView(page)
     const narrow = await projectedWinners(page)
     expect(expectReadableLayout(narrow, 10).length).toBeGreaterThan(rows.length)

@@ -1,28 +1,28 @@
-// toast 与确认对话框：与右上角 HUD 按钮一致的赛博风格
+// toast 与确认对话框：与舞台一致的毛砂层次和圆角规范
 .toast-stack {
   position: fixed;
-  top: 70px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 2000;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
 }
 
 .toast-item {
-  padding: 10px 22px;
-  font-size: 15px;
+  padding: 10px 20px;
+  font-size: 14px;
   color: var(--text-bright);
-  background: rgba(var(--hud-bg-rgb), 0.88);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.45);
-  border-radius: 4px;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 0 16px rgba(var(--accent-glow-rgb), 0.25);
-  animation: toast-in .2s ease-out;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-mid);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  animation: toast-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes toast-in {
@@ -40,63 +40,72 @@
   position: fixed;
   inset: 0;
   z-index: 2001;
+  padding: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(3, 6, 11, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .confirm-dialog {
-  min-width: 320px;
-  max-width: 480px;
-  padding: 26px 30px;
+  width: min(460px, 100%);
+  padding: 26px 28px;
   text-align: center;
   color: var(--text-bright);
-  background: rgba(var(--hud-bg-rgb), 0.96);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.4);
-  border-radius: 6px;
-  box-shadow: 0 0 30px rgba(var(--accent-glow-rgb), 0.25);
+  background: var(--surface-strong);
+  border: 1px solid var(--border-mid);
+  border-radius: 16px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 
   .confirm-message {
-    font-size: 16px;
-    line-height: 1.6;
+    font-size: 15px;
+    line-height: 1.65;
     margin-bottom: 20px;
     white-space: pre-wrap;
   }
 
   .confirm-warning {
     margin: -8px 0 20px;
-    font-size: 15px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(180, 44, 44, 0.20);
+    border: 1px solid rgba(255, 110, 110, 0.45);
+    font-size: 14px;
     line-height: 1.6;
     font-weight: 600;
-    color: #ff8a8a;
+    color: #ffb8b8;
     white-space: pre-wrap;
   }
 
   .confirm-btns {
     display: flex;
     justify-content: center;
-    gap: 14px;
+    gap: 10px;
 
     button {
-      padding: 7px 22px;
+      padding: 8px 20px;
       font-size: 14px;
       cursor: pointer;
       color: var(--text-bright);
-      background: rgba(var(--accent-light-rgb), 0.08);
-      border: 1px solid rgba(var(--accent-light-rgb), 0.35);
-      border-radius: 3px;
-      transition: background-color .15s, border-color .15s;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-mid);
+      border-radius: 9px;
+      transition: background-color 0.15s, border-color 0.15s;
 
       &:hover {
-        background: rgba(var(--accent-light-rgb), 0.2);
+        background: rgba(var(--accent-glow-rgb), 0.16);
       }
+
       &.primary {
-        border-color: rgba(var(--accent-light-rgb), 0.7);
-        background: rgba(var(--accent-dark-rgb), 0.5);
+        font-weight: 600;
+        color: var(--cta-text);
+        border-color: var(--cta-border);
+        background: var(--cta-bg);
 
         &:hover {
-          background: rgba(var(--accent-dark-rgb), 0.7);
+          background: var(--cta-bg-hover);
         }
       }
     }

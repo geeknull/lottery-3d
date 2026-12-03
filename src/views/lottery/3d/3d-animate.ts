@@ -87,7 +87,9 @@ async function transformTargets(type: TransformType, duration: number, distMulti
   setIdleLayout(null);
   duration = prefersReducedMotion() ? 0 : duration;
   transformStatus = type;
-  document.getElementById('container')?.setAttribute('data-stage-phase', 'idle');
+  const container = document.getElementById('container');
+  container?.setAttribute('data-stage-phase', 'idle');
+  container?.removeAttribute('data-reveal-presentation');
   const cameraMove = type === 'table' ? setTableDist(distMultiple, duration)
     : type === 'sphere' ? setSphereDist(distMultiple, duration)
     : setLayoutDist(type, duration);
