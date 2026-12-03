@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import lotteryConfig from '../core/lottery-config'
 import { useLotteryVersion } from '../core/lottery-store'
 import { toggleDraw, isSpinning, tableShow } from '../core/lottery-controller'
@@ -140,8 +141,8 @@ export default function LotteryAction() {
           </button>
         </div>
       </div>
-      {showAllWinUserPanel && (
-        <div className="show-all-win-user">
+      {showAllWinUserPanel && createPortal(
+        <div className="show-all-win-user" role="dialog" aria-modal="true" aria-label="中奖名单">
           <div className="win-panel-card">
             <button type="button" className="close-btn" aria-label="关闭" onClick={() => { setShowAllWinUserPanel(false); setVoidTarget(null); setWinSearch('') }}>✖</button>
             <div className="win-panel-tools">
@@ -199,7 +200,8 @@ export default function LotteryAction() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

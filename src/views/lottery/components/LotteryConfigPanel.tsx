@@ -207,296 +207,333 @@ export default function LotteryConfigPanel({ onClose }: Props) {
     location.reload()
   }
 
+  const sampleAvatarUri = useMemo(
+    () => generateAvatarFor(sampleName, avatarStyle),
+    [sampleName, avatarStyle],
+  )
+  const sampleEntry = rosterEntries[0]
+  const sampleMeta = typeof sampleEntry === 'object' && sampleEntry
+    ? (sampleEntry.employeeId ?? sampleEntry.department ?? '')
+    : ''
+
   return (
-    <div className="lottery-config-panel">
-      <button type="button" className="close-btn" aria-label="关闭" onClick={onClose}>✖</button>
-      <h2 className="panel-title">抽奖配置</h2>
-      <p className="field-hint">标题、名单与奖项规则需保存后生效；更改这些内容会重置进度。只换图片、头像风格或揭晓节奏会保留进度。</p>
-
-      <section>
-        <h3>活动标题</h3>
-        <input className="title-input" value={title} onChange={e => setTitle(e.target.value)} />
-      </section>
-
-      <section>
-        <h3>一键场景预设</h3>
-        <p className="field-hint">按现场场地快速切换整体风格与布局，点击立即生效、不清空已抽进度；也可在下方逐项微调。</p>
-        <div className="preset-options">
-          {STAGE_PRESETS.map(preset => {
-            const active = theme === preset.theme
-              && appearance.prizeDock === preset.appearance.prizeDock
-              && appearance.titleAlign === preset.appearance.titleAlign
-              && appearance.focusMode === preset.appearance.focusMode
-              && appearance.idleSway === preset.appearance.idleSway
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                className={'preset-option preset-' + preset.id + (active ? ' selected' : '')}
-                aria-pressed={active}
-                onClick={() => {
-                  applyStagePreset(preset.id)
-                  setTheme(preset.theme)
-                }}
-              >
-                <strong>{preset.name}</strong>
-                <span>{preset.description}</span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
-      <section>
-        <h3>主题配色</h3>
-        <p className="field-hint">点击立即生效，无需保存。含背景光影、中奖荣誉卡、彩带与喜报图联动；「经典赛博」保留旧版配色用于对比。</p>
-        <div className="theme-options">
-          {THEMES.map(t => (
-            <button
-              key={t.id}
-              type="button"
-              className={'theme-option theme-' + t.id + (theme === t.id ? ' selected' : '')}
-              aria-pressed={theme === t.id}
-              onClick={() => { applyTheme(t.id); setTheme(t.id) }}
-            >
-              <span className="theme-swatch" style={{ background: t.swatch }} aria-hidden="true" />
-              {t.name}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h3>舞台布局与演出偏好</h3>
-        <p className="field-hint">点击立即生效、不清空进度。根据投影/LED 场地避让遮挡，灵活调整奖项栏与标题位置。</p>
-        <div className="appearance-row">
-          <span className="appearance-label">奖项栏位置</span>
-          <div className="segmented-options" role="group" aria-label="奖项栏位置">
-            {([
-              ['bottom', '底部横排（全宽居中）'],
-              ['left', '左侧竖排（多奖项）'],
-              ['top', '顶部极简胶囊'],
-            ] as [PrizeDock, string][]).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={'seg-option' + (appearance.prizeDock === value ? ' selected' : '')}
-                aria-pressed={appearance.prizeDock === value}
-                onClick={() => updateStageAppearance({ prizeDock: value })}
-              >
-                {label}
-              </button>
-            ))}
+    <div className="lottery-config-panel" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="config-shell" role="dialog" aria-modal="true" aria-label="抽奖配置">
+        <header className="config-header">
+          <div>
+            <h2 className="panel-title">抽奖配置与外观</h2>
+            <p className="field-hint config-subtitle">标题、名单与奖项规则需保存后生效（改动会重置进度）；外观、主题、图片、头像与揭晓节奏不清空进度。</p>
           </div>
-        </div>
-        <div className="appearance-row">
-          <span className="appearance-label">活动标题位置</span>
-          <div className="segmented-options" role="group" aria-label="活动标题位置">
-            {([
-              ['center', '居中大标题'],
-              ['left', '左上简洁'],
-              ['hidden', '隐藏标题'],
-            ] as [TitleAlign, string][]).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={'seg-option' + (appearance.titleAlign === value ? ' selected' : '')}
-                aria-pressed={appearance.titleAlign === value}
-                disabled={value === 'center' && appearance.prizeDock === 'top'}
-                title={value === 'center' && appearance.prizeDock === 'top' ? '顶部胶囊模式下标题自动避让至左上' : undefined}
-                onClick={() => updateStageAppearance({ titleAlign: value })}
-              >
-                {label}
+          <button type="button" className="close-btn" aria-label="关闭" onClick={onClose}>✖</button>
+        </header>
+
+        <div className="config-layout">
+          <div className="config-main">
+            <section>
+              <h3>活动标题</h3>
+              <input className="title-input" value={title} onChange={e => setTitle(e.target.value)} />
+            </section>
+
+            <section>
+              <h3>一键场景预设</h3>
+              <p className="field-hint">按现场场地快速切换整体风格与布局，点击立即生效、不清空已抽进度；也可在下方逐项微调。</p>
+              <div className="preset-options">
+                {STAGE_PRESETS.map(preset => {
+                  const active = theme === preset.theme
+                    && appearance.prizeDock === preset.appearance.prizeDock
+                    && appearance.titleAlign === preset.appearance.titleAlign
+                    && appearance.focusMode === preset.appearance.focusMode
+                    && appearance.idleSway === preset.appearance.idleSway
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={'preset-option preset-' + preset.id + (active ? ' selected' : '')}
+                      aria-pressed={active}
+                      onClick={() => {
+                        applyStagePreset(preset.id)
+                        setTheme(preset.theme)
+                      }}
+                    >
+                      <strong>{preset.name}</strong>
+                      <span>{preset.description}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section>
+              <h3>主题配色</h3>
+              <p className="field-hint">点击立即生效，无需保存。含背景光影、中奖荣誉卡、彩带与喜报图联动；「经典赛博」保留旧版配色用于对比。</p>
+              <div className="theme-options">
+                {THEMES.map(t => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={'theme-option theme-' + t.id + (theme === t.id ? ' selected' : '')}
+                    aria-pressed={theme === t.id}
+                    onClick={() => { applyTheme(t.id); setTheme(t.id) }}
+                  >
+                    <span className="theme-swatch" style={{ background: t.swatch }} aria-hidden="true" />
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <h3>舞台布局与演出偏好</h3>
+              <p className="field-hint">点击立即生效、不清空进度。根据投影/LED 场地避让遮挡，灵活调整奖项栏与标题位置。</p>
+              <div className="appearance-row">
+                <span className="appearance-label">奖项栏位置</span>
+                <div className="segmented-options" role="group" aria-label="奖项栏位置">
+                  {([
+                    ['bottom', '底部横排（全宽居中）'],
+                    ['left', '左侧竖排（多奖项）'],
+                    ['top', '顶部极简胶囊'],
+                  ] as [PrizeDock, string][]).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={'seg-option' + (appearance.prizeDock === value ? ' selected' : '')}
+                      aria-pressed={appearance.prizeDock === value}
+                      onClick={() => updateStageAppearance({ prizeDock: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="appearance-row">
+                <span className="appearance-label">活动标题位置</span>
+                <div className="segmented-options" role="group" aria-label="活动标题位置">
+                  {([
+                    ['center', '居中大标题'],
+                    ['left', '左上简洁'],
+                    ['hidden', '隐藏标题'],
+                  ] as [TitleAlign, string][]).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={'seg-option' + (appearance.titleAlign === value ? ' selected' : '')}
+                      aria-pressed={appearance.titleAlign === value}
+                      disabled={value === 'center' && appearance.prizeDock === 'top'}
+                      title={value === 'center' && appearance.prizeDock === 'top' ? '顶部胶囊模式下标题自动避让至左上' : undefined}
+                      onClick={() => updateStageAppearance({ titleAlign: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="toggle-row">
+                <label className="sound-toggle">
+                  <input
+                    type="checkbox"
+                    checked={appearance.focusMode}
+                    onChange={e => updateStageAppearance({ focusMode: e.target.checked })}
+                  />
+                  <span>演出专注模式（旋转/揭晓时自动淡隐外围控件）</span>
+                </label>
+                <label className="sound-toggle">
+                  <input
+                    type="checkbox"
+                    checked={appearance.idleSway}
+                    onChange={e => updateStageAppearance({ idleSway: e.target.checked })}
+                  />
+                  <span>待机微晃动（平铺墙轻呼吸，拖拽或大名单自动停稳）</span>
+                </label>
+              </div>
+            </section>
+
+            <section>
+              <h3>抽奖音效与蓄力</h3>
+              <p className="field-hint">音效为纯合成、无需音频文件；倒计时为开抽前 3-2-1 蓄力。点击立即生效，无需保存。</p>
+              <div className="toggle-row">
+                <label className="sound-toggle">
+                  <input
+                    type="checkbox"
+                    checked={soundOn}
+                    onChange={e => { setSoundEnabled(e.target.checked); setSoundOn(e.target.checked) }}
+                  />
+                  <span>音效{soundOn ? '已开启' : '已关闭'}</span>
+                </label>
+                <label className="sound-toggle">
+                  <input
+                    type="checkbox"
+                    checked={countdownOn}
+                    onChange={e => { setCountdownEnabled(e.target.checked); setCountdownOn(e.target.checked) }}
+                  />
+                  <span>倒计时{countdownOn ? '已开启' : '已关闭'}</span>
+                </label>
+              </div>
+            </section>
+
+            <section>
+              <h3>背景音乐</h3>
+              <p className="field-hint">
+                默认是内置合成的轻音乐（无需音频文件、可离线）。可上传自己的音频替换；点右上角音乐按钮播放/暂停。
+              </p>
+              <div className="inline-controls">
+                <button type="button" onClick={() => musicFileRef.current?.click()}>上传背景音乐</button>
+                <input ref={musicFileRef} type="file" accept="audio/*" hidden onChange={handleMusicFile} />
+                {customMusic
+                  ? <button type="button" onClick={handleClearMusic}>恢复内置合成音乐</button>
+                  : <span className="inline-status">当前：内置合成音乐</span>}
+              </div>
+            </section>
+
+            <section>
+              <h3>头像风格</h3>
+              <p className="field-hint">没自带头像时的默认生成款。点选即换，保存后生效（不影响已抽进度）。</p>
+              <div className="avatar-styles">
+                {avatarPreviews.map(p => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={'avatar-style-option' + (avatarStyle === p.id ? ' selected' : '')}
+                    aria-pressed={avatarStyle === p.id}
+                    onClick={() => setAvatarStyle(p.id)}
+                  >
+                    <img src={p.uri} alt="" />
+                    <span>{p.label}</span>
+                  </button>
+                ))}
+              </div>
+              {currentAvatarStyle?.heavy && rosterNames.length > AVATAR_HEAVY_WARN && (
+                <p className="perf-warning">
+                  {avatarAutoDowngrade
+                    ? `当前 ${rosterNames.length} 人较多，抽奖时会自动改用轻量首字头像（这里仍显示你选的风格）。`
+                    : `当前 ${rosterNames.length} 人用「${currentAvatarStyle.label}」头像可能卡顿，建议换轻量风格，或打开下方自动降级。`}
+                </p>
+              )}
+              <label className="sound-toggle">
+                <input
+                  type="checkbox"
+                  checked={avatarAutoDowngrade}
+                  onChange={e => setAvatarAutoDowngrade(e.target.checked)}
+                />
+                <span>大名单自动用轻量头像</span>
+              </label>
+            </section>
+
+            <section>
+              <h3>奖项（{prizes.length} 个，共 {totalPrizeCount} 份）</h3>
+              <p className="field-hint">
+                「总数」是该奖项的获奖名额；「每轮抽取」是点一次「停！」开出的人数。奖品总数不能超过名单人数。
+                「简洁」适合连续开奖，「隆重」会延长揭晓停顿与飞出过程并强化聚光；只影响演出，不改变抽奖结果，保存后生效。
+              </p>
+              <div className="prize-table-wrap">
+                <table className="prize-table">
+                  <thead>
+                    <tr><th>名称</th><th>总数</th><th>每轮抽取</th><th>揭晓节奏</th><th>奖品图</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {prizes.map((p, i) => (
+                      <tr key={i}>
+                        <td><input value={p.name} onChange={e => updatePrize(i, { name: e.target.value })} /></td>
+                        <td><input type="number" min={1} value={p.count} onChange={e => updatePrize(i, { count: Number(e.target.value) })} /></td>
+                        <td><input type="number" min={1} value={p.everyTimeGet} onChange={e => updatePrize(i, { everyTimeGet: Number(e.target.value) })} /></td>
+                        <td><select
+                          className="prize-presentation-select"
+                          aria-label={`第${i + 1}个奖项的揭晓节奏`}
+                          value={p.presentation ?? 'standard'}
+                          onChange={e => updatePrize(i, { presentation: e.target.value === 'ceremonial' ? 'ceremonial' : 'standard' })}
+                        >
+                          <option value="standard">简洁</option>
+                          <option value="ceremonial">隆重</option>
+                        </select></td>
+                        <td className="prize-img-cell">
+                          {p.img && !isImageRef(p.img) && <img className="prize-img-thumb" src={p.img} alt="奖品图" />}
+                          <label className="prize-img-upload">
+                            {p.img ? '换图' : '传图'}
+                            <input type="file" accept="image/*" hidden onChange={e => handlePrizeImage(i, e)} />
+                          </label>
+                          {p.img && <button type="button" onClick={() => updatePrize(i, { img: undefined })}>去掉</button>}
+                        </td>
+                        <td><button type="button" onClick={() => setPrizes(prev => prev.filter((_, j) => j !== i))}>删除</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <button type="button" onClick={() => setPrizes(prev => [...prev, { name: `奖项${prev.length + 1}`, count: 1, everyTimeGet: 1 }])}>
+                + 添加奖项
               </button>
-            ))}
+            </section>
+
+            <section>
+              <h3>
+                抽奖名单（{rosterNames.length} 人{dupCount > 0 ? `，含重名 ${dupCount} 处，会自动区分` : ''}）
+              </h3>
+              <p className="field-hint">
+                每行一个人：「名字」或「名字,头像链接」（http(s) 或 data:image 链接才识别为头像，没有头像时按名字自动生成）。
+                可直接从 Excel 整列复制后粘贴（第二列不是链接时只取名字）。文件导入支持 .txt / .csv（UTF-8 或 GBK 编码），规则相同。
+              </p>
+              <p className="field-hint roster-identity-hint">
+                要带工号、部门：首行写表头，如「姓名,工号,部门」（也认 名字、编号、头像，英文 name、employee_id、department、avatar），列顺序随意，头像列放最后。
+                工号用来区分同名的人，修改工号会重置进度；部门只用于展示和导出。不支持带双引号的 CSV 单元格（部门名不能含逗号）。
+              </p>
+              {dupCount > 0 && (
+                <p className="field-hint roster-duplicate-hint">
+                  {rosterWithIdentity
+                    ? '重名的人在卡片上显示工号；控制窗、中奖名单和喜报里会附上工号（没有工号时附部门）。'
+                    : '名单里有重名：首行加上「姓名,工号」表头并填写工号，揭晓和导出时就能分清是谁。'}
+                </p>
+              )}
+              {rosterHints.duplicateEmployeeIds.map(({ id, count }) => (
+                <p className="perf-warning roster-warning" key={id}>工号 {id} 重复 {count} 处，请核对（不影响保存）</p>
+              ))}
+              {rosterHints.ignoredColumns && (
+                <p className="perf-warning roster-warning">检测到多列内容但没有表头，附加列被忽略；首行加上「姓名,部门」可启用</p>
+              )}
+              {rosterNames.length > PERF_WARN_ROSTER && (
+                <p className="perf-warning">
+                  ⚠ 名单 {rosterNames.length} 人较多，3D 旋转抽奖在部分设备上可能不流畅，建议精简到 {PERF_WARN_ROSTER} 人以内或分批抽奖。
+                </p>
+              )}
+              <textarea
+                value={rosterText}
+                onChange={e => setRosterText(e.target.value)}
+                placeholder={'张三\n李四\n王五'}
+              />
+              <div>
+                <button type="button" onClick={() => rosterFileRef.current?.click()}>从文件导入名单（.txt / .csv）</button>
+                <input ref={rosterFileRef} type="file" accept=".txt,.csv" hidden onChange={handleRosterFile} />
+              </div>
+            </section>
           </div>
+
+          <aside className="config-preview-aside" aria-label="中奖卡实时预览">
+            <div className="preview-stage-card">
+              <div className="preview-honor-card">
+                <img className="preview-avatar" src={sampleAvatarUri} alt="" />
+                <div className="preview-name">{sampleName}</div>
+                {sampleMeta && <div className="preview-meta">{sampleMeta}</div>}
+              </div>
+              <p className="preview-caption">中奖荣誉卡实时预览</p>
+              <p className="preview-sub">切换主题或头像风格即刻刷新，右侧效果与大屏揭晓一致。</p>
+            </div>
+          </aside>
         </div>
-        <div className="toggle-row">
-          <label className="sound-toggle">
-            <input
-              type="checkbox"
-              checked={appearance.focusMode}
-              onChange={e => updateStageAppearance({ focusMode: e.target.checked })}
-            />
-            <span>演出专注模式（旋转/揭晓时自动淡隐外围控件）</span>
-          </label>
-          <label className="sound-toggle">
-            <input
-              type="checkbox"
-              checked={appearance.idleSway}
-              onChange={e => updateStageAppearance({ idleSway: e.target.checked })}
-            />
-            <span>待机微晃动（平铺墙轻呼吸，拖拽或大名单自动停稳）</span>
-          </label>
-        </div>
-      </section>
 
-      <section>
-        <h3>抽奖音效与蓄力</h3>
-        <p className="field-hint">音效为纯合成、无需音频文件；倒计时为开抽前 3-2-1 蓄力。点击立即生效，无需保存。</p>
-        <label className="sound-toggle">
-          <input
-            type="checkbox"
-            checked={soundOn}
-            onChange={e => { setSoundEnabled(e.target.checked); setSoundOn(e.target.checked) }}
-          />
-          <span>音效{soundOn ? '已开启' : '已关闭'}</span>
-        </label>
-        <label className="sound-toggle" style={{ marginLeft: '24px' }}>
-          <input
-            type="checkbox"
-            checked={countdownOn}
-            onChange={e => { setCountdownEnabled(e.target.checked); setCountdownOn(e.target.checked) }}
-          />
-          <span>倒计时{countdownOn ? '已开启' : '已关闭'}</span>
-        </label>
-      </section>
-
-      <section>
-        <h3>背景音乐</h3>
-        <p className="field-hint">
-          默认是内置合成的轻音乐（无需音频文件、可离线）。可上传自己的音频替换；点右上角 ♫ 按钮播放/暂停。
-        </p>
-        <div>
-          <button onClick={() => musicFileRef.current?.click()}>上传背景音乐</button>
-          <input ref={musicFileRef} type="file" accept="audio/*" hidden onChange={handleMusicFile} />
-          {customMusic
-            ? <button onClick={handleClearMusic}>恢复内置合成音乐</button>
-            : <span className="field-hint" style={{ marginLeft: '8px' }}>当前：内置合成音乐</span>}
-        </div>
-      </section>
-
-      <section>
-        <h3>头像风格</h3>
-        <p className="field-hint">没自带头像时的默认生成款。点选即换，保存后生效（不影响已抽进度）。</p>
-        <div className="avatar-styles">
-          {avatarPreviews.map(p => (
-            <button
-              key={p.id}
-              type="button"
-              className={'avatar-style-option' + (avatarStyle === p.id ? ' selected' : '')}
-              aria-pressed={avatarStyle === p.id}
-              onClick={() => setAvatarStyle(p.id)}
-            >
-              <img src={p.uri} alt="" />
-              <span>{p.label}</span>
-            </button>
-          ))}
-        </div>
-        {currentAvatarStyle?.heavy && rosterNames.length > AVATAR_HEAVY_WARN && (
-          <p className="perf-warning">
-            {avatarAutoDowngrade
-              ? `当前 ${rosterNames.length} 人较多，抽奖时会自动改用轻量首字头像（这里仍显示你选的风格）。`
-              : `当前 ${rosterNames.length} 人用「${currentAvatarStyle.label}」头像可能卡顿，建议换轻量风格，或打开下方自动降级。`}
-          </p>
-        )}
-        <label className="sound-toggle">
-          <input
-            type="checkbox"
-            checked={avatarAutoDowngrade}
-            onChange={e => setAvatarAutoDowngrade(e.target.checked)}
-          />
-          <span>大名单自动用轻量头像</span>
-        </label>
-      </section>
-
-      <section>
-        <h3>奖项（{prizes.length} 个，共 {totalPrizeCount} 份）</h3>
-        <p className="field-hint">
-          「总数」是该奖项的获奖名额；「每轮抽取」是点一次「停！」开出的人数。奖品总数不能超过名单人数。
-          「简洁」适合连续开奖，「隆重」会延长揭晓停顿与飞出过程；只影响演出，不改变抽奖结果，保存后生效。
-        </p>
-        <table className="prize-table">
-          <thead>
-            <tr><th>名称</th><th>总数</th><th>每轮抽取</th><th>揭晓节奏</th><th>奖品图</th><th></th></tr>
-          </thead>
-          <tbody>
-            {prizes.map((p, i) => (
-              <tr key={i}>
-                <td><input value={p.name} onChange={e => updatePrize(i, { name: e.target.value })} /></td>
-                <td><input type="number" min={1} value={p.count} onChange={e => updatePrize(i, { count: Number(e.target.value) })} /></td>
-                <td><input type="number" min={1} value={p.everyTimeGet} onChange={e => updatePrize(i, { everyTimeGet: Number(e.target.value) })} /></td>
-                <td><select
-                  className="prize-presentation-select"
-                  aria-label={`第${i + 1}个奖项的揭晓节奏`}
-                  value={p.presentation ?? 'standard'}
-                  onChange={e => updatePrize(i, { presentation: e.target.value === 'ceremonial' ? 'ceremonial' : 'standard' })}
-                >
-                  <option value="standard">简洁</option>
-                  <option value="ceremonial">隆重</option>
-                </select></td>
-                <td className="prize-img-cell">
-                  {p.img && !isImageRef(p.img) && <img className="prize-img-thumb" src={p.img} alt="奖品图" />}
-                  <label className="prize-img-upload">
-                    {p.img ? '换图' : '传图'}
-                    <input type="file" accept="image/*" hidden onChange={e => handlePrizeImage(i, e)} />
-                  </label>
-                  {p.img && <button onClick={() => updatePrize(i, { img: undefined })}>去掉</button>}
-                </td>
-                <td><button onClick={() => setPrizes(prev => prev.filter((_, j) => j !== i))}>删除</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <button onClick={() => setPrizes(prev => [...prev, { name: `奖项${prev.length + 1}`, count: 1, everyTimeGet: 1 }])}>
-          + 添加奖项
-        </button>
-      </section>
-
-      <section>
-        <h3>
-          抽奖名单（{rosterNames.length} 人{dupCount > 0 ? `，含重名 ${dupCount} 处，会自动区分` : ''}）
-        </h3>
-        <p className="field-hint">
-          每行一个人：「名字」或「名字,头像链接」（http(s) 或 data:image 链接才识别为头像，没有头像时按名字自动生成）。
-          可直接从 Excel 整列复制后粘贴（第二列不是链接时只取名字）。文件导入支持 .txt / .csv（UTF-8 或 GBK 编码），规则相同。
-        </p>
-        <p className="field-hint roster-identity-hint">
-          要带工号、部门：首行写表头，如「姓名,工号,部门」（也认 名字、编号、头像，英文 name、employee_id、department、avatar），列顺序随意，头像列放最后。
-          工号用来区分同名的人，修改工号会重置进度；部门只用于展示和导出。不支持带双引号的 CSV 单元格（部门名不能含逗号）。
-        </p>
-        {dupCount > 0 && (
-          <p className="field-hint roster-duplicate-hint">
-            {rosterWithIdentity
-              ? '重名的人在卡片上显示工号；控制窗、中奖名单和喜报里会附上工号（没有工号时附部门）。'
-              : '名单里有重名：首行加上「姓名,工号」表头并填写工号，揭晓和导出时就能分清是谁。'}
-          </p>
-        )}
-        {rosterHints.duplicateEmployeeIds.map(({ id, count }) => (
-          <p className="perf-warning roster-warning" key={id}>工号 {id} 重复 {count} 处，请核对（不影响保存）</p>
-        ))}
-        {rosterHints.ignoredColumns && (
-          <p className="perf-warning roster-warning">检测到多列内容但没有表头，附加列被忽略；首行加上「姓名,部门」可启用</p>
-        )}
-        {rosterNames.length > PERF_WARN_ROSTER && (
-          <p className="perf-warning">
-            ⚠ 名单 {rosterNames.length} 人较多，3D 旋转抽奖在部分设备上可能不流畅，建议精简到 {PERF_WARN_ROSTER} 人以内或分批抽奖。
-          </p>
-        )}
-        <textarea
-          value={rosterText}
-          onChange={e => setRosterText(e.target.value)}
-          placeholder={'张三\n李四\n王五'}
-        />
-        <div>
-          <button onClick={() => rosterFileRef.current?.click()}>从文件导入名单（.txt / .csv）</button>
-          <input ref={rosterFileRef} type="file" accept=".txt,.csv" hidden onChange={handleRosterFile} />
-        </div>
-      </section>
-
-      <section className="panel-actions">
-        <p className="apply-impact">{changesProgress
-          ? `本次保存将清空中奖进度和随机流水${resetReasons.length ? `（改动了：${shortResetReasons(resetReasons)}）` : ''}，应用前会再次确认。`
-          : '当前名单与奖项规则未变，保存后保留中奖进度。'}</p>
-        <button className="primary" disabled={saving} onClick={handleSave}>{saving ? '保存中…' : '保存并应用'}</button>
-        <button onClick={handleExportConfig}>导出配置 JSON</button>
-        <button onClick={() => configFileRef.current?.click()}>导入配置 JSON</button>
-        <input ref={configFileRef} type="file" accept=".json" hidden onChange={handleConfigFile} />
-        <button onClick={() => exportWinnersCsv(lotteryConfig.prizeList, lotteryConfig.cardList)}>导出中奖名单 CSV</button>
-        {rejectedProgress && <button onClick={() => exportRejectedProgress(rejectedProgress)}>导出未恢复的旧进度</button>}
-        <button className="danger" onClick={handleResetProgress}>重置抽奖进度</button>
-        <button onClick={handleRestoreDefaults}>恢复默认配置</button>
-      </section>
+        <footer className="panel-actions">
+          <p className="apply-impact">{changesProgress
+            ? `本次保存将清空中奖进度和随机流水${resetReasons.length ? `（改动了：${shortResetReasons(resetReasons)}）` : ''}，应用前会再次确认。`
+            : '当前名单与奖项规则未变，保存后保留中奖进度。'}</p>
+          <div className="panel-action-row">
+            <button type="button" className="primary" disabled={saving} onClick={handleSave}>{saving ? '保存中…' : '保存并应用'}</button>
+            <button type="button" onClick={handleExportConfig}>导出配置 JSON</button>
+            <button type="button" onClick={() => configFileRef.current?.click()}>导入配置 JSON</button>
+            <input ref={configFileRef} type="file" accept=".json" hidden onChange={handleConfigFile} />
+            <button type="button" onClick={() => exportWinnersCsv(lotteryConfig.prizeList, lotteryConfig.cardList)}>导出中奖名单 CSV</button>
+            {rejectedProgress && <button type="button" onClick={() => exportRejectedProgress(rejectedProgress)}>导出未恢复的旧进度</button>}
+            <button type="button" className="danger" onClick={handleResetProgress}>重置抽奖进度</button>
+            <button type="button" onClick={handleRestoreDefaults}>恢复默认配置</button>
+          </div>
+        </footer>
+      </div>
     </div>
   )
 }

@@ -2,29 +2,145 @@
   position: fixed;
   inset: 0;
   z-index: 1100;
-  overflow-y: auto;
-  color: #edf9fb;
-  background: rgba(2, 12, 19, 0.98);
-  padding: 36px 24px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-bright);
+  background: rgba(3, 6, 11, 0.74);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 
-  .preflight-content { position: relative; max-width: 820px; margin: auto; }
-  .close-btn { position: absolute; top: 0; right: 0; font-size: 22px; }
-  .preflight-eyebrow { color: var(--header-color); letter-spacing: 0.2em; font-size: 12px; margin: 0 0 8px; }
-  h2 { font-size: 28px; margin: 0 0 12px; }
-  .preflight-intro { color: #a7bdc5; line-height: 1.6; margin: 0 40px 22px 0; }
-  .preflight-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
-  .preflight-check { padding: 20px; border: 1px solid #314651; border-radius: 10px; background: #0d202b; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  h3 { margin: 0; font-size: 17px; }
-  header span { font-size: 12px; white-space: nowrap; color: #e9c480; }
-  .is-ready header span { color: #8edbb8; }
-  .is-failed header span { color: #ffaaaa; }
-  .is-checking header span { color: #a7bdc5; }
-  section p { color: #b4c7ce; font-size: 14px; line-height: 1.7; min-height: 48px; margin: 14px 0 0; }
-  .preflight-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  button { cursor: pointer; }
+  .preflight-content {
+    position: relative;
+    width: min(840px, 100%);
+    max-height: min(86vh, 760px);
+    overflow-y: auto;
+    padding: 24px 28px;
+    border-radius: 18px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border-mid);
+    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+
+  .preflight-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .close-btn {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+
+    &:hover {
+      color: var(--text-bright);
+      border-color: var(--border-bright);
+    }
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--header-color);
+    margin: 0 0 6px;
+  }
+
+  .preflight-intro {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .preflight-checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .preflight-check {
+    padding: 16px 18px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  section header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  section header span {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    color: #f4c96b;
+    background: rgba(244, 201, 107, 0.14);
+  }
+
+  .is-ready header span {
+    color: #8ee8b5;
+    background: rgba(46, 184, 108, 0.16);
+  }
+
+  .is-failed header span {
+    color: #ffaaaa;
+    background: rgba(210, 64, 64, 0.22);
+  }
+
+  .is-checking header span {
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  section p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.65;
+    min-height: 44px;
+    margin: 10px 0 0;
+  }
+
+  .preflight-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  button {
+    cursor: pointer;
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 9px;
+  }
 }
 
 @media (max-width: 640px) {
-  .lottery-preflight .preflight-checks { grid-template-columns: 1fr; }
+  .lottery-preflight .preflight-checks {
+    grid-template-columns: 1fr;
+  }
 }

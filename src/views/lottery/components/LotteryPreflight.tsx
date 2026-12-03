@@ -62,12 +62,15 @@ export default function LotteryPreflight({ onClose, controlConnected }: Props) {
     { title: '双屏连接', result: checkDualScreen(isDualScreenSupported(), controlConnected, isRehearsal()) },
   ]
 
-  return <div className="lottery-preflight" role="dialog" aria-modal="true" aria-labelledby="preflight-title">
+  return <div className="lottery-preflight" role="dialog" aria-modal="true" aria-labelledby="preflight-title" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
     <div className="preflight-content">
-      <button type="button" className="close-btn" aria-label="关闭现场准备检查" onClick={onClose}>✕</button>
-      <p className="preflight-eyebrow">开场之前</p>
-      <h2 id="preflight-title">现场准备检查</h2>
-      <p className="preflight-intro">检查当前设备与已保存配置。连接音响和投屏后，建议完整彩排一轮。</p>
+      <header className="preflight-head">
+        <div>
+          <h2 id="preflight-title">现场准备检查</h2>
+          <p className="preflight-intro">检查当前设备与已保存配置。连接音响和投屏后，建议完整彩排一轮。</p>
+        </div>
+        <button type="button" className="close-btn" aria-label="关闭现场准备检查" onClick={onClose}>✕</button>
+      </header>
       <div className="preflight-checks">
         {checks.map(({ title, result }) => <section key={title} className={'preflight-check is-' + result.state}>
           <header><h3>{title}</h3><span>{labels[result.state]}</span></header>

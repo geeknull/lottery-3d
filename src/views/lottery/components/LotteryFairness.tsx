@@ -197,9 +197,13 @@ export default function LotteryFairness({ onClose, controlConnected = false, onR
   const visibleResult = result?.version === null || result?.version === version ? result : null
 
   return (
-    <div className="lottery-fairness">
-      <button type="button" className="close-btn" aria-label="关闭" onClick={onClose}>✖</button>
-      <h2 className="panel-title">🛡 抽奖公平性</h2>
+    <div className="lottery-fairness" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="fairness-shell">
+        <header className="panel-head">
+          <h2 className="panel-title">抽奖公平性</h2>
+          <button type="button" className="close-btn" aria-label="关闭" onClick={onClose}>✖</button>
+        </header>
+        <div className="fairness-body">
 
       <p className="fairness-intro">
         本程序使用<strong>种子化随机</strong>，可以用完整验证文件复算每轮抽奖、作废和撤销。
@@ -254,8 +258,10 @@ export default function LotteryFairness({ onClose, controlConnected = false, onR
             : `✗ ${visibleResult.source}验证未通过：${visibleResult.value.failedAt === null ? '' : `第 ${visibleResult.value.failedAt + 1} 条记录：`}${visibleResult.value.reason}`}
         </div>
       )}
-      {/* 每次导入换一个 key：重新导入时清空上一次的核对输入 */}
-      {visibleResult?.commit && <FingerprintCheck key={visibleResult.importId} commit={visibleResult.commit} />}
+          {/* 每次导入换一个 key：重新导入时清空上一次的核对输入 */}
+          {visibleResult?.commit && <FingerprintCheck key={visibleResult.importId} commit={visibleResult.commit} />}
+        </div>
+      </div>
 
       {card && <LotteryAttestation card={card} onClose={() => setCard(null)} />}
     </div>
