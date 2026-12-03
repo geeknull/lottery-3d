@@ -8,6 +8,7 @@ export type TitleAlign = 'center' | 'left' | 'hidden'
 
 export interface StageAppearance {
   idleLayout: IdleLayout
+  autoShowcase: boolean
   prizeDock: PrizeDock
   actionDock: ActionDock
   titleAlign: TitleAlign
@@ -30,9 +31,10 @@ export const IDLE_LAYOUTS: readonly IdleLayoutOption[] = [
 
 export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
   idleLayout: 'sphere',
+  autoShowcase: true,
   prizeDock: 'bottom',
   actionDock: 'bottom',
-  titleAlign: 'center',
+  titleAlign: 'left',
   focusMode: true,
   idleSway: true,
 }
@@ -64,6 +66,7 @@ function normalize(raw: unknown): StageAppearance {
   const obj = raw as Partial<Record<keyof StageAppearance, unknown>>
   return {
     idleLayout: LAYOUTS.has(obj.idleLayout as IdleLayout) ? (obj.idleLayout as IdleLayout) : DEFAULT_STAGE_APPEARANCE.idleLayout,
+    autoShowcase: typeof obj.autoShowcase === 'boolean' ? obj.autoShowcase : DEFAULT_STAGE_APPEARANCE.autoShowcase,
     prizeDock: DOCKS.has(obj.prizeDock as PrizeDock) ? (obj.prizeDock as PrizeDock) : DEFAULT_STAGE_APPEARANCE.prizeDock,
     actionDock: ACTION_DOCKS.has(obj.actionDock as ActionDock) ? (obj.actionDock as ActionDock) : DEFAULT_STAGE_APPEARANCE.actionDock,
     titleAlign: ALIGNS.has(obj.titleAlign as TitleAlign) ? (obj.titleAlign as TitleAlign) : DEFAULT_STAGE_APPEARANCE.titleAlign,

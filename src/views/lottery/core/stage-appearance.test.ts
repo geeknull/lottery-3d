@@ -21,19 +21,20 @@ beforeEach(() => {
 })
 
 describe('stage-appearance', () => {
-  it('默认开场使用 3D 球体、底部横排、底部居中操作栏、居中标题、开启专注与微晃', () => {
+  it('默认开场使用 3D 球体、自动轮播、左上标题、底部横排、底部操作栏、开启专注与微晃', () => {
     expect(getStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
     expect(IDLE_LAYOUTS.map(item => item.id)).toEqual(['sphere', 'helix', 'grid', 'table'])
+    expect(getStageAppearance().autoShowcase).toBe(true)
     expect(document.documentElement.dataset.prizeDock).toBe('bottom')
     expect(document.documentElement.dataset.actionDock).toBe('bottom')
-    expect(document.documentElement.dataset.titleAlign).toBe('center')
+    expect(document.documentElement.dataset.titleAlign).toBe('left')
     expect(document.documentElement.dataset.focusMode).toBe('on')
   })
 
   it('更新单个外观参数会即时写入 DOM、持久化并通知订阅者', () => {
     const listener = vi.fn()
     const unsub = subscribeStageAppearance(listener)
-    updateStageAppearance({ idleLayout: 'helix', prizeDock: 'left', actionDock: 'with-prizes', focusMode: false })
+    updateStageAppearance({ idleLayout: 'helix', autoShowcase: false, prizeDock: 'left', actionDock: 'with-prizes', focusMode: false })
     expect(listener).toHaveBeenCalledTimes(1)
     expect(document.documentElement.dataset.prizeDock).toBe('left')
     expect(document.documentElement.dataset.actionDock).toBe('with-prizes')
@@ -42,9 +43,10 @@ describe('stage-appearance', () => {
     initStageAppearance()
     expect(getStageAppearance()).toEqual({
       idleLayout: 'helix',
+      autoShowcase: false,
       prizeDock: 'left',
       actionDock: 'with-prizes',
-      titleAlign: 'center',
+      titleAlign: 'left',
       focusMode: false,
       idleSway: true,
     })

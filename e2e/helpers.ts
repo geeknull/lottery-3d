@@ -9,7 +9,7 @@ export async function gotoFresh(page: Page) {
     localStorage.removeItem('___lottery___')
     localStorage.removeItem('___lottery_config___')
     localStorage.removeItem('___lottery_theme___')
-    localStorage.removeItem('___lottery_appearance___')
+    localStorage.setItem('___lottery_appearance___', JSON.stringify({ autoShowcase: false })) // 关自动轮播，保持测试时序确定
     localStorage.setItem('___lottery_countdown___', 'off') // 关倒计时，保持测试时序确定
   })
   await page.reload()

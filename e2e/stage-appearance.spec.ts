@@ -33,6 +33,23 @@ async function getCurrent3dLayout(page: Page): Promise<string> {
   })
 }
 
+test('全新页面默认：深空极光、3D 球体并自动轮播、标题左上、奖项居底、操作底部居中', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.waitForTimeout(3500)
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cyan')
+  await expect(page.locator('html')).toHaveAttribute('data-title-align', 'left')
+  await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'bottom')
+  await expect(page.locator('html')).toHaveAttribute('data-action-dock', 'bottom')
+  await expect.poll(() => getCurrent3dLayout(page)).toBe('sphere')
+  // 默认已开启自动轮播，主按钮不阻塞且 6 秒后会自动切往 3D 螺旋卷
+  await expect(page.locator('#primaryCta')).toBeEnabled()
+  await expect(page.getByRole('button', { name: '停止轮播' })).toBeVisible()
+  await expect.poll(() => getCurrent3dLayout(page), { timeout: 12_000 }).toBe('helix')
+})
+
 test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 形态、主题与元素位置且不清空进度', async ({ page }) => {
   await gotoFresh(page)
 

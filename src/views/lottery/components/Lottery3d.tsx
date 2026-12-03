@@ -10,7 +10,9 @@ import lotteryConfig from '../core/lottery-config'
 import { disposeControllerFlow, resetView } from '../core/lottery-controller'
 import STATUS from '../core/lottery-status'
 import { setIdleAllowed } from '../3d/idle-orbit'
+import { prefersReducedMotion } from '../3d/stage-motion'
 import { getStageAppearance, subscribeStageAppearance } from '../core/stage-appearance'
+import { isShowcaseActive, startShowcase, stopShowcase } from '../core/lottery-showcase'
 import LotteryWinBanner from './LotteryWinBanner'
 import LotteryPresentationControls from './LotteryPresentationControls'
 
@@ -29,13 +31,27 @@ export default function Lottery3d() {
       cardListWinAll: lotteryConfig.cardListWinAll,
     })
     const initialLayout = getStageAppearance().idleLayout
+    const containerEl = document.getElementById('container')
+    const stopShowcaseOnInteract = () => {
+      if (isShowcaseActive()) stopShowcase()
+    }
+    containerEl?.addEventListener('pointerdown', stopShowcaseOnInteract, true)
+    containerEl?.addEventListener('wheel', stopShowcaseOnInteract, { capture: true, passive: true })
     void stage.transform(initialLayout, 1000).then(() => {
       if (!mounted) return
       setReady(true)
       bus.emit('lottery-3d-init')
+      queueMicrotask(() => {
+        if (!mounted) return
+        if (getStageAppearance().autoShowcase && STATUS.isWait() && !prefersReducedMotion()) {
+          void startShowcase(undefined, { startAfter: initialLayout })
+        }
+      })
     })
     return () => {
       mounted = false
+      containerEl?.removeEventListener('pointerdown', stopShowcaseOnInteract, true)
+      containerEl?.removeEventListener('wheel', stopShowcaseOnInteract, true)
       disposeControllerFlow()
       stage.dispose()
     }

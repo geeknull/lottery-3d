@@ -51,20 +51,24 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
   }
 
   function handleSelectLayout(next: IdleLayout) {
-    updateStageAppearance({ idleLayout: next })
-    if (STATUS.isWait()) {
+    updateStageAppearance({ idleLayout: next, autoShowcase: false })
+    if (STATUS.isWait() || isShowcaseActive()) {
       void showStageLayout(next)
     }
   }
 
   async function handleToggleShowcase() {
-    if (isShowcaseActive()) {
-      stopShowcase()
-      await showStageLayout(getStageAppearance().idleLayout)
+    if (isShowcaseActive() || appearance.autoShowcase) {
+      updateStageAppearance({ autoShowcase: false })
+      if (isShowcaseActive()) {
+        stopShowcase()
+        await showStageLayout(getStageAppearance().idleLayout)
+      }
       return
     }
+    updateStageAppearance({ autoShowcase: true })
     if (!STATUS.isWait()) {
-      toast('正在抽奖或动画中，稍后再开启轮播切换')
+      toast('已开启自动轮播，当前动画结束后生效')
       return
     }
     void startShowcase()
@@ -119,11 +123,11 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
           </div>
           <button
             type="button"
-            className={'drawer-showcase-btn' + (showcaseOn ? ' active' : '')}
-            aria-pressed={showcaseOn}
+            className={'drawer-showcase-btn' + (showcaseOn || appearance.autoShowcase ? ' active' : '')}
+            aria-pressed={showcaseOn || appearance.autoShowcase}
             onClick={handleToggleShowcase}
           >
-            {showcaseOn ? '停止动态轮播（回到所选形态）' : '动态轮播切换（球体 → 螺旋 → 网格 → 平铺）'}
+            {showcaseOn ? '自动轮播中（球体 → 螺旋 → 网格 → 平铺）· 点击停止' : appearance.autoShowcase ? '已开启开场自动轮播 · 点击关闭' : '开场自动轮播（球体 → 螺旋 → 网格 → 平铺）'}
           </button>
         </section>
 

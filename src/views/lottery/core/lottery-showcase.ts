@@ -57,13 +57,23 @@ export function stopShowcase(): void {
   if (wasActive) bus.emit('showcase-change')
 }
 
-export async function startShowcase(deps: ShowcaseDeps = defaultDeps): Promise<void> {
+export async function startShowcase(
+  deps: ShowcaseDeps = defaultDeps,
+  options?: { startAfter?: TransformType },
+): Promise<void> {
   if (active || !STATUS.isWait()) return
   const owner = ++generation
   active = true
   bus.emit('showcase-change')
   let step = 0
   try {
+    if (options?.startAfter) {
+      const idx = SEQUENCE.indexOf(options.startAfter)
+      step = idx >= 0 ? (idx + 1) % SEQUENCE.length : 0
+      // 开场已在默认形态上时先停留一个周期再切下一个形态，避免刚加载就锁住主按钮。
+      await deps.wait(STAY_MS)
+      if (!active || generation !== owner) return
+    }
     while (active && generation === owner) {
       if (!STATUS.isWait()) break
       layoutOwner = owner
