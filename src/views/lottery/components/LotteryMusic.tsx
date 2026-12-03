@@ -1,14 +1,14 @@
-import { useState } from 'react'
-import { toggleMusic } from '../core/lottery-music'
+import { useSyncExternalStore } from 'react'
+import { isMusicPlaying, subscribeMusic, toggleMusic } from '../core/lottery-music'
 import './lottery-music.scss'
 
-// 背景音乐按钮：点击播放/暂停。有自定义音乐则放它，否则放内置合成环境音。
+// 背景音乐按钮：点击播放/暂停。有自定义音乐则放它，否则放内置动态合成音乐。
 // 不自动播放（浏览器会拦截，且现场自动响也不礼貌），由主持人点按开启。
 export default function LotteryMusic() {
-  const [playing, setPlaying] = useState(false)
+  const playing = useSyncExternalStore(subscribeMusic, isMusicPlaying)
 
-  async function toggle() {
-    setPlaying(await toggleMusic())
+  function toggle() {
+    void toggleMusic()
   }
 
   return (
