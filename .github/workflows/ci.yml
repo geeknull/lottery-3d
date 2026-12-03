@@ -18,8 +18,10 @@ concurrency:
 
 jobs:
   verify:
-    # ubuntu-latest 已切到 26.04，当前 Playwright 不支持；升级 Playwright 后可改回
-    runs-on: ubuntu-24.04
+    # 默认 CI 仅跑最核心的极速校验（lint / 单测 / 类型检查与生产构建）；
+    # E2E 测试拆至 .github/workflows/e2e.yml 按需触发，避免每次推送都被浏览器安装与 3D 用例拖慢。
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,19 +39,8 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
-      # build 内含 tsc --noEmit，顺带类型检查；放在 E2E 前先拦类型/构建错误
+      # build 内含 tsc --noEmit，顺带完成类型检查
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
-      - run: pnpm e2e:pwa
-      # 仅在有步骤失败时上传 E2E 报告（含 trace）便于排查；全绿时不留无用产物
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-          if-no-files-found: ignore  # 若失败发生在 E2E 之前（无报告），静默跳过不告警
       # 仅 main 推送 / 手动触发时上传部署产物；PR 不部署
       - uses: actions/upload-pages-artifact@v5
         if: ${{ github.event_name != 'pull_request' }}
@@ -86,7 +77,7 @@ jobs:
   publish-dist-branch:
     # lottery.geeknull.com（Cloudflare Pages）和 lottery.geeknull.cn（阿里云 ESA Pages）都通过 Git 集成
     # 发布 dist 分支，自己不构建。这里把 verify 通过的同一份 dist 推成该分支的唯一一个提交，
-    # 所以 GitHub 上不存这两家的凭证，没过 E2E 的版本也不会上线。
+    # 所以 GitHub 上不存这两家的凭证，没过基础验证（lint / 单测 / 构建）的版本也不会上线。
     if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     needs: verify
     runs-on: ubuntu-latest
