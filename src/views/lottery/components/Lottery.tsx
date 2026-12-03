@@ -203,7 +203,14 @@ export default function Lottery() {
                   aria-label="现场准备检查"
                   onClick={() => { setShowMore(false); setShowAppearance(false); setShowPreflight(true) }}
                 >
-                  <span>现场检查</span>
+                  <span className="more-menu-main">
+                    <svg className="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="17" rx="2" />
+                      <path d="M9 4V2.5h6V4" />
+                      <path d="M8.5 12.5 11 15l4.5-5" />
+                    </svg>
+                    <span>现场检查</span>
+                  </span>
                   <small>设备与离线</small>
                 </button>
                 {!rehearsal && (
@@ -215,7 +222,13 @@ export default function Lottery() {
                     rel="noopener noreferrer"
                     onClick={() => setShowMore(false)}
                   >
-                    <span>独立彩排</span>
+                    <span className="more-menu-main">
+                      <svg className="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none" />
+                      </svg>
+                      <span>独立彩排</span>
+                    </span>
                     <small>不记正式结果</small>
                   </a>
                 )}
@@ -226,7 +239,13 @@ export default function Lottery() {
                   aria-label="抽奖公平性（可验证）"
                   onClick={() => { setShowMore(false); setShowAppearance(false); setShowFairness(true) }}
                 >
-                  <span>可验证公平性</span>
+                  <span className="more-menu-main">
+                    <svg className="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 3 4.5 6.2v5.3c0 4.6 3.2 8.7 7.5 9.8 4.3-1.1 7.5-5.2 7.5-9.8V6.2L12 3Z" />
+                      <path d="M9 12.2 11 14.2 15.2 10" />
+                    </svg>
+                    <span>可验证公平性</span>
+                  </span>
                   <small>公证与复算</small>
                 </button>
                 <button
@@ -236,7 +255,13 @@ export default function Lottery() {
                   aria-label="抽奖历史"
                   onClick={() => { setShowMore(false); setShowAppearance(false); setShowHistory(true) }}
                 >
-                  <span>抽奖历史</span>
+                  <span className="more-menu-main">
+                    <svg className="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7.5V12l3 2" />
+                    </svg>
+                    <span>抽奖历史</span>
+                  </span>
                   <small>流水导出</small>
                 </button>
                 <a
@@ -247,7 +272,12 @@ export default function Lottery() {
                   rel="noopener noreferrer"
                   onClick={() => setShowMore(false)}
                 >
-                  <span>GitHub 源码</span>
+                  <span className="more-menu-main">
+                    <svg className="more-menu-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+                    </svg>
+                    <span>GitHub 源码</span>
+                  </span>
                   <small>开源仓库</small>
                 </a>
               </div>
