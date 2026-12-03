@@ -4,34 +4,61 @@ import { prefersReducedMotion } from './stage-motion';
 
 let surface: HTMLElement | null = null;
 let motionQuery: MediaQueryList | null = null;
-let sphere = false;
+let activeLayout: string | null = null;
 let allowed = false;
 let interrupted = false;
+let tableSwayEnabled = true;
 let previousTime: number | null = null;
 const offset = new Vector3();
 const axis = new Vector3(0, 1, 0);
 
+function isReducedMotion() {
+  return motionQuery?.matches ?? prefersReducedMotion();
+}
+
+// 平铺待机微晃通过容器上的 data-table-sway 驱动纯 GPU CSS 动画，
+// 不修改 camera 坐标也不触发 renderer.render，确保视角复位与大名单性能零回退。
+function syncTableSway() {
+  if (!surface) return;
+  const shouldSway = activeLayout === 'table'
+    && allowed
+    && !interrupted
+    && tableSwayEnabled
+    && !isReducedMotion()
+    && !surface.classList.contains('is-large-roster');
+  if (shouldSway) surface.dataset.tableSway = 'active';
+  else delete surface.dataset.tableSway;
+}
+
+export function setTableSwayEnabled(value: boolean) {
+  tableSwayEnabled = value;
+  syncTableSway();
+}
+
 export function pauseIdleOrbit() {
   interrupted = true;
   previousTime = null;
+  syncTableSway();
 }
 
 export function setIdleAllowed(value: boolean) {
   allowed = value;
   previousTime = null;
+  syncTableSway();
 }
 
-// Only completing a new sphere layout re-arms motion after a manual gesture or
+// Only completing a new layout re-arms motion after a manual gesture or
 // explicit reset. Returning to idle after reset must leave the camera stable.
 export function setIdleLayout(type: string | null) {
-  sphere = type === 'sphere';
+  activeLayout = type;
   interrupted = false;
   previousTime = null;
+  syncTableSway();
 }
 
 export function updateIdleOrbit(time: number) {
-  if (!sphere || !allowed || interrupted || !controls.enabled
-    || (motionQuery?.matches ?? prefersReducedMotion())) {
+  syncTableSway();
+  if (activeLayout !== 'sphere' || !allowed || interrupted || !controls.enabled || isReducedMotion()) {
     previousTime = null;
     return;
   }
@@ -53,14 +80,16 @@ export function initIdleOrbit(container: HTMLElement) {
   // Capture pauses before TrackballControls handles the same gesture.
   surface.addEventListener('pointerdown', pauseIdleOrbit, true);
   surface.addEventListener('wheel', pauseIdleOrbit, { capture: true, passive: true });
+  syncTableSway();
 }
 
 export function disposeIdleOrbit() {
   surface?.removeEventListener('pointerdown', pauseIdleOrbit, true);
   surface?.removeEventListener('wheel', pauseIdleOrbit, true);
+  if (surface) delete surface.dataset.tableSway;
   surface = null;
   motionQuery = null;
-  sphere = false;
+  activeLayout = null;
   allowed = false;
   interrupted = false;
   previousTime = null;

@@ -5,9 +5,10 @@ import {
 } from './avatar-styles'
 
 describe('AVATAR_STYLES 注册表', () => {
-  it('含四个风格，默认与降级目标都在表内', () => {
+  it('含四个风格，默认渐变首字与降级目标都在表内', () => {
     const ids = AVATAR_STYLES.map(s => s.id)
-    expect(ids).toEqual(['fun-emoji', 'letter-rich', 'letter', 'bottts'])
+    expect(ids).toEqual(['letter-rich', 'fun-emoji', 'letter', 'bottts'])
+    expect(DEFAULT_AVATAR_STYLE).toBe('letter-rich')
     expect(ids).toContain(DEFAULT_AVATAR_STYLE)
     expect(ids).toContain(LIGHT_FALLBACK_STYLE)
     expect(AVATAR_STYLES.find(s => s.id === 'bottts')?.heavy).toBe(true)

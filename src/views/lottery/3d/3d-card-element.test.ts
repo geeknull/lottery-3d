@@ -10,9 +10,9 @@ function card(over: Partial<Card>): Card {
 }
 
 describe('createCardElement XSS 防护', () => {
-  it('名字/id 含 HTML 不会被解析成元素（textContent，非 innerHTML）', () => {
+  it('名字/工号含 HTML 不会被解析成元素（textContent，非 innerHTML）', () => {
     const el = createCardElement(
-      card({ name: '<img src=x onerror=alert(1)>', id: '<b>boom</b>' }),
+      card({ name: '<img src=x onerror=alert(1)>', id: '<b>boom</b>', employeeId: '<b>boom</b>' }),
       false,
     )
     // 卡片里只有头像那一个 img；若 payload 被当 HTML 解析会多出 img/标签元素
@@ -24,10 +24,10 @@ describe('createCardElement XSS 防护', () => {
     expect(el.querySelector('.details')?.textContent).toBe('<b>boom</b>')
   })
 
-  it('正常名字/id 正确渲染，中奖卡片带 prize class 与 data-card-id', () => {
+  it('无工号和部门时不把内部 ID 重复展示在卡片上，仍保留 data-card-id 与 prize class', () => {
     const el = createCardElement(card({ name: '张三', id: '张三-2' }), true)
     expect(el.querySelector('.symbol')?.textContent).toBe('张三')
-    expect(el.querySelector('.details')?.textContent).toBe('张三-2')
+    expect(el.querySelector('.details')?.textContent).toBe('')
     expect(el.classList.contains('prize')).toBe(true)
     expect(el.dataset.cardId).toBe('张三-2')
   })
@@ -45,10 +45,10 @@ describe('卡片身份显示', () => {
     expect(el.dataset.cardId).toBe('张伟-2')
   })
 
-  it('只有部门时仍显示 ID', () => {
+  it('无工号但有部门时直接显示部门，不重复显示姓名 ID', () => {
     const el = createCardElement(card({ name: '张伟', id: '张伟', department: '研发部' }), false)
-    expect(el.querySelector('.details')?.textContent).toBe('张伟')
-    expect(el.querySelector<HTMLElement>('.details')?.title).toBe('张伟 · 研发部')
+    expect(el.querySelector('.details')?.textContent).toBe('研发部')
+    expect(el.querySelector<HTMLElement>('.details')?.title).toBe('研发部')
   })
 
   it('工号和部门含 HTML 时按纯文本显示', () => {

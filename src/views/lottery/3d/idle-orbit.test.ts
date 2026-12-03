@@ -4,7 +4,7 @@ import { camera, controls } from './3d-core'
 import { resetCameraView, setCameraView } from './3d-camera-view'
 import { prepareSpin } from './3d-action'
 import { tweenGroup } from './tween-group'
-import { disposeIdleOrbit, initIdleOrbit, setIdleAllowed, setIdleLayout, updateIdleOrbit } from './idle-orbit'
+import { disposeIdleOrbit, initIdleOrbit, setIdleAllowed, setIdleLayout, setTableSwayEnabled, updateIdleOrbit } from './idle-orbit'
 
 vi.mock('./3d-core', () => {
   const controls = { enabled: true, target: new Vector3() }
@@ -120,5 +120,43 @@ describe('sphere idle camera orbit', () => {
     orbitFrame(200)
     orbitFrame(300)
     expect(camera.position.toArray()).toEqual([0, 0, 3000])
+  })
+
+  it('table 待机微晃只在启用、未交互、非大名单且未减少动效时生效，不改变相机坐标', async () => {
+    setTableSwayEnabled(true)
+    setIdleLayout('table')
+    setIdleAllowed(true)
+    expect(surface.dataset.tableSway).toBe('active')
+    const camPos = camera.position.clone()
+    orbitFrame(100)
+    expect(camera.position.equals(camPos)).toBe(true)
+
+    // 拖拽立刻停稳
+    surface.dispatchEvent(new Event('pointerdown'))
+    expect(surface.dataset.tableSway).toBeUndefined()
+
+    // 重新进入 table 恢复微晃，显式复位后保持静止
+    setIdleLayout('table')
+    expect(surface.dataset.tableSway).toBe('active')
+    await resetCameraView(0)
+    expect(surface.dataset.tableSway).toBeUndefined()
+
+    // 大名单自动停用
+    surface.classList.add('is-large-roster')
+    setIdleLayout('table')
+    expect(surface.dataset.tableSway).toBeUndefined()
+    surface.classList.remove('is-large-roster')
+
+    // 手动关闭开关立刻停用
+    setIdleLayout('table')
+    expect(surface.dataset.tableSway).toBe('active')
+    setTableSwayEnabled(false)
+    expect(surface.dataset.tableSway).toBeUndefined()
+    setTableSwayEnabled(true)
+
+    // 减少动效时停用
+    reducedMotion = true
+    setIdleLayout('table')
+    expect(surface.dataset.tableSway).toBeUndefined()
   })
 })

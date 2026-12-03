@@ -21,6 +21,13 @@ function setStagePhase(phase: string) {
   document.getElementById('container')?.setAttribute('data-stage-phase', phase);
 }
 
+function setRevealPresentation(presentation: PrizePresentation | null) {
+  const container = document.getElementById('container');
+  if (!container) return;
+  if (presentation) container.setAttribute('data-reveal-presentation', presentation);
+  else container.removeAttribute('data-reveal-presentation');
+}
+
 function cancelOperation() {
   if (!activeOperation) return;
   activeOperation.cancelled = true;
@@ -227,6 +234,7 @@ export async function revealWinners(indices: number[], options: { signal?: Abort
   if (options.signal?.aborted) return;
   const operation = beginOperation();
   const timing = getPresentationTiming(options.presentation);
+  setRevealPresentation(options.presentation ?? 'standard');
   const state = ensureComposition(indices, true);
   if (state.indices.length === 0) { activeOperation = null; return; }
   const abort = () => { if (activeOperation === operation) cancelOperation(); };
