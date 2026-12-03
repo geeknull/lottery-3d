@@ -13,7 +13,6 @@ import LotteryHistory from './LotteryHistory'
 import LotteryUpdateBanner from './LotteryUpdateBanner'
 import LotteryCompatNotice from './LotteryCompatNotice'
 import LotteryStaleNotice from './LotteryStaleNotice'
-import LotteryBackupReminder from './LotteryBackupReminder'
 import { FeedbackHost } from './feedback'
 import { useLotteryShortcuts, toggleFullscreen } from '../core/lottery-shortcuts'
 import { useDisplaySync } from './useDisplaySync'
@@ -89,7 +88,6 @@ export default function Lottery() {
       <LotteryUpdateBanner />
       <LotteryCompatNotice />
       {!rehearsal && <LotteryStaleNotice />}
-      {!rehearsal && <LotteryBackupReminder controlConnected={controlConnected} />}
       {controlConnected && (
         <button className="exit-dual-btn" onClick={exitDualScreen} title="关闭控制窗并恢复主屏操作">
           ✕ 退出双屏控制
