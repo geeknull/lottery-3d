@@ -1,5 +1,6 @@
 import lotteryConfig from './lottery-config'
 import { createWinnerLabeler } from './participant-identity'
+import { getThemePalette } from './lottery-theme'
 import type { Card, Prize } from './lottery-types'
 
 // 中奖喜报海报：canvas 绘制活动标题 + 各奖项中奖名单，导出 PNG 供开完奖转发到群里。
@@ -9,11 +10,6 @@ import type { Card, Prize } from './lottery-types'
 const W = 1080 // 适合手机竖屏分享
 const PAD = 64
 const COLS = 4 // 中奖人每行列数
-
-function cssVar(name: string, fallback: string): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return v || fallback
-}
 
 // 触发浏览器下载 dataURL（公证卡 PNG 也用它）
 export function downloadDataUrl(dataUrl: string, filename: string): void {
@@ -49,43 +45,44 @@ function renderPoster(title: string, prizes: Prize[], labelOf: (card: Card) => s
   }
   ctx.scale(dpr, dpr)
 
-  const glow = cssVar('--accent-glow-rgb', '64, 224, 208')
-  const light = cssVar('--accent-light-rgb', '120, 220, 255')
+  const palette = getThemePalette()
 
-  // 背景渐变
+  // 跟随当前主题的背景渐变
   const bg = ctx.createLinearGradient(0, 0, 0, height)
-  bg.addColorStop(0, '#04141c')
-  bg.addColorStop(1, '#02080c')
+  bg.addColorStop(0, palette.posterBgTop)
+  bg.addColorStop(1, palette.posterBgBottom)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, height)
 
   // 顶部标题
   ctx.textAlign = 'center'
-  ctx.fillStyle = `rgb(${glow})`
+  ctx.fillStyle = palette.posterTitle
   ctx.font = 'bold 30px "PingFang SC", "Microsoft YaHei", sans-serif'
-  ctx.fillText('🎉 中奖喜报 🎉', W / 2, 96)
+  ctx.fillText('中奖喜报', W / 2, 96)
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 46px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText(title, W / 2, 162)
   // 分隔线
-  ctx.strokeStyle = `rgba(${light}, 0.35)`
+  ctx.strokeStyle = palette.posterAccent
+  ctx.globalAlpha = 0.35
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(PAD, 200)
   ctx.lineTo(W - PAD, 200)
   ctx.stroke()
+  ctx.globalAlpha = 1
 
   // 各奖项
   let y = 270
   const colW = (W - PAD * 2) / COLS
   for (const p of prizes) {
     ctx.textAlign = 'left'
-    ctx.fillStyle = `rgb(${light})`
+    ctx.fillStyle = palette.posterAccent
     ctx.font = 'bold 32px "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx.fillText(`${p.name}（${p.cardListWin.length}）`, PAD, y)
     y += 56
 
-    ctx.fillStyle = '#e8f4f8'
+    ctx.fillStyle = palette.posterText
     ctx.font = '26px "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx.textAlign = 'center'
     p.cardListWin.forEach((c, i) => {

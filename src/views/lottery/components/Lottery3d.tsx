@@ -51,7 +51,12 @@ export default function Lottery3d() {
 
   return (
     <div className="lottery-3d-wrap">
-      <div className="stage-orbits" aria-hidden="true"><i /><i /></div>
+      <div className="stage-lights" aria-hidden="true">
+        <div className="stage-light-cone" />
+        <div className="stage-light-halo" />
+        <div className="stage-orbits"><i /><i /></div>
+        <div className="stage-vignette" />
+      </div>
       <div id="container"></div>
       <div className="lottery-view-controls">
         <span className="lottery-view-hint">拖拽旋转 · 滚轮缩放</span>

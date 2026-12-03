@@ -90,37 +90,113 @@
   }
 }
 
-// Two quiet CSS ellipses add depth without introducing a WebGL layer or
-// per-card animation/compositing effects on the large roster.
+// 纯 CSS 舞台光影层（顶光锥 + 中央氛围光晕 + 静谧轨道环 + 边缘暗角）：
+// 仅在阶段切换时过渡，不跑逐帧重绘，不增加大名单每卡合成开销。
+.stage-lights {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stage-light-cone {
+  position: absolute;
+  top: -18%;
+  left: 50%;
+  width: 78%;
+  height: 84%;
+  transform: translateX(-50%);
+  background: conic-gradient(
+    from 180deg at 50% 0%,
+    transparent 148deg,
+    var(--stage-glow-top) 174deg,
+    rgba(255, 255, 255, 0.04) 180deg,
+    var(--stage-glow-top) 186deg,
+    transparent 212deg
+  );
+  opacity: 0.72;
+  transition: opacity 0.55s ease;
+}
+
+.stage-light-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(640px, 76vw);
+  height: min(640px, 76vw);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(1);
+  background: radial-gradient(circle, var(--stage-glow-core) 0%, transparent 68%);
+  opacity: 0.58;
+  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 86% 84% at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.48) 100%);
+}
+
 .stage-orbits {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.45;
+  opacity: 0.52;
   transition: opacity 0.5s ease;
 
   i {
     position: absolute;
-    top: 56%;
+    top: 54%;
     left: 50%;
-    width: 78%;
-    height: 27%;
-    border: 1px solid rgba(var(--accent-light-rgb), 0.15);
+    width: 74%;
+    height: 28%;
+    border: 1px solid var(--border-subtle);
     border-radius: 50%;
-    transform: translate(-50%, -50%) rotate(-12deg);
-    box-shadow: 0 0 40px rgba(var(--accent-glow-rgb), 0.035);
+    transform: translate(-50%, -50%) rotate(-10deg);
   }
 
   i + i {
-    width: 63%;
+    width: 60%;
     height: 42%;
-    transform: translate(-50%, -50%) rotate(21deg);
+    transform: translate(-50%, -50%) rotate(18deg);
+    opacity: 0.65;
   }
 }
 
-.lottery-3d-wrap:has(#container[data-stage-phase='presenting']) .stage-orbits {
-  opacity: 0.12;
+.lottery-3d-wrap:has(#container[data-stage-phase='spinning']) .stage-light-halo {
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.lottery-3d-wrap:has(#container[data-stage-phase='anticipation']) .stage-light-cone {
+  opacity: 0.95;
+}
+
+.lottery-3d-wrap:has(#container[data-stage-phase='presenting']) {
+  .stage-light-cone {
+    opacity: 0.92;
+  }
+
+  .stage-light-halo {
+    opacity: 0.78;
+    background: radial-gradient(circle, var(--winner-aura) 0%, transparent 66%);
+  }
+
+  .stage-orbits {
+    opacity: 0.14;
+  }
+}
+
+:root[data-theme='classic'] {
+  .stage-light-cone,
+  .stage-vignette {
+    opacity: 0;
+  }
+
+  .stage-light-halo {
+    opacity: 0.16;
+  }
 }
 
 .element.winner-current {

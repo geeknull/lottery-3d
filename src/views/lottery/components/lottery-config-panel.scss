@@ -108,6 +108,10 @@
       &.theme-violet {
         background: rgba(92, 50, 160, 0.65);
       }
+      &.theme-classic {
+        background: rgba(0, 110, 110, 0.65);
+        color: #7fffff;
+      }
       &.selected {
         border-color: #fff;
         box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);

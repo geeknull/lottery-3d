@@ -27,6 +27,13 @@ describe('createBurst', () => {
       else expect(p.vx).toBeLessThan(0)
     })
   })
+
+  it('支持自定义主题色板与舞台左右边界发射', () => {
+    const colors = ['#fad276', '#e63946']
+    const particles = createBurst(1200, 800, 20, colors, 300, 1180)
+    expect(particles.every(p => colors.includes(p.color))).toBe(true)
+    expect(particles.every(p => p.x === 300 || p.x === 1180)).toBe(true)
+  })
 })
 
 describe('stepParticles', () => {

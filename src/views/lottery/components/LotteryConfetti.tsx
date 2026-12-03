@@ -3,8 +3,9 @@ import { bus } from '../core/event-bus'
 import { createBurst, stepParticles } from '../core/lottery-confetti'
 import type { ConfettiParticle } from '../core/lottery-confetti'
 import { prefersReducedMotion } from '../core/reduced-motion'
+import { getThemePalette } from '../core/lottery-theme'
 
-// 中奖揭晓时的全屏彩带庆祝（canvas 自绘，与 LotteryStarfield 同模式）
+// 中奖揭晓时的舞台边缘彩带庆祝（跟随当前主题配色，且只在 3D 舞台左右外缘出现，不遮挡姓名与奖项栏）
 export default function LotteryConfetti() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -23,16 +24,24 @@ export default function LotteryConfetti() {
     resize()
     window.addEventListener('resize', resize)
 
+    const stageBounds = () => {
+      const rect = document.getElementById('container')?.getBoundingClientRect()
+      if (!rect || rect.width < 120) return { left: 0, right: canvas.width, width: canvas.width }
+      return { left: rect.left, right: rect.right, width: rect.width }
+    }
+
     const frame = (time: number) => {
       const dt = Math.min((time - lastTime) / 1000, 0.05) // 页签切走再回来时跳帧保护
       lastTime = time
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       particles = stepParticles(particles, dt)
-      // The central stage stays clear of confetti, including the winners' names.
+      // 只保留 3D 舞台左右外侧各 15% 通道，确保中央中奖卡片与姓名完全清晰
+      const { left, right, width } = stageBounds()
+      const band = Math.max(48, width * 0.15)
       ctx.save()
       ctx.beginPath()
-      ctx.rect(0, 0, canvas.width * 0.12, canvas.height)
-      ctx.rect(canvas.width * 0.88, 0, canvas.width * 0.12, canvas.height)
+      ctx.rect(left, 0, band, canvas.height)
+      ctx.rect(right - band, 0, band, canvas.height)
       ctx.clip()
       particles.forEach(p => {
         ctx.save()
@@ -53,10 +62,12 @@ export default function LotteryConfetti() {
     }
 
     const onReveal = () => {
-      if (prefersReducedMotion()) return // 尊重减少动效：不放全屏彩带
-      // 粒子数量随屏宽适配，避免小屏过密
-      const count = Math.min(72, Math.max(32, Math.round(window.innerWidth / 24)))
-      particles = createBurst(canvas.width, canvas.height, count).map(p => ({ ...p, life: Math.min(p.life, 1.25) }))
+      if (prefersReducedMotion()) return // 尊重减少动效：不放彩带
+      const { left, right, width } = stageBounds()
+      const count = Math.min(76, Math.max(36, Math.round(width / 20)))
+      const colors = getThemePalette().confetti
+      particles = createBurst(canvas.width, canvas.height, count, colors, left, right)
+        .map(p => ({ ...p, life: Math.min(p.life, 1.35) }))
       if (!running) {
         running = true
         lastTime = performance.now()
