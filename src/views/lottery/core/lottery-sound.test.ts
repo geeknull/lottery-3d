@@ -1,11 +1,68 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   isSoundEnabled, setSoundEnabled,
-  playTick, playReveal, startSpinTicks, stopSpinTicks,
+  playTick, playReveal, startSpinTicks, stopSpinTicks, resetSoundEngine,
 } from './lottery-sound'
+import { setMusicPreset, type MusicPresetId } from './lottery-music'
 
-beforeEach(() => localStorage.clear())
-afterEach(() => stopSpinTicks())
+function createFakeAudioContext() {
+  const param = () => ({
+    value: 0,
+    setValueAtTime: vi.fn(),
+    linearRampToValueAtTime: vi.fn(),
+    exponentialRampToValueAtTime: vi.fn(),
+    setTargetAtTime: vi.fn(),
+    cancelScheduledValues: vi.fn(),
+  })
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn() })
+  const oscCalls = { started: 0, stopped: 0 }
+  const bufCalls = { started: 0, stopped: 0 }
+
+  class FakeAudioContext {
+    state = 'running'
+    sampleRate = 44100
+    currentTime = 1.0
+    destination = node()
+    resume = vi.fn(async () => {})
+    close = vi.fn(async () => { this.state = 'closed' })
+    createGain = vi.fn(() => ({ ...node(), gain: param() }))
+    createBiquadFilter = vi.fn(() => ({ ...node(), type: 'lowpass', frequency: param(), Q: param(), gain: param() }))
+    createStereoPanner = vi.fn(() => ({ ...node(), pan: param() }))
+    createConvolver = vi.fn(() => ({ ...node(), buffer: null }))
+    createOscillator = vi.fn(() => ({
+      ...node(),
+      type: 'sine',
+      frequency: param(),
+      detune: param(),
+      start: vi.fn(() => { oscCalls.started++ }),
+      stop: vi.fn(() => { oscCalls.stopped++ }),
+    }))
+    createBuffer = vi.fn((ch: number, len: number) => ({
+      getChannelData: () => new Float32Array(len),
+      numberOfChannels: ch,
+      length: len,
+    }))
+    createBufferSource = vi.fn(() => ({
+      ...node(),
+      buffer: null,
+      start: vi.fn(() => { bufCalls.started++ }),
+      stop: vi.fn(() => { bufCalls.stopped++ }),
+    }))
+  }
+
+  return { FakeAudioContext, oscCalls, bufCalls }
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  resetSoundEngine()
+})
+
+afterEach(() => {
+  resetSoundEngine()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('音效开关', () => {
   it('默认开启', () => {
@@ -39,5 +96,46 @@ describe('音频函数在无 Web Audio 环境下静默不抛', () => {
   it('关闭音效后调用也不抛', () => {
     setSoundEnabled(false)
     expect(() => { playTick(); playReveal(); startSpinTicks(); stopSpinTicks() }).not.toThrow()
+  })
+})
+
+describe('按曲风自动搭配的合成音效', () => {
+  const presets: MusicPresetId[] = ['game-show', 'neon-party', 'neo-chinese']
+
+  it.each(presets)('曲风 %s 的滴答、滚动与开奖音效均可正常发声', (preset) => {
+    vi.useFakeTimers()
+    const { FakeAudioContext, oscCalls, bufCalls } = createFakeAudioContext()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+
+    setMusicPreset(preset)
+    playTick()
+    expect(oscCalls.started).toBeGreaterThan(0)
+
+    const beforeRevealOsc = oscCalls.started
+    playReveal()
+    expect(oscCalls.started).toBeGreaterThan(beforeRevealOsc)
+
+    // 持续滚动多次触发，且关闭后彻底停止定时器
+    startSpinTicks()
+    const afterStart = oscCalls.started
+    vi.advanceTimersByTime(500)
+    expect(oscCalls.started).toBeGreaterThan(afterStart)
+
+    stopSpinTicks()
+    const afterStopOsc = oscCalls.started
+    const afterStopBuf = bufCalls.started
+    vi.advanceTimersByTime(1000)
+    expect(oscCalls.started).toBe(afterStopOsc)
+    expect(bufCalls.started).toBe(afterStopBuf)
+  })
+
+  it('AudioContext 构造抛错时静默降级不阻断抽奖', () => {
+    vi.stubGlobal('AudioContext', vi.fn(function FailingAudioContext() { throw new Error('AudioContext denied') }))
+    expect(() => {
+      playTick()
+      playReveal()
+      startSpinTicks()
+      stopSpinTicks()
+    }).not.toThrow()
   })
 })

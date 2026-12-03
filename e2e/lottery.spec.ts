@@ -282,6 +282,35 @@ test.describe('背景音乐', () => {
 
     expect(badRequests, '不应再请求已失效的网易云外链').toHaveLength(0)
   })
+
+  test('配置面板切换内置曲风即时生效、持久化不清空进度，且与顶栏播放态同步', async ({ page }) => {
+    await gotoFresh(page)
+    await drawOneRound(page)
+    await closeBanner(page)
+    await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
+
+    await page.locator('.config-btn').click()
+    const defaultOpt = page.locator('.music-preset-option', { hasText: '综艺心跳' })
+    const chineseOpt = page.locator('.music-preset-option', { hasText: '国风新潮' })
+    await expect(defaultOpt).toHaveAttribute('aria-pressed', 'true')
+
+    // 面板内点试听，同步点亮顶栏音乐按钮；再切曲风无缝继续播放
+    await page.getByRole('button', { name: '试听当前音乐' }).click()
+    await expect(page.locator('.music-box')).toHaveAttribute('aria-pressed', 'true')
+    await chineseOpt.click()
+    await expect(chineseOpt).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.music-box')).toHaveAttribute('aria-pressed', 'true')
+
+    // 暂停后关闭配置并刷新，曲风与已抽进度均保留
+    await page.getByRole('button', { name: '暂停音乐' }).click()
+    await expect(page.locator('.music-box')).toHaveAttribute('aria-pressed', 'false')
+    await page.locator('.close-btn').click()
+    await waitReloadReady(page, () => page.reload())
+
+    await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
+    await page.locator('.config-btn').click()
+    await expect(page.locator('.music-preset-option', { hasText: '国风新潮' })).toHaveAttribute('aria-pressed', 'true')
+  })
 })
 
 test.describe('头像风格设置', () => {
