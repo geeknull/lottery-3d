@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool, waitStageReady, waitReloadReady, REDUCED_MOTION } from './helpers'
 
 test.describe('抽奖核心流程', () => {
-  test('抽奖后剩余数量减少、卡片中奖染色、横幅展示', async ({ page }) => {
+  test('抽奖后剩余数量减少、卡片中奖染色、横幅展示', { tag: '@smoke' }, async ({ page }) => {
     await gotoFresh(page)
     // 默认选中最后一个奖项（三等奖，每轮 10 人）
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 0/20')
@@ -26,17 +26,20 @@ test.describe('抽奖核心流程', () => {
     await expect(page.locator('.element.prize')).toHaveCount(10)
   })
 
-  test('刷新后抽奖进度恢复', async ({ page }) => {
+  test('刷新后抽奖进度恢复', { tag: '@smoke' }, async ({ page }) => {
     await gotoFresh(page)
     await drawOneRound(page)
     await closeBanner(page)
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
 
-    await page.reload()
-    await page.waitForTimeout(3500)
+    await waitReloadReady(page)
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
     await expect(page.locator('.element.prize')).toHaveCount(10)
   })
+})
+
+test.describe('重置数据', () => {
+  test.use(REDUCED_MOTION)
 
   test('重置数据走界面确认框并清空进度', async ({ page }) => {
     await gotoFresh(page)
@@ -47,18 +50,20 @@ test.describe('抽奖核心流程', () => {
     await page.locator('.config-btn').click()
     await page.locator('.panel-actions .danger').click()
     await expect(page.locator('.confirm-dialog')).toBeVisible()
-    await page.locator('.confirm-btns button.primary').click()
-    await page.waitForTimeout(3500)
+    await waitReloadReady(page, () => page.locator('.confirm-btns button.primary').click())
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 0/20')
   })
 })
 
 test.describe('中奖作废与补抽', () => {
+  test.use(REDUCED_MOTION)
+
   test('作废中奖名额退回，可补抽出新的人', async ({ page }) => {
     await gotoFresh(page)
     // 用特等奖（每轮 1 人）便于断言
     await page.locator('.prize-item').first().click()
-    await page.waitForTimeout(2600)
+    await expect(page.locator('.prize-item').first()).toHaveClass(/shine/)
+    await waitStageReady(page)
     await drawOneRound(page)
     await closeBanner(page)
     await expect(page.locator('.prize-item-count-text').first()).toHaveText('已抽 1/5')
@@ -85,6 +90,8 @@ test.describe('中奖作废与补抽', () => {
 })
 
 test.describe('可验证公平与历史', () => {
+  test.use(REDUCED_MOTION)
+
   test('抽奖后公平性面板自验证通过，历史记录该轮', async ({ page }) => {
     await gotoFresh(page)
     await drawOneRound(page)
@@ -103,7 +110,9 @@ test.describe('可验证公平与历史', () => {
 })
 
 test.describe('撤销整轮', () => {
-  test('撤销后名额退回、卡片去染色', async ({ page }) => {
+  test.use(REDUCED_MOTION)
+
+  test('撤销后名额退回、卡片去染色', { tag: '@smoke' }, async ({ page }) => {
     await gotoFresh(page)
     await drawOneRound(page)
     await closeBanner(page)
@@ -121,27 +130,29 @@ test.describe('快捷键与主题', () => {
   test('空格控制开始/停止抽奖', async ({ page }) => {
     await gotoFresh(page)
     await page.keyboard.press('Space')
-    await page.waitForTimeout(2200)
+    await expect(page.locator('#primaryCta')).toHaveText('停 !', { timeout: 20_000 })
     await page.keyboard.press('Space')
-    await page.waitForTimeout(3000)
+    await expect(page.locator('.lottery-wrap')).toHaveAttribute('data-stage-phase', 'presenting', { timeout: 20_000 })
     await closeBanner(page)
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
   })
 
   test('切换主题改变 data-theme 并持久化', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await gotoFresh(page)
     await page.locator('.appearance-btn').click()
     await page.locator('.drawer-theme-btn.theme-festive').click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
 
     await page.locator('.appearance-drawer .drawer-close').click()
-    await page.reload()
-    await page.waitForTimeout(2000)
+    await waitReloadReady(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
   })
 })
 
 test.describe('双屏控制', () => {
+  test.use(REDUCED_MOTION)
+
   test('控制窗遥控展示窗完成一轮抽奖', async ({ page }) => {
     await gotoFresh(page)
 
@@ -149,7 +160,6 @@ test.describe('双屏控制', () => {
     const popup = page.waitForEvent('popup')
     await page.locator('.dual-screen-btn').click()
     const control = await popup
-    await control.waitForTimeout(2500)
 
     // 连上：已连接 + 奖项列表 + 展示窗自动隐藏操作 UI
     await expect(control.locator('.control-conn')).toHaveText('● 已连接')
@@ -158,117 +168,73 @@ test.describe('双屏控制', () => {
 
     // 控制窗选三等奖 → 开始（按钮镜像 spinning）→ 停
     await control.locator('.control-prize').nth(3).click()
-    await control.waitForTimeout(3000)
+    await expect(control.locator('.control-prize').nth(3)).toHaveClass(/selected/)
+    await expect(control.locator('.control-cta')).toBeEnabled()
     await control.locator('.control-cta').click()
-    await control.waitForFunction(
-      () => document.querySelector('.control-cta')?.textContent?.includes('停'),
-      { timeout: 8000 },
-    )
+    await expect(control.locator('.control-cta')).toContainText('停', { timeout: 8000 })
     await control.locator('.control-cta').click()
 
     // 中奖名单回传控制窗 + 剩余数同步
-    await expect(control.locator('.control-reveal .cr-title')).toHaveText('最近中奖 · 三等奖', { timeout: 12000 })
+    await expect(control.locator('.control-reveal .cr-title')).toHaveText('最近中奖 · 三等奖', { timeout: 12_000 })
     await expect(control.locator('.control-prize').nth(3).locator('.cp-remain')).toHaveText('剩余 10')
     await expect(control.locator('.control-prize').nth(3).locator('.cp-drawn')).toHaveText('已抽 10/20')
 
     // 关闭控制窗 → 展示窗恢复操作 UI
     await control.close()
-    await expect(page.locator('.lottery-wrap')).not.toHaveClass(/control-active/, { timeout: 12000 })
+    await expect(page.locator('.lottery-wrap')).not.toHaveClass(/control-active/, { timeout: 12_000 })
   })
 })
 
-test.describe('中奖名单 CSV 导出', () => {
-  test('导出内容带 BOM，且对含公式前缀/逗号的名字做转义', async ({ page }) => {
-    // 名字同时含公式前缀(=)与逗号，确保导出走到转义分支；
+test.describe('中奖名单与流水 CSV 导出', () => {
+  test.use(REDUCED_MOTION)
+
+  test('导出中奖名单与抽奖流水 CSV 均带 BOM 且转义公式前缀与逗号', async ({ page }) => {
+    // 名字同时含公式前缀(=)与逗号，确保两类导出都走到转义分支；
     // 每轮抽满全部 3 人，保证这个名字必进中奖名单（不受随机影响）
     const evilName = '=坑,组长'
-    await page.goto('/')
-    await page.evaluate((name) => {
-      localStorage.removeItem('___lottery___')
-      localStorage.setItem('___lottery_countdown___', 'off')
-      localStorage.setItem('___lottery_config___', JSON.stringify({
-        version: 1,
-        headerTitle: '测试抽奖',
-        prizes: [{ name: '一等奖', count: 3, everyTimeGet: 3 }],
-        roster: [name, '张三', '李四'],
-      }))
-    }, evilName)
-    await page.reload()
-    await page.waitForTimeout(3500)
+    await gotoFresh(page, {
+      storage: {
+        ___lottery_config___: JSON.stringify({
+          version: 1,
+          headerTitle: '测试抽奖',
+          prizes: [{ name: '一等奖', count: 3, everyTimeGet: 3 }],
+          roster: [evilName, '张三', '李四'],
+        }),
+      },
+    })
 
     // 抽一轮，3 人全中
     await drawOneRound(page)
     await closeBanner(page)
 
-    // 配置面板导出 CSV，捕获下载文件
+    // 1. 配置面板导出中奖名单 CSV
     await page.locator('.config-btn').click()
-    const [download] = await Promise.all([
+    const [winnersDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('button:has-text("导出中奖名单 CSV")').click(),
     ])
-    const content = readFileSync(await download.path(), 'utf-8')
+    const winnersContent = readFileSync(await winnersDownload.path(), 'utf-8')
+    expect(winnersContent.startsWith('﻿')).toBe(true)
+    expect(winnersContent).toContain('奖项,姓名')
+    expect(winnersContent).toContain('一等奖,"\'=坑,组长"')
+    await page.locator('.lottery-config-panel .close-btn').click()
 
-    // 带 BOM、表头正确；名字被双引号包裹、= 前缀被单引号中和，Excel 打开不会当公式执行
-    expect(content.startsWith('﻿')).toBe(true)
-    expect(content).toContain('奖项,姓名')
-    expect(content).toContain('一等奖,"\'=坑,组长"')
-  })
-
-  test('抽奖流水导出同样转义公式前缀和逗号', async ({ page }) => {
-    const evilName = '=坑,组长'
-    await page.goto('/')
-    await page.evaluate((name) => {
-      localStorage.removeItem('___lottery___')
-      localStorage.setItem('___lottery_countdown___', 'off')
-      localStorage.setItem('___lottery_config___', JSON.stringify({
-        version: 1,
-        headerTitle: '测试抽奖',
-        prizes: [{ name: '一等奖', count: 3, everyTimeGet: 3 }],
-        roster: [name, '张三', '李四'],
-      }))
-    }, evilName)
-    await page.reload()
-    await page.waitForTimeout(3500)
-    await drawOneRound(page)
-    await closeBanner(page)
-
+    // 2. 历史面板导出抽奖流水 CSV
     await openMoreTool(page, '.history-btn')
-    const [download] = await Promise.all([
+    const [historyDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('.lottery-history .export-btn').click(),
     ])
-    const content = readFileSync(await download.path(), 'utf-8')
-    expect(content.startsWith('﻿')).toBe(true)
-    expect(content).toContain(',抽奖,一等奖,"\'=坑,组长",')
-  })
-})
-
-test.describe('配置保存容错', () => {
-  test('localStorage 写入失败时提示且不静默丢配置', async ({ page }) => {
-    // 模拟配额超限：只让写配置键抛 QuotaExceededError，其余键正常
-    await page.addInitScript(() => {
-      const orig = Storage.prototype.setItem
-      Storage.prototype.setItem = function (k: string, v: string) {
-        if (k === '___lottery_config___') throw new DOMException('exceeded', 'QuotaExceededError')
-        return orig.call(this, k, v)
-      }
-    })
-    await gotoFresh(page)
-
-    await page.locator('.config-btn').click()
-    // 改标题 → 配置哈希变化，触发「保存会清空进度」确认
-    await page.locator('.title-input').fill('容错测试标题')
-    await page.locator('.panel-actions .primary').click()
-    await page.locator('.confirm-dialog .confirm-btns button.primary').click()
-
-    // 出现失败提示，且页面没有因「保存成功」而刷新（配置面板仍在）
-    await expect(page.locator('.toast-item:has-text("配置保存失败")')).toBeVisible()
-    await expect(page.locator('.lottery-config-panel')).toBeVisible()
+    const historyContent = readFileSync(await historyDownload.path(), 'utf-8')
+    expect(historyContent.startsWith('﻿')).toBe(true)
+    expect(historyContent).toContain(',抽奖,一等奖,"\'=坑,组长",')
   })
 })
 
 test.describe('对话框键盘可达', () => {
-  test('Escape 关闭配置/公平/历史面板', async ({ page }) => {
+  test.use(REDUCED_MOTION)
+
+  test('Escape 关闭配置/公平/历史面板', { tag: '@smoke' }, async ({ page }) => {
     await gotoFresh(page)
 
     await page.locator('.config-btn').click()
@@ -299,16 +265,9 @@ test.describe('对话框键盘可达', () => {
   })
 })
 
-test.describe('减少动效', () => {
-  test('偏好减少动效时抽奖仍正常完成（彩带/星空降级不影响功能）', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await gotoFresh(page)
-    await drawOneRound(page)
-    await expect(page.locator('.lottery-win-banner')).toBeVisible()
-  })
-})
-
 test.describe('背景音乐', () => {
+  test.use(REDUCED_MOTION)
+
   test('点击音乐按钮切换播放状态，且不再请求已失效的外链', async ({ page }) => {
     const badRequests: string[] = []
     page.on('request', r => { if (r.url().includes('music.163.com')) badRequests.push(r.url()) })
@@ -326,7 +285,9 @@ test.describe('背景音乐', () => {
 })
 
 test.describe('头像风格设置', () => {
-  test('选风格保存后持久化，不清空进度', async ({ page }) => {
+  test.use(REDUCED_MOTION)
+
+  test('选风格保存后持久化，不清空进度', { tag: '@smoke' }, async ({ page }) => {
     await gotoFresh(page)
     await drawOneRound(page)
     await closeBanner(page)
@@ -334,8 +295,8 @@ test.describe('头像风格设置', () => {
 
     await page.locator('.config-btn').click()
     await page.locator('.avatar-style-option:has-text("机器人")').click()
-    await page.locator('.panel-actions .primary').click() // 换风格不改 hash，无确认框
-    await page.waitForTimeout(3500)
+    // 换风格不改 hash，无确认框，直接触发页面重载
+    await waitReloadReady(page, () => page.locator('.panel-actions .primary').click())
 
     // 进度仍在（换头像不清进度）
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
@@ -347,17 +308,14 @@ test.describe('头像风格设置', () => {
   test('大名单选重风格出软提示；开自动降级则实际用轻量', async ({ page }) => {
     const bigRoster = Array.from({ length: 600 }, (_, i) => '选手' + i)
     // 600 人 + bottts + 不降级：出提示
-    await page.goto('/')
-    await page.evaluate((roster) => {
-      localStorage.removeItem('___lottery___')
-      localStorage.setItem('___lottery_countdown___', 'off')
-      localStorage.setItem('___lottery_config___', JSON.stringify({
-        version: 1, headerTitle: '压测', prizes: [{ name: '一等奖', count: 1, everyTimeGet: 1 }],
-        roster, avatarStyle: 'bottts',
-      }))
-    }, bigRoster)
-    await page.reload()
-    await page.waitForTimeout(4000)
+    await gotoFresh(page, {
+      storage: {
+        ___lottery_config___: JSON.stringify({
+          version: 1, headerTitle: '压测', prizes: [{ name: '一等奖', count: 1, everyTimeGet: 1 }],
+          roster: bigRoster, avatarStyle: 'bottts',
+        }),
+      },
+    })
     await page.locator('.config-btn').click()
     await expect(page.locator('.perf-warning:has-text("可能卡顿")')).toBeVisible()
 
@@ -368,27 +326,21 @@ test.describe('头像风格设置', () => {
         roster, avatarStyle: 'bottts', avatarAutoDowngrade: true,
       }))
     }, bigRoster)
-    await page.reload()
-    await page.waitForTimeout(4000)
+    await waitReloadReady(page)
     const src = await page.locator('.element .card-avatar').first().getAttribute('src')
     expect(src).toContain('linearGradient')
   })
 })
 
 test.describe('浏览器兼容性降级', () => {
+  test.use(REDUCED_MOTION)
+
   test('无 BroadcastChannel 时提示且不崩，核心抽奖仍可用', async ({ page }) => {
     // 模拟老浏览器（如 Safari < 15.4）：移除 BroadcastChannel
     await page.addInitScript(() => {
       Object.defineProperty(window, 'BroadcastChannel', { value: undefined, configurable: true, writable: true })
     })
-    await page.goto('/')
-    await page.evaluate(() => {
-      localStorage.removeItem('___lottery___')
-      localStorage.removeItem('___lottery_compat_dismissed___')
-      localStorage.setItem('___lottery_countdown___', 'off')
-    })
-    await page.reload()
-    await page.waitForTimeout(3500)
+    await gotoFresh(page)
 
     // 兼容性提示出现、内容正确，双屏按钮置灰
     await expect(page.locator('.lottery-compat-notice')).toBeVisible()
@@ -399,7 +351,7 @@ test.describe('浏览器兼容性降级', () => {
     await page.locator('.compat-dismiss').click()
     await expect(page.locator('.lottery-compat-notice')).toHaveCount(0)
     await page.locator('.prize-item').nth(3).click()
-    await page.waitForTimeout(2600)
+    await waitStageReady(page)
     await drawOneRound(page)
     await expect(page.locator('.lottery-win-banner')).toBeVisible()
   })

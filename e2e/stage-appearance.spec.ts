@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, waitStageReady, waitReloadReady } from './helpers'
 
 interface Rect {
   left: number
@@ -35,9 +35,7 @@ async function getCurrent3dLayout(page: Page): Promise<string> {
 
 test('全新页面默认：深空极光、3D 球体并自动轮播、标题左上、奖项居底、操作底部居中', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.waitForTimeout(3500)
+  await waitStageReady(page)
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'cyan')
   await expect(page.locator('html')).toHaveAttribute('data-title-align', 'left')
@@ -116,8 +114,7 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
   await drawer.locator('.drawer-close').click()
   await expect(drawer).toHaveCount(0)
 
-  await page.reload()
-  await page.waitForTimeout(2500)
+  await waitReloadReady(page)
   await expect.poll(() => getCurrent3dLayout(page)).toBe('helix')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'top')
@@ -125,7 +122,7 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
   await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
 })
 
-test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面溢出且关键区域互不重叠', async ({ page }) => {
+test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面溢出且关键区域互不重叠', { tag: '@smoke' }, async ({ page }) => {
   await gotoFresh(page)
   const viewports = [
     { width: 1440, height: 900 },
@@ -155,7 +152,8 @@ test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面�
       if (combo.actionLabel) {
         await actionGroup.getByRole('button', { name: combo.actionLabel }).click()
       }
-      await page.waitForTimeout(200)
+      // 等两帧让 Lottery3d 里的 rAF syncSceneLayout 落地
+      await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
 
       await expect(page.locator('html')).toHaveAttribute('data-prize-dock', combo.dock)
       await expect(page.locator('html')).toHaveAttribute('data-action-dock', combo.actionDock)

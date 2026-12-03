@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool, waitReloadReady, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 test('完整验证文件可跨场次导入，作废撤销可复算，篡改承诺会失败', async ({ page, browser, baseURL }, testInfo) => {
   await gotoFresh(page)
@@ -35,7 +37,7 @@ test('完整验证文件可跨场次导入，作废撤销可复算，篡改承�
   expect(pkg.seedSalt).toMatch(/^[0-9a-f]{64}$/)
 
   // 新浏览器上下文没有原场次的 localStorage、IndexedDB 或随机种子。
-  const independent = await browser.newContext({ baseURL })
+  const independent = await browser.newContext({ baseURL, reducedMotion: 'reduce' })
   try {
     const verifier = await independent.newPage()
     await gotoFresh(verifier)
@@ -85,9 +87,8 @@ test('旧小数配置两轮抽奖后负余额可复算，刷新仍恢复相同�
   })
   await expect(page.locator('.title-input')).toHaveValue('旧小数配置兼容')
   await page.locator('.panel-actions button.primary').click()
-  await page.locator('.confirm-btns button.primary').click()
+  await waitReloadReady(page, () => page.locator('.confirm-btns button.primary').click())
   await expect(page.locator('.lottery-header')).toHaveText('旧小数配置兼容')
-  await page.waitForTimeout(3500)
 
   await drawOneRound(page)
   await closeBanner(page)

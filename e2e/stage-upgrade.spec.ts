@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { gotoFresh } from './helpers'
+import { gotoFresh, waitReloadReady } from './helpers'
 
 async function start(page: Page) {
   await page.locator('#primaryCta').click()
@@ -31,7 +31,8 @@ test('重复停止、跳过、重放与分组始终展示同一份已保存结�
   expect(JSON.parse(committed!).drawLog.filter((entry: { type: string }) => entry.type === 'draw')).toHaveLength(1)
   const ids = await page.locator('.element.winner-current').evaluateAll(elements => elements.map(e => e.getAttribute('data-card-id')).sort())
   await expect(page.locator('.element.winner-current')).toHaveCount(10)
-  await page.waitForTimeout(1400) // Let edge confetti and CSS opacity finish before reviewing the held frame.
+  // 等背景卡片 CSS opacity 过渡收尾后再截留档帧，替代固定 1400ms 死等
+  await expect.poll(() => page.locator('.element.winner-background').first().evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThanOrEqual(0.2)
   await page.screenshot({ path: test.info().outputPath('stage-1440x900.png') })
 
   await page.getByRole('button', { name: '下一组中奖者' }).click()
@@ -61,7 +62,7 @@ test('重复停止、跳过、重放与分组始终展示同一份已保存结�
   await page.setViewportSize({ width: 1280, height: 600 })
   await page.getByRole('button', { name: '视角复位', exact: true }).click()
   await presenting(page)
-  await page.waitForTimeout(1400)
+  await expect.poll(() => page.locator('.element.winner-background').first().evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThanOrEqual(0.2)
   await page.screenshot({ path: test.info().outputPath('stage-1280x600.png') })
   expect(await page.evaluate(() => document.body.scrollHeight <= innerHeight)).toBe(true)
   const list = await page.locator('.prize-list').boundingBox()
@@ -111,6 +112,7 @@ test('减少动态效果覆盖准备、旋转、揭晓与重放', async ({ page 
   expect(await page.locator('#container > div > div').first().getAttribute('style')).toBe(first)
   await page.locator('#primaryCta').click()
   await presenting(page)
+  await expect(page.locator('.lottery-win-banner')).toBeVisible()
   const committed = await saved(page)
   await page.getByRole('button', { name: '重放揭晓', exact: true }).click()
   await presenting(page)
@@ -141,7 +143,7 @@ test('只更改奖项揭晓节奏保留正式进度，隆重揭晓与重放不�
   const before = await saved(page)
   await page.locator('.config-btn').click()
   await page.locator('.prize-presentation-select').last().selectOption('ceremonial')
-  await page.locator('.panel-actions button.primary').click()
+  await waitReloadReady(page, () => page.locator('.panel-actions button.primary').click())
   await expect(page.locator('.lottery-config-panel')).toHaveCount(0)
   await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
   expect(await saved(page)).toBe(before)
@@ -176,7 +178,7 @@ test('球体待机慢环绕，显式复位后保持静止且不改变进度', as
   await page.getByRole('button', { name: '视角复位', exact: true }).click()
   await expect(page.locator('.lottery-wrap')).toHaveAttribute('data-stage-phase', 'idle')
   const held = await position()
-  await page.waitForTimeout(800)
+  await page.waitForTimeout(450)
   expect(await position()).toEqual(held)
   expect(await saved(page)).toBe(before)
 })

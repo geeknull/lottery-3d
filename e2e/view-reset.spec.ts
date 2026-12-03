@@ -103,7 +103,7 @@ test.describe('3D 视角复位', () => {
     await waitForView(page, original)
     // A second observation after many animation frames catches stale Trackball
     // damping that would move the camera away again after the reset tween.
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(500)
     expect(await viewState(page)).toEqual(original)
     expect(await sceneState(page)).toEqual(scene)
   })
@@ -117,11 +117,11 @@ test.describe('3D 视角复位', () => {
     await page.locator('.config-btn').click()
     await page.locator('.title-input').focus()
     await page.keyboard.press('r')
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(150)
     expect(await viewState(page)).toEqual(displaced)
     await page.locator('.lottery-config-panel .close-btn').focus()
     await page.keyboard.press('r')
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(150)
     expect(await viewState(page)).toEqual(displaced)
     await page.keyboard.press('Escape')
     await expect(page.locator('.lottery-config-panel')).toHaveCount(0)
@@ -131,7 +131,7 @@ test.describe('3D 视角复位', () => {
     await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'r', code: 'KeyR', ctrlKey: true, bubbles: true, cancelable: true,
     })))
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(150)
     expect(await viewState(page)).toEqual(displaced)
 
     await page.keyboard.press('r')

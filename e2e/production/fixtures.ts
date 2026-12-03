@@ -20,23 +20,21 @@ export const test = base.extend<object, { productionSite: ProductionSite }>({
     let server: Awaited<ReturnType<typeof preview>> | undefined
     try {
       // 两次都走仓库真实 Vite/PWA 配置；HTML 标记使预缓存版本发生真实变化。
-      // 不改源码、不覆盖 dist，也不 mock registerSW/onNeedRefresh。
-      for (const release of ['first', 'second'] as const) {
-        await build({
-          root,
-          configFile: join(root, 'vite.config.ts'),
-          logLevel: 'warn',
-          build: { outDir: join(temporary, release), emptyOutDir: true },
-          plugins: [{
-            name: 'pwa-e2e-release',
-            transformIndexHtml: () => [{
-              tag: 'meta',
-              attrs: { name: 'pwa-e2e-release', content: release },
-              injectTo: 'head',
-            }],
+      // 不改源码、不覆盖 dist，也不 mock registerSW/onNeedRefresh；两份独立目录并行构建节省启动时间。
+      await Promise.all((['first', 'second'] as const).map(release => build({
+        root,
+        configFile: join(root, 'vite.config.ts'),
+        logLevel: 'warn',
+        build: { outDir: join(temporary, release), emptyOutDir: true },
+        plugins: [{
+          name: 'pwa-e2e-release',
+          transformIndexHtml: () => [{
+            tag: 'meta',
+            attrs: { name: 'pwa-e2e-release', content: release },
+            injectTo: 'head',
           }],
-        })
-      }
+        }],
+      })))
       expect(await readFile(join(temporary, 'first/sw.js'), 'utf8'))
         .not.toEqual(await readFile(join(temporary, 'second/sw.js'), 'utf8'))
 

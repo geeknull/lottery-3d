@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { gotoFresh } from './helpers'
+import { gotoFresh, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 test('退出双屏后立即重新配对会再次隐藏主屏操作', async ({ page }) => {
   await gotoFresh(page)

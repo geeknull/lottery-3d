@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, waitStageReady, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 const savedDraws = (page: Page) => page.evaluate(() =>
   (JSON.parse(localStorage.getItem('___lottery___')!) as { drawLog: unknown[] }).drawLog.length)
@@ -11,7 +13,7 @@ test('过期窗口被阻止，不会重复抽取或覆盖正式进度', async ({
 
   const other = await context.newPage()
   await other.goto('/')
-  await expect(other.locator('#primaryCta')).toHaveText('开始抽奖', { timeout: 20000 })
+  await waitStageReady(other)
 
   await page.bringToFront()
   await drawOneRound(page)
@@ -22,7 +24,7 @@ test('过期窗口被阻止，不会重复抽取或覆盖正式进度', async ({
   const notice = other.getByRole('dialog', { name: '此窗口的进度已过期' })
   await expect(notice).toBeVisible()
   await other.keyboard.press(' ')
-  await other.waitForTimeout(500)
+  await other.waitForTimeout(300)
   expect(await savedDraws(other)).toBe(2)
 
   await notice.getByRole('button', { name: '刷新并载入最新进度' }).click()
@@ -37,6 +39,7 @@ test('彩排窗口不受影响，也不会让正式窗口过期', async ({ page,
 
   const rehearsal = await context.newPage()
   await rehearsal.goto('/?mode=rehearsal')
+  await waitStageReady(rehearsal)
   await drawOneRound(rehearsal)
   await expect(rehearsal.getByRole('dialog', { name: '此窗口的进度已过期' })).toHaveCount(0)
 

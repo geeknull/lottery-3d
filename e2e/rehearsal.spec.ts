@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool, waitStageReady, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 test('彩排独立抽奖与刷新不会改写正式进度、随机流水或接管正式控制台', async ({ page, context }) => {
   await gotoFresh(page)
@@ -21,6 +23,7 @@ test('彩排独立抽奖与刷新不会改写正式进度、随机流水或接�
   url.searchParams.delete('role')
   url.searchParams.set('mode', 'rehearsal')
   await rehearsal.goto(url.href)
+  await waitStageReady(rehearsal)
   await expect(rehearsal.locator('.rehearsal-label')).toHaveText('彩排 · 不记录正式结果')
   await expect(rehearsal.locator('.prize-item-count-text').last()).toHaveText('已抽 0/20')
   await expect(rehearsal.locator('.config-btn')).toHaveCount(0)
@@ -33,6 +36,7 @@ test('彩排独立抽奖与刷新不会改写正式进度、随机流水或接�
   await expect(control.locator('.control-prize').last().locator('.cp-remain')).toHaveText('剩余 10')
 
   await rehearsal.reload()
+  await waitStageReady(rehearsal)
   await expect(rehearsal.locator('.prize-item-count-text').last()).toHaveText('已抽 0/20')
   expect(await rehearsal.evaluate(() => localStorage.getItem('___lottery___'))).toBe(formalProgress)
   await rehearsal.close()
@@ -47,15 +51,15 @@ test('彩排独立抽奖与刷新不会改写正式进度、随机流水或接�
 })
 
 test('现场检查显示真实缺图、未确认音频与未连接双屏', async ({ page }) => {
-  await gotoFresh(page)
-  await page.evaluate(() => {
-    localStorage.setItem('___lottery_config___', JSON.stringify({
-      version: 1, headerTitle: '现场检查',
-      prizes: [{ name: '奖品', count: 1, everyTimeGet: 1, img: 'idb:missing-image' }],
-      roster: ['甲', '乙'],
-    }))
+  await gotoFresh(page, {
+    storage: {
+      ___lottery_config___: JSON.stringify({
+        version: 1, headerTitle: '现场检查',
+        prizes: [{ name: '奖品', count: 1, everyTimeGet: 1, img: 'idb:missing-image' }],
+        roster: ['甲', '乙'],
+      }),
+    },
   })
-  await page.reload()
   await openMoreTool(page, '.preflight-btn')
   const dialog = page.getByRole('dialog', { name: '现场准备检查' })
   await expect(dialog).toBeVisible()

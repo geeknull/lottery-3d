@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 test('公证卡浮层的分组指纹与面板一致，可导出 PNG，抽奖后显示红字', async ({ page }, testInfo) => {
   await gotoFresh(page)
@@ -49,9 +51,7 @@ test('公证卡浮层的分组指纹与面板一致，可导出 PNG，抽奖后�
 })
 
 test('彩排页的公证卡带水印', async ({ page }) => {
-  await gotoFresh(page)
-  await page.goto('/?mode=rehearsal')
-  await page.waitForTimeout(3500)
+  await gotoFresh(page, { url: '/?mode=rehearsal' })
   await openMoreTool(page, '.fairness-btn')
   await page.getByRole('button', { name: '公证卡', exact: true }).click()
   const card = page.getByRole('dialog', { name: '开抽前公证卡' })
