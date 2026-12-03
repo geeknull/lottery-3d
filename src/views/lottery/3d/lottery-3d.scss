@@ -158,7 +158,7 @@
   }
 }
 
-// 纯 CSS 舞台光影层（顶光锥 + 中央氛围光晕 + 静谧轨道环 + 边缘暗角）：
+// 纯 CSS 舞台光影层（顶光锥 + 中央氛围光晕 + 边缘暗角）：
 // 仅在阶段切换时过渡，不跑逐帧重绘，不增加大名单每卡合成开销。
 .stage-lights {
   position: absolute;
@@ -210,33 +210,6 @@
   opacity: 0;
 }
 
-.stage-orbits {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.52;
-  transition: opacity 0.5s ease;
-
-  i {
-    position: absolute;
-    top: 54%;
-    left: 50%;
-    width: 74%;
-    height: 28%;
-    border: 1px solid var(--border-subtle);
-    border-radius: 50%;
-    transform: translate(-50%, -50%) rotate(-10deg);
-  }
-
-  i + i {
-    width: 60%;
-    height: 42%;
-    transform: translate(-50%, -50%) rotate(18deg);
-    opacity: 0.65;
-  }
-}
-
 .lottery-3d-wrap:has(#container[data-stage-phase='spinning']) .stage-light-halo {
   opacity: 0.92;
   transform: translate(-50%, -50%) scale(1.14);
@@ -254,10 +227,6 @@
   .stage-light-halo {
     opacity: 0.78;
     background: radial-gradient(circle, var(--winner-aura) 0%, transparent 66%);
-  }
-
-  .stage-orbits {
-    opacity: 0.14;
   }
 }
 
@@ -395,7 +364,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage-orbits,
   .stage-light-cone,
   .stage-light-halo,
   .stage-ceremonial-ring,

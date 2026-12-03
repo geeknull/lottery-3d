@@ -97,7 +97,6 @@ export default function Lottery3d() {
         <div className="stage-light-cone" />
         <div className="stage-light-halo" />
         <div className="stage-ceremonial-ring" />
-        <div className="stage-orbits"><i /><i /></div>
         <div className="stage-vignette" />
       </div>
       <LotteryWinBanner />
