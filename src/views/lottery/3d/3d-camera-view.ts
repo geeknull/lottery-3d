@@ -32,6 +32,21 @@ export function setCameraView(view: () => CameraView, duration = 0): Promise<voi
   return resetCameraView(duration);
 }
 
+// 容器比例变化（例如在底部/左侧/顶部奖项栏之间切换）时，按最新视口比例立即重算最佳距离，
+// 保持当前待机微晃状态不被打断。
+export function refitCameraView(): void {
+  if (!camera) return;
+  const currentView = homeView();
+  camera.position.copy(currentView.target).add(new Vector3(0, 0, currentView.distance));
+  camera.up.set(0, 1, 0);
+  camera.quaternion.set(0, 0, 0, 1);
+  camera.zoom = 1;
+  camera.far = Math.max(10000, currentView.distance * 6);
+  camera.updateProjectionMatrix();
+  initControls(currentView.target, currentView.distance);
+  render();
+}
+
 export function resetCameraView(duration = 450): Promise<void> {
   pauseIdleOrbit();
   // 被新的构图接替时也结束旧 Promise，不留下等待中的布局流程。

@@ -131,6 +131,8 @@ test('三种奖项栏位置在 1440×900 与 1280×600 下均无页面溢出且�
         const tools = await getRect(page, '.stage-topbar-right')
         expect(overlaps(header, pills)).toBe(false)
         expect(overlaps(pills, tools)).toBe(false)
+        // 顶部胶囊模式下，主操作悬浮坞应稳居舞台下方，不挤到顶部
+        expect(cta.top).toBeGreaterThanOrEqual(stage.bottom - 2)
       }
     }
   }

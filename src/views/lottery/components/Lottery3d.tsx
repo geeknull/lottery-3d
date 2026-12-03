@@ -4,12 +4,13 @@ import '../3d/origin-main.css'
 import '../3d/origin-periodictable.css'
 import '../3d/lottery-custom.css'
 import '../3d/lottery-3d.scss'
-import { createLotteryScene } from '../3d/3d'
+import { createLotteryScene, syncSceneLayout } from '../3d/3d'
 import { bus } from '../core/event-bus'
 import lotteryConfig from '../core/lottery-config'
 import { disposeControllerFlow, resetView } from '../core/lottery-controller'
 import STATUS from '../core/lottery-status'
 import { setIdleAllowed } from '../3d/idle-orbit'
+import { getStageAppearance, subscribeStageAppearance } from '../core/stage-appearance'
 import LotteryWinBanner from './LotteryWinBanner'
 import LotteryPresentationControls from './LotteryPresentationControls'
 
@@ -40,6 +41,26 @@ export default function Lottery3d() {
   }, [])
 
   useEffect(() => { setIdleAllowed(phase === 'idle') }, [phase])
+
+  // 奖项栏在底部 / 左侧 / 顶部之间切换会改变舞台容器宽高比，等一帧布局落地后重算 3D 镜头适配距离。
+  useEffect(() => {
+    let prevDock = getStageAppearance().prizeDock
+    let rafId = 0
+    const unsubscribe = subscribeStageAppearance(() => {
+      const nextDock = getStageAppearance().prizeDock
+      if (nextDock === prevDock) return
+      prevDock = nextDock
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(() => {
+        const curPhase = STATUS.getPhase()
+        syncSceneLayout(curPhase === 'idle' || curPhase === 'presenting')
+      })
+    })
+    return () => {
+      cancelAnimationFrame(rafId)
+      unsubscribe()
+    }
+  }, [])
 
   async function handleResetView() {
     if (!ready || resetting || status !== STATUS.WAIT_LOTTERY) return

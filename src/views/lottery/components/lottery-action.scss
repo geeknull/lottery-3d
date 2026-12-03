@@ -172,7 +172,7 @@
 // 顶部胶囊模式：精简悬浮底坞居中
 :root[data-prize-dock='top'] {
   .lottery-action {
-    margin: 0 auto 16px;
+    margin: 0;
     padding: 6px 10px;
     border-radius: 999px;
     background: var(--surface-strong);

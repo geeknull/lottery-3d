@@ -234,7 +234,13 @@
 // -----------------------------------------------------------------------------
 :root[data-prize-dock='top'] {
   .prize-wrap {
-    display: contents;
+    flex: none;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px 14px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
   }
 
   .prize-list {

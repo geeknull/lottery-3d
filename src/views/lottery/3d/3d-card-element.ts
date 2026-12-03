@@ -26,8 +26,9 @@ export function createCardElement(card: Card, isPrize: boolean): HTMLDivElement 
   symbol.className = 'symbol';
   symbol.textContent = card.name;
   symbol.title = card.name;
-  // Fit long names on the physical card, including in a group closeup.
-  symbol.style.setProperty('--winner-name-size', `${card.name.length > 12 ? 15 : card.name.length > 6 ? 20 : 27}px`);
+  // 兼顾 2~3 字常规姓名、4~5 字复姓/长名与更长英文名，尽量在荣誉卡内单行舒展展示。
+  const winnerNameSize = card.name.length > 12 ? 15 : card.name.length > 6 ? 18 : card.name.length >= 5 ? 20 : card.name.length === 4 ? 23 : 27;
+  symbol.style.setProperty('--winner-name-size', `${winnerNameSize}px`);
   element.appendChild(symbol);
 
   // 有工号显示工号，无工号但有部门时显示部门；既无工号也无部门时留空，不再向观众暴露内部 ID（如「张三-2」）。
