@@ -1,4 +1,4 @@
-import { useRef, useState, useMemo, useSyncExternalStore } from 'react'
+import { useRef, useState, useMemo } from 'react'
 import lotteryConfig from '../core/lottery-config'
 import {
   clearUserConfig, loadUserConfig, parseRosterText, parseRosterEntries, rosterTextHints, hasRosterIdentity,
@@ -7,17 +7,6 @@ import {
 } from '../core/config-store'
 import type { PrizeConfig, UserLotteryConfig } from '../core/config-store'
 import { toast, appConfirm } from './feedback'
-import { THEMES, loadTheme, applyTheme } from '../core/lottery-theme'
-import type { ThemeId } from '../core/lottery-theme'
-import {
-  STAGE_PRESETS,
-  applyStagePreset,
-  getStageAppearance,
-  subscribeStageAppearance,
-  updateStageAppearance,
-  type PrizeDock,
-  type TitleAlign,
-} from '../core/stage-appearance'
 import { compressImageToDataUrl } from '../core/image-utils'
 import { persistConfigImages, inlineConfigImages } from '../core/config-images'
 import { isImageRef } from '../core/image-store'
@@ -56,8 +45,6 @@ export default function LotteryConfigPanel({ onClose }: Props) {
       ? rosterEntriesToText(userConfig.roster)
       : lotteryConfig.cardList.map(c => c.name).join('\n')
   })
-  const [theme, setTheme] = useState<ThemeId>(loadTheme)
-  const appearance = useSyncExternalStore(subscribeStageAppearance, getStageAppearance)
   const [soundOn, setSoundOn] = useState(isSoundEnabled)
   const [countdownOn, setCountdownOn] = useState(isCountdownEnabled)
   const [customMusic, setCustomMusic] = useState(hasCustomMusic)
@@ -221,8 +208,8 @@ export default function LotteryConfigPanel({ onClose }: Props) {
       <div className="config-shell" role="dialog" aria-modal="true" aria-label="抽奖配置">
         <header className="config-header">
           <div>
-            <h2 className="panel-title">抽奖配置与外观</h2>
-            <p className="field-hint config-subtitle">标题、名单与奖项规则需保存后生效（改动会重置进度）；外观、主题、图片、头像与揭晓节奏不清空进度。</p>
+            <h2 className="panel-title">活动配置</h2>
+            <p className="field-hint config-subtitle">标题、名单与奖项规则需保存后生效（改动会重置进度）；图片、头像风格与揭晓节奏不清空进度。</p>
           </div>
           <button type="button" className="close-btn" aria-label="关闭" onClick={onClose}>✖</button>
         </header>
@@ -232,110 +219,6 @@ export default function LotteryConfigPanel({ onClose }: Props) {
             <section>
               <h3>活动标题</h3>
               <input className="title-input" value={title} onChange={e => setTitle(e.target.value)} />
-            </section>
-
-            <section>
-              <h3>主题配色</h3>
-              <p className="field-hint">点击立即生效、不清空进度，独立于下方舞台布局。含背景光影、中奖荣誉卡、彩带与喜报图联动；「经典赛博」保留旧版配色。</p>
-              <div className="theme-options">
-                {THEMES.map(t => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={'theme-option theme-' + t.id + (theme === t.id ? ' selected' : '')}
-                    aria-pressed={theme === t.id}
-                    onClick={() => { applyTheme(t.id); setTheme(t.id) }}
-                  >
-                    <span className="theme-swatch" style={{ background: t.swatch }} aria-hidden="true" />
-                    {t.name}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section>
-              <h3>舞台布局与演出偏好</h3>
-              <p className="field-hint">点击立即生效、不清空进度，也不会改变当前主题配色。可先选一键布局预设，再按现场屏幕逐项微调。</p>
-              <div className="preset-options">
-                {STAGE_PRESETS.map(preset => {
-                  const active = appearance.prizeDock === preset.appearance.prizeDock
-                    && appearance.titleAlign === preset.appearance.titleAlign
-                    && appearance.focusMode === preset.appearance.focusMode
-                    && appearance.idleSway === preset.appearance.idleSway
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={'preset-option preset-' + preset.id + (active ? ' selected' : '')}
-                      aria-pressed={active}
-                      onClick={() => applyStagePreset(preset.id)}
-                    >
-                      <strong>{preset.name}</strong>
-                      <span>{preset.description}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              <div className="appearance-row">
-                <span className="appearance-label">奖项栏位置</span>
-                <div className="segmented-options" role="group" aria-label="奖项栏位置">
-                  {([
-                    ['bottom', '底部横排（全宽居中）'],
-                    ['left', '左侧竖排（多奖项）'],
-                    ['top', '顶部极简胶囊'],
-                  ] as [PrizeDock, string][]).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={'seg-option' + (appearance.prizeDock === value ? ' selected' : '')}
-                      aria-pressed={appearance.prizeDock === value}
-                      onClick={() => updateStageAppearance({ prizeDock: value })}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="appearance-row">
-                <span className="appearance-label">活动标题位置</span>
-                <div className="segmented-options" role="group" aria-label="活动标题位置">
-                  {([
-                    ['center', '居中大标题'],
-                    ['left', '左上简洁'],
-                    ['hidden', '隐藏标题'],
-                  ] as [TitleAlign, string][]).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={'seg-option' + (appearance.titleAlign === value ? ' selected' : '')}
-                      aria-pressed={appearance.titleAlign === value}
-                      disabled={value === 'center' && appearance.prizeDock === 'top'}
-                      title={value === 'center' && appearance.prizeDock === 'top' ? '顶部胶囊模式下标题自动避让至左上' : undefined}
-                      onClick={() => updateStageAppearance({ titleAlign: value })}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="toggle-row">
-                <label className="sound-toggle">
-                  <input
-                    type="checkbox"
-                    checked={appearance.focusMode}
-                    onChange={e => updateStageAppearance({ focusMode: e.target.checked })}
-                  />
-                  <span>演出专注模式（旋转/揭晓时自动淡隐外围控件）</span>
-                </label>
-                <label className="sound-toggle">
-                  <input
-                    type="checkbox"
-                    checked={appearance.idleSway}
-                    onChange={e => updateStageAppearance({ idleSway: e.target.checked })}
-                  />
-                  <span>待机微晃动（平铺墙轻呼吸，拖拽或大名单自动停稳）</span>
-                </label>
-              </div>
             </section>
 
             <section>
@@ -504,7 +387,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
                 {sampleMeta && <div className="preview-meta">{sampleMeta}</div>}
               </div>
               <p className="preview-caption">中奖荣誉卡实时预览</p>
-              <p className="preview-sub">切换主题或头像风格即刻刷新，右侧效果与大屏揭晓一致。</p>
+              <p className="preview-sub">切换头像风格或修改名单即刻刷新，右侧效果与大屏揭晓一致。</p>
             </div>
           </aside>
         </div>

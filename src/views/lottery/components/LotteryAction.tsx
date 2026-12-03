@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import lotteryConfig from '../core/lottery-config'
 import { useLotteryVersion } from '../core/lottery-store'
-import { toggleDraw, isSpinning, tableShow } from '../core/lottery-controller'
-import { startShowcase, stopShowcase, returnToTable, isShowcaseActive } from '../core/lottery-showcase'
+import { toggleDraw, isSpinning, tableShow, showStageLayout } from '../core/lottery-controller'
+import { startShowcase, stopShowcase, isShowcaseActive } from '../core/lottery-showcase'
+import { getStageAppearance } from '../core/stage-appearance'
 import { voidWinner, undoLastDraw } from '../core/lottery-algorithm'
 import { exportWinnersPoster } from '../core/poster'
 import { createWinnerLabeler } from '../core/participant-identity'
@@ -37,7 +38,7 @@ async function handleUndo() {
 async function toggleShowcase() {
   if (isShowcaseActive()) {
     stopShowcase()
-    await returnToTable()
+    await showStageLayout(getStageAppearance().idleLayout)
   } else {
     if (STATUS.getStatus() !== STATUS.WAIT_LOTTERY) {
       toast('正在抽奖或动画中，稍后再开启轮播展示')

@@ -1,64 +1,50 @@
 // 舞台外观与布局参数：全部即时生效、独立于主题配色与抽奖进度，改动绝不清空已抽结果。
 import { setTableSwayEnabled } from '../3d/idle-orbit'
 
+export type IdleLayout = 'sphere' | 'helix' | 'grid' | 'table'
 export type PrizeDock = 'bottom' | 'left' | 'top'
+export type ActionDock = 'bottom' | 'with-prizes'
 export type TitleAlign = 'center' | 'left' | 'hidden'
 
 export interface StageAppearance {
+  idleLayout: IdleLayout
   prizeDock: PrizeDock
+  actionDock: ActionDock
   titleAlign: TitleAlign
   focusMode: boolean
   idleSway: boolean
 }
 
-export interface StagePreset {
-  id: 'gala' | 'studio' | 'cinema' | 'classic'
+export interface IdleLayoutOption {
+  id: IdleLayout
   name: string
-  description: string
-  appearance: StageAppearance
+  hint: string
 }
 
+export const IDLE_LAYOUTS: readonly IdleLayoutOption[] = [
+  { id: 'sphere', name: '3D 球体', hint: '开场默认 · 缓慢自转' },
+  { id: 'helix', name: '3D 螺旋卷', hint: '环绕立体卷轴' },
+  { id: 'grid', name: '立体网格', hint: '多层景深矩阵' },
+  { id: 'table', name: '平铺卡片墙', hint: '全员一览 · 可微晃' },
+]
+
 export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
+  idleLayout: 'sphere',
   prizeDock: 'bottom',
+  actionDock: 'bottom',
   titleAlign: 'center',
   focusMode: true,
   idleSway: true,
 }
 
-// 布局预设只调整舞台结构与演出偏好，不覆盖用户当前选择的主题配色。
-export const STAGE_PRESETS: readonly StagePreset[] = [
-  {
-    id: 'gala',
-    name: '居中大屏',
-    description: '底部横排奖项 · 居中标题 · 专注与微晃',
-    appearance: { prizeDock: 'bottom', titleAlign: 'center', focusMode: true, idleSway: true },
-  },
-  {
-    id: 'studio',
-    name: '演播厅',
-    description: '左侧竖排奖项 · 左上标题 · 专注与微晃',
-    appearance: { prizeDock: 'left', titleAlign: 'left', focusMode: true, idleSway: true },
-  },
-  {
-    id: 'cinema',
-    name: '极简大屏',
-    description: '顶部悬浮胶囊 · 左上标题 · 极致屏占比',
-    appearance: { prizeDock: 'top', titleAlign: 'left', focusMode: true, idleSway: true },
-  },
-  {
-    id: 'classic',
-    name: '经典布局',
-    description: '左侧竖排奖项 · 居中标题 · 静态无淡隐',
-    appearance: { prizeDock: 'left', titleAlign: 'center', focusMode: false, idleSway: false },
-  },
-]
-
 const STORAGE_KEY = '___lottery_appearance___'
+const LAYOUTS = new Set<IdleLayout>(['sphere', 'helix', 'grid', 'table'])
 const DOCKS = new Set<PrizeDock>(['bottom', 'left', 'top'])
+const ACTION_DOCKS = new Set<ActionDock>(['bottom', 'with-prizes'])
 const ALIGNS = new Set<TitleAlign>(['center', 'left', 'hidden'])
 
 const listeners = new Set<() => void>()
-let current: StageAppearance = DEFAULT_STAGE_APPEARANCE
+let current: StageAppearance = { ...DEFAULT_STAGE_APPEARANCE }
 
 // 顶部胶囊模式占用顶部中央，自动将居中标题避让至左上，避免重叠。
 export function resolveEffectiveTitleAlign(appearance: StageAppearance): TitleAlign {
@@ -66,11 +52,20 @@ export function resolveEffectiveTitleAlign(appearance: StageAppearance): TitleAl
   return appearance.titleAlign
 }
 
+// 仅当奖项在左侧时，「随左侧栏」会把抽奖操作栏放到左下角；
+// 奖项在底部（并排）或顶部（悬浮）时，操作栏固定落在舞台底部。
+export function resolveEffectiveActionDock(appearance: StageAppearance): ActionDock {
+  if (appearance.prizeDock === 'left' && appearance.actionDock === 'with-prizes') return 'with-prizes'
+  return 'bottom'
+}
+
 function normalize(raw: unknown): StageAppearance {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_STAGE_APPEARANCE }
   const obj = raw as Partial<Record<keyof StageAppearance, unknown>>
   return {
+    idleLayout: LAYOUTS.has(obj.idleLayout as IdleLayout) ? (obj.idleLayout as IdleLayout) : DEFAULT_STAGE_APPEARANCE.idleLayout,
     prizeDock: DOCKS.has(obj.prizeDock as PrizeDock) ? (obj.prizeDock as PrizeDock) : DEFAULT_STAGE_APPEARANCE.prizeDock,
+    actionDock: ACTION_DOCKS.has(obj.actionDock as ActionDock) ? (obj.actionDock as ActionDock) : DEFAULT_STAGE_APPEARANCE.actionDock,
     titleAlign: ALIGNS.has(obj.titleAlign as TitleAlign) ? (obj.titleAlign as TitleAlign) : DEFAULT_STAGE_APPEARANCE.titleAlign,
     focusMode: typeof obj.focusMode === 'boolean' ? obj.focusMode : DEFAULT_STAGE_APPEARANCE.focusMode,
     idleSway: typeof obj.idleSway === 'boolean' ? obj.idleSway : DEFAULT_STAGE_APPEARANCE.idleSway,
@@ -90,6 +85,7 @@ export function loadStageAppearance(): StageAppearance {
 function applyToDom(appearance: StageAppearance): void {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.prizeDock = appearance.prizeDock
+    document.documentElement.dataset.actionDock = resolveEffectiveActionDock(appearance)
     document.documentElement.dataset.titleAlign = resolveEffectiveTitleAlign(appearance)
     document.documentElement.dataset.focusMode = appearance.focusMode ? 'on' : 'off'
   }
@@ -115,13 +111,6 @@ export function updateStageAppearance(patch: Partial<StageAppearance>): StageApp
   applyToDom(current)
   listeners.forEach(fn => fn())
   return current
-}
-
-export function applyStagePreset(presetId: StagePreset['id']): StagePreset | null {
-  const preset = STAGE_PRESETS.find(item => item.id === presetId)
-  if (!preset) return null
-  updateStageAppearance(preset.appearance)
-  return preset
 }
 
 export function initStageAppearance(): StageAppearance {

@@ -202,7 +202,12 @@
 .stage-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 86% 84% at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.48) 100%);
+  background: radial-gradient(ellipse 90% 88% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.30) 100%);
+}
+
+// 左侧奖项栏模式下撤掉 3D 容器边缘暗角，避免左栏与舞台交界出现竖线感
+:root[data-prize-dock='left'] .stage-vignette {
+  opacity: 0;
 }
 
 .stage-orbits {

@@ -262,54 +262,129 @@
   }
 }
 
-// 主舞台容器：根据 data-prize-dock 切换全宽底部横排 / 经典左栏 / 顶部极简胶囊
+// 主舞台容器：用 CSS Grid 独立排布 3D 舞台、奖项列表与抽奖操作栏，切换任意组合都不重建组件。
 .lottery-content {
   flex: 1;
   min-height: 0;
-  display: flex;
+  display: grid;
   position: relative;
 }
 
+// 1. 奖项在底部（默认）：3D 舞台全宽居中，底部奖项列表与操作栏并排成一体化控制坞
 :root[data-prize-dock='bottom'] .lottery-content,
 :root:not([data-prize-dock]) .lottery-content {
-  flex-direction: column;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
 
   .lottery-3d-wrap {
-    order: 1;
-    flex: 1;
+    grid-column: 1 / -1;
+    grid-row: 1;
     min-height: 0;
   }
 
   .prize-wrap {
-    order: 2;
-  }
-}
-
-:root[data-prize-dock='left'] .lottery-content {
-  flex-direction: row;
-
-  .prize-wrap {
-    order: 1;
-  }
-
-  .lottery-3d-wrap {
-    order: 2;
-    flex: 1;
+    grid-column: 1;
+    grid-row: 2;
     min-width: 0;
   }
+
+  .lottery-action {
+    grid-column: 2;
+    grid-row: 2;
+  }
 }
 
-:root[data-prize-dock='top'] .lottery-content {
-  flex-direction: column;
+// 双屏展示模式下操作栏隐藏，底部奖项栏自动铺满居中
+:root[data-prize-dock='bottom'] .lottery-wrap.control-active .lottery-content,
+:root:not([data-prize-dock]) .lottery-wrap.control-active .lottery-content {
+  .prize-wrap {
+    grid-column: 1 / -1;
+  }
+}
 
-  .lottery-3d-wrap {
-    order: 1;
-    flex: 1;
+// 2A. 奖项在左侧 + 操作栏底部居中（默认左栏搭配）
+:root[data-prize-dock='left'][data-action-dock='bottom'] .lottery-content,
+:root[data-prize-dock='left']:not([data-action-dock]) .lottery-content {
+  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+
+  .prize-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
     min-height: 0;
   }
 
+  .lottery-3d-wrap {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .lottery-action {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+  }
+}
+
+// 2B. 奖项在左侧 + 操作栏随左侧栏（经典左栏排布）
+:root[data-prize-dock='left'][data-action-dock='with-prizes'] .lottery-content {
+  grid-template-columns: 268px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+
   .prize-wrap {
-    order: 2;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  .lottery-action {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .lottery-3d-wrap {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+// 3. 奖项在顶部胶囊：3D 舞台全宽，操作栏居底居中悬浮
+:root[data-prize-dock='top'] .lottery-content {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+
+  .lottery-3d-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  .lottery-action {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 640px) {
+  :root[data-prize-dock='bottom'] .lottery-content,
+  :root:not([data-prize-dock]) .lottery-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+
+    .prize-wrap {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .lottery-action {
+      grid-column: 1;
+      grid-row: 3;
+    }
   }
 }
 

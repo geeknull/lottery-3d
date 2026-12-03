@@ -142,27 +142,28 @@
 }
 
 // -----------------------------------------------------------------------------
-// 模式 1：底部一体化控制坞（默认 —— 全宽居中 3D 舞台）
+// 模式 1：底部横排奖项（默认 —— 与右侧操作栏拼成一体化底部控制坞）
 // -----------------------------------------------------------------------------
 :root[data-prize-dock='bottom'],
 :root:not([data-prize-dock]) {
   .prize-wrap {
-    flex: none;
-    width: calc(100% - 36px);
-    max-width: 1440px;
-    margin: 0 auto 14px;
-    padding: 8px 12px;
-    border-radius: 16px;
+    margin: 0 0 14px 18px;
+    padding: 8px 10px 8px 12px;
+    border-radius: 16px 0 0 16px;
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
+    border-right: 0;
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.10);
     display: flex;
-    flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
+  }
+
+  .lottery-wrap.control-active .prize-wrap {
+    margin-right: 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border-mid);
   }
 
   .prize-list {
@@ -175,7 +176,7 @@
   }
 
   .prize-item {
-    flex: 1 0 128px;
+    flex: 1 0 124px;
     max-width: 196px;
     padding: 7px 10px;
     gap: 8px;
@@ -199,18 +200,16 @@
 }
 
 // -----------------------------------------------------------------------------
-// 模式 2：左侧竖排奖项轨（演播厅 / 经典布局 / 多奖项友好）
+// 模式 2：左侧竖排奖项轨（独立左侧栏，操作栏可放底部居中或随左侧栏）
 // -----------------------------------------------------------------------------
 :root[data-prize-dock='left'] {
   .prize-wrap {
-    flex: none;
     height: 100%;
-    width: 268px;
     padding: 8px 12px 14px 20px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: center;
+    min-height: 0;
   }
 
   .prize-list {
@@ -234,22 +233,12 @@
 // -----------------------------------------------------------------------------
 :root[data-prize-dock='top'] {
   .prize-wrap {
-    flex: none;
-    display: flex;
-    justify-content: center;
-    padding: 0 16px 14px;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .prize-list {
     position: fixed;
     top: 10px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 26;
-    max-width: min(620px, calc(100vw - 440px));
+    max-width: min(620px, calc(100vw - 470px));
     padding: 4px;
     border-radius: 999px;
     background: var(--surface-strong);
@@ -257,6 +246,9 @@
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  }
+
+  .prize-list {
     flex-direction: row;
     align-items: center;
     gap: 4px;
@@ -323,20 +315,18 @@
   :root[data-prize-dock='bottom'],
   :root:not([data-prize-dock]) {
     .prize-wrap {
-      width: calc(100% - 20px);
-      margin-bottom: 10px;
-      padding: 6px 10px;
-      gap: 10px;
+      margin: 0 0 10px 10px;
+      padding: 6px 8px;
     }
 
     .prize-item {
-      flex: 1 0 98px;
+      flex: 1 0 96px;
       padding: 5px 8px;
     }
   }
 
-  :root[data-prize-dock='top'] .prize-list {
-    max-width: calc(100vw - 240px);
+  :root[data-prize-dock='top'] .prize-wrap {
+    max-width: calc(100vw - 280px);
   }
 }
 
@@ -344,10 +334,10 @@
   :root[data-prize-dock='bottom'],
   :root:not([data-prize-dock]) {
     .prize-wrap {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 6px;
+      margin: 0 10px 6px;
       padding: 6px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border-mid);
     }
 
     .prize-item {
@@ -361,7 +351,7 @@
   :root:not([data-prize-dock]) {
     .prize-wrap {
       margin-bottom: 8px;
-      padding: 6px 10px;
+      padding: 6px 8px 6px 10px;
     }
 
     .prize-item {
@@ -372,7 +362,6 @@
   :root[data-prize-dock='left'] {
     .prize-wrap {
       padding: 6px 10px 10px 14px;
-      gap: 8px;
     }
 
     .prize-list {

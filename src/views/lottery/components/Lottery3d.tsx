@@ -28,7 +28,8 @@ export default function Lottery3d() {
       rowCount: lotteryConfig.rowCount,
       cardListWinAll: lotteryConfig.cardListWinAll,
     })
-    void stage.transform('table', 1000).then(() => {
+    const initialLayout = getStageAppearance().idleLayout
+    void stage.transform(initialLayout, 1000).then(() => {
       if (!mounted) return
       setReady(true)
       bus.emit('lottery-3d-init')
@@ -42,14 +43,16 @@ export default function Lottery3d() {
 
   useEffect(() => { setIdleAllowed(phase === 'idle') }, [phase])
 
-  // 奖项栏在底部 / 左侧 / 顶部之间切换会改变舞台容器宽高比，等一帧布局落地后重算 3D 镜头适配距离。
+  // 奖项栏或操作栏位置变化会改变舞台容器宽高比，等一帧布局落地后重算 3D 镜头适配距离。
   useEffect(() => {
     let prevDock = getStageAppearance().prizeDock
+    let prevAction = getStageAppearance().actionDock
     let rafId = 0
     const unsubscribe = subscribeStageAppearance(() => {
-      const nextDock = getStageAppearance().prizeDock
-      if (nextDock === prevDock) return
-      prevDock = nextDock
+      const next = getStageAppearance()
+      if (next.prizeDock === prevDock && next.actionDock === prevAction) return
+      prevDock = next.prizeDock
+      prevAction = next.actionDock
       cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
         const curPhase = STATUS.getPhase()

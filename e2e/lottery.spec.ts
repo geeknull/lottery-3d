@@ -130,11 +130,11 @@ test.describe('快捷键与主题', () => {
 
   test('切换主题改变 data-theme 并持久化', async ({ page }) => {
     await gotoFresh(page)
-    await page.locator('.config-btn').click()
-    await page.locator('.theme-option.theme-festive').click()
+    await page.locator('.appearance-btn').click()
+    await page.locator('.drawer-theme-btn.theme-festive').click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
 
-    await page.locator('.lottery-config-panel .close-btn').click()
+    await page.locator('.appearance-drawer .drawer-close').click()
     await page.reload()
     await page.waitForTimeout(2000)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')

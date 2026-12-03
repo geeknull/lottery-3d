@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import LotteryAction from './LotteryAction'
 import lotteryConfig from '../core/lottery-config'
 import { useLotteryVersion, notifyLotteryChange } from '../core/lottery-store'
 import { selectPrize } from '../core/lottery-controller'
@@ -74,7 +73,6 @@ export default function LotteryPrize() {
           )
         })}
       </ul>
-      <LotteryAction />
     </div>
   )
 }

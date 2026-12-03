@@ -4,7 +4,9 @@ import LotteryConfetti from './LotteryConfetti'
 import LotteryCountdown from './LotteryCountdown'
 import LotteryMusic from './LotteryMusic'
 import LotteryPrize from './LotteryPrize'
+import LotteryAction from './LotteryAction'
 import Lottery3d from './Lottery3d'
+import LotteryAppearanceDrawer from './LotteryAppearanceDrawer'
 import LotteryConfigPanel from './LotteryConfigPanel'
 import LotteryFairness from './LotteryFairness'
 import LotteryHistory from './LotteryHistory'
@@ -36,6 +38,7 @@ export default function Lottery() {
   const phase = useSyncExternalStore(STATUS.subscribe, STATUS.getPhase)
   const rehearsal = isRehearsal()
   const [showPreflight, setShowPreflight] = useState(false)
+  const [showAppearance, setShowAppearance] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
   const [showFairness, setShowFairness] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
@@ -139,14 +142,34 @@ export default function Lottery() {
               <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
             </svg>
           </button>
+          <button
+            type="button"
+            className={'hud-btn appearance-btn' + (showAppearance ? ' open' : '')}
+            data-label="舞台外观"
+            title="舞台外观与布局（无遮罩实时预览）"
+            aria-label="舞台外观"
+            aria-expanded={showAppearance}
+            onClick={() => {
+              setShowMore(false)
+              setShowAppearance(v => !v)
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+              <circle cx="17.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+              <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+              <circle cx="6.5" cy="12.5" r="1" fill="currentColor" stroke="none" />
+              <path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6 0-1.4 1.1-2.5 2.5-2.5H18a4 4 0 0 0 4-4c0-4.4-4.5-7.8-10-7.8Z" />
+            </svg>
+          </button>
           {!rehearsal && (
             <button
               type="button"
               className="hud-btn config-btn"
               data-label="配置"
-              title="抽奖配置与外观"
+              title="活动配置（标题、奖项、名单、音乐）"
               aria-label="抽奖配置"
-              onClick={() => setShowConfig(true)}
+              onClick={() => { setShowAppearance(false); setShowConfig(true) }}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3" />
@@ -178,7 +201,7 @@ export default function Lottery() {
                   role="menuitem"
                   className="more-menu-item preflight-btn"
                   aria-label="现场准备检查"
-                  onClick={() => { setShowMore(false); setShowPreflight(true) }}
+                  onClick={() => { setShowMore(false); setShowAppearance(false); setShowPreflight(true) }}
                 >
                   <span>现场检查</span>
                   <small>设备与离线</small>
@@ -201,7 +224,7 @@ export default function Lottery() {
                   role="menuitem"
                   className="more-menu-item fairness-btn"
                   aria-label="抽奖公平性（可验证）"
-                  onClick={() => { setShowMore(false); setShowFairness(true) }}
+                  onClick={() => { setShowMore(false); setShowAppearance(false); setShowFairness(true) }}
                 >
                   <span>可验证公平性</span>
                   <small>公证与复算</small>
@@ -211,7 +234,7 @@ export default function Lottery() {
                   role="menuitem"
                   className="more-menu-item history-btn"
                   aria-label="抽奖历史"
-                  onClick={() => { setShowMore(false); setShowHistory(true) }}
+                  onClick={() => { setShowMore(false); setShowAppearance(false); setShowHistory(true) }}
                 >
                   <span>抽奖历史</span>
                   <small>流水导出</small>
@@ -233,6 +256,7 @@ export default function Lottery() {
         </div>
       </div>
 
+      {showAppearance && <LotteryAppearanceDrawer onClose={() => setShowAppearance(false)} />}
       {showPreflight && <LotteryPreflight onClose={() => setShowPreflight(false)} controlConnected={controlConnected} />}
       {showConfig && <LotteryConfigPanel onClose={() => setShowConfig(false)} />}
       {showFairness && <LotteryFairness onClose={() => setShowFairness(false)} controlConnected={controlConnected} />}
@@ -241,6 +265,7 @@ export default function Lottery() {
       <div className="lottery-content">
         <LotteryPrize />
         <Lottery3d />
+        <LotteryAction />
       </div>
     </div>
   )
