@@ -26,7 +26,7 @@ async function getRect(page: Page, selector: string): Promise<Rect> {
   })
 }
 
-test('切换场景预设、布局参数与经典复刻立即生效、跨刷新保留，且不清空已抽进度', async ({ page }) => {
+test('主题配色与布局预设互相独立、跨刷新保留，且不清空已抽进度', async ({ page }) => {
   await gotoFresh(page)
   // 默认待机平铺墙应开启微晃动，且为默认深空极光 + 底部横排
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'cyan')
@@ -38,8 +38,12 @@ test('切换场景预设、布局参数与经典复刻立即生效、跨刷新�
   await closeBanner(page)
   await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
 
-  // 打开配置面板并测试「经典复刻」一键恢复
+  // 打开配置面板，先切主题到「经典赛博」，再切布局预设，验证两者互不覆盖
   await page.locator('.config-btn').click()
+  await page.locator('.theme-option.theme-classic').click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
+  await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'bottom')
+
   await page.locator('.preset-classic').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'left')
@@ -47,7 +51,8 @@ test('切换场景预设、布局参数与经典复刻立即生效、跨刷新�
   await expect(page.locator('html')).toHaveAttribute('data-focus-mode', 'off')
   await expect(page.locator('#container')).not.toHaveAttribute('data-table-sway', 'active')
 
-  // 切换到「极简大屏」预设（星云紫金 + 顶部胶囊）
+  // 切到「星云紫金」主题后点「极简大屏」布局预设，主题保持紫金不被冲掉
+  await page.locator('.theme-option.theme-violet').click()
   await page.locator('.preset-cinema').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'violet')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'top')

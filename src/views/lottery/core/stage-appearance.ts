@@ -1,5 +1,4 @@
-// 舞台外观与场景参数：全部即时生效、独立于配置指纹与抽奖进度，改动绝不清空已抽结果。
-import { applyTheme, type ThemeId } from './lottery-theme'
+// 舞台外观与布局参数：全部即时生效、独立于主题配色与抽奖进度，改动绝不清空已抽结果。
 import { setTableSwayEnabled } from '../3d/idle-orbit'
 
 export type PrizeDock = 'bottom' | 'left' | 'top'
@@ -16,7 +15,6 @@ export interface StagePreset {
   id: 'gala' | 'studio' | 'cinema' | 'classic'
   name: string
   description: string
-  theme: ThemeId
   appearance: StageAppearance
 }
 
@@ -27,33 +25,30 @@ export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
   idleSway: true,
 }
 
+// 布局预设只调整舞台结构与演出偏好，不覆盖用户当前选择的主题配色。
 export const STAGE_PRESETS: readonly StagePreset[] = [
   {
     id: 'gala',
-    name: '年会盛典',
-    description: '红金氛围 · 全宽居中舞台 · 底部横排奖项',
-    theme: 'festive',
+    name: '居中大屏',
+    description: '底部横排奖项 · 居中标题 · 专注与微晃',
     appearance: { prizeDock: 'bottom', titleAlign: 'center', focusMode: true, idleSway: true },
   },
   {
     id: 'studio',
     name: '演播厅',
-    description: '深空极光 · 左侧竖排奖项 · 稳重克制',
-    theme: 'cyan',
+    description: '左侧竖排奖项 · 左上标题 · 专注与微晃',
     appearance: { prizeDock: 'left', titleAlign: 'left', focusMode: true, idleSway: true },
   },
   {
     id: 'cinema',
     name: '极简大屏',
-    description: '星云紫金 · 顶部极简胶囊 · 极致屏占比',
-    theme: 'violet',
+    description: '顶部悬浮胶囊 · 左上标题 · 极致屏占比',
     appearance: { prizeDock: 'top', titleAlign: 'left', focusMode: true, idleSway: true },
   },
   {
     id: 'classic',
-    name: '经典复刻',
-    description: '经典赛博原版配色 · 左栏居中 · 方便新旧对比',
-    theme: 'classic',
+    name: '经典布局',
+    description: '左侧竖排奖项 · 居中标题 · 静态无淡隐',
     appearance: { prizeDock: 'left', titleAlign: 'center', focusMode: false, idleSway: false },
   },
 ]
@@ -125,7 +120,6 @@ export function updateStageAppearance(patch: Partial<StageAppearance>): StageApp
 export function applyStagePreset(presetId: StagePreset['id']): StagePreset | null {
   const preset = STAGE_PRESETS.find(item => item.id === presetId)
   if (!preset) return null
-  applyTheme(preset.theme)
   updateStageAppearance(preset.appearance)
   return preset
 }

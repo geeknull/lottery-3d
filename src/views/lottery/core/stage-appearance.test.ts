@@ -9,7 +9,7 @@ import {
   resolveEffectiveTitleAlign,
   subscribeStageAppearance,
 } from './stage-appearance'
-import { loadTheme } from './lottery-theme'
+import { applyTheme, loadTheme } from './lottery-theme'
 
 beforeEach(() => {
   localStorage.clear()
@@ -55,15 +55,26 @@ describe('stage-appearance', () => {
     expect(document.documentElement.dataset.titleAlign).toBe('hidden')
   })
 
-  it('一键场景预设会同时切换主题与舞台参数（含经典复刻）', () => {
+  it('一键布局预设只切换舞台布局与演出偏好，不覆盖当前主题配色', () => {
     expect(STAGE_PRESETS.map(p => p.id)).toEqual(['gala', 'studio', 'cinema', 'classic'])
+    applyTheme('festive')
+
     applyStagePreset('classic')
-    expect(loadTheme()).toBe('classic')
+    expect(loadTheme()).toBe('festive')
     expect(getStageAppearance()).toEqual({
       prizeDock: 'left',
       titleAlign: 'center',
       focusMode: false,
       idleSway: false,
+    })
+
+    applyStagePreset('cinema')
+    expect(loadTheme()).toBe('festive')
+    expect(getStageAppearance()).toEqual({
+      prizeDock: 'top',
+      titleAlign: 'left',
+      focusMode: true,
+      idleSway: true,
     })
 
     applyStagePreset('gala')

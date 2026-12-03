@@ -235,37 +235,8 @@ export default function LotteryConfigPanel({ onClose }: Props) {
             </section>
 
             <section>
-              <h3>一键场景预设</h3>
-              <p className="field-hint">按现场场地快速切换整体风格与布局，点击立即生效、不清空已抽进度；也可在下方逐项微调。</p>
-              <div className="preset-options">
-                {STAGE_PRESETS.map(preset => {
-                  const active = theme === preset.theme
-                    && appearance.prizeDock === preset.appearance.prizeDock
-                    && appearance.titleAlign === preset.appearance.titleAlign
-                    && appearance.focusMode === preset.appearance.focusMode
-                    && appearance.idleSway === preset.appearance.idleSway
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={'preset-option preset-' + preset.id + (active ? ' selected' : '')}
-                      aria-pressed={active}
-                      onClick={() => {
-                        applyStagePreset(preset.id)
-                        setTheme(preset.theme)
-                      }}
-                    >
-                      <strong>{preset.name}</strong>
-                      <span>{preset.description}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-
-            <section>
               <h3>主题配色</h3>
-              <p className="field-hint">点击立即生效，无需保存。含背景光影、中奖荣誉卡、彩带与喜报图联动；「经典赛博」保留旧版配色用于对比。</p>
+              <p className="field-hint">点击立即生效、不清空进度，独立于下方舞台布局。含背景光影、中奖荣誉卡、彩带与喜报图联动；「经典赛博」保留旧版配色。</p>
               <div className="theme-options">
                 {THEMES.map(t => (
                   <button
@@ -284,7 +255,27 @@ export default function LotteryConfigPanel({ onClose }: Props) {
 
             <section>
               <h3>舞台布局与演出偏好</h3>
-              <p className="field-hint">点击立即生效、不清空进度。根据投影/LED 场地避让遮挡，灵活调整奖项栏与标题位置。</p>
+              <p className="field-hint">点击立即生效、不清空进度，也不会改变当前主题配色。可先选一键布局预设，再按现场屏幕逐项微调。</p>
+              <div className="preset-options">
+                {STAGE_PRESETS.map(preset => {
+                  const active = appearance.prizeDock === preset.appearance.prizeDock
+                    && appearance.titleAlign === preset.appearance.titleAlign
+                    && appearance.focusMode === preset.appearance.focusMode
+                    && appearance.idleSway === preset.appearance.idleSway
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={'preset-option preset-' + preset.id + (active ? ' selected' : '')}
+                      aria-pressed={active}
+                      onClick={() => applyStagePreset(preset.id)}
+                    >
+                      <strong>{preset.name}</strong>
+                      <span>{preset.description}</span>
+                    </button>
+                  )
+                })}
+              </div>
               <div className="appearance-row">
                 <span className="appearance-label">奖项栏位置</span>
                 <div className="segmented-options" role="group" aria-label="奖项栏位置">
