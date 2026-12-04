@@ -74,16 +74,17 @@ stateDiagram-v2
 
 视觉外观与抽奖进度解耦，全部改动即时生效且不清空进度：
 
-- **主题配色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/lottery-theme.scss`）：保存在 localStorage 的 `___lottery_theme___`，共四套：`cyan`（`深空极光`，默认）、`festive`（`盛典红金`）、`violet`（`星云紫金`）、`classic`（`经典赛博`）。CSS 变量与 Canvas 星空/彩带/喜报色板统一按主题切换。
+- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，外观抽屉采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
   - `idleLayout`：开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
   - `autoShowcase`：是否开启开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
   - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`center` 默认 / `left` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
+  - `backdropStars`（默认 `auto`）：背景星空独立开关，支持 `auto`（跟随主题）、`on`（强制开启）与 `off`（强制关闭），可在任意风格下按场地需求叠加或关闭 Canvas 星空粒子。
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。
   - `idleSway`（默认 `true`）：平铺墙待机时通过容器属性 `data-table-sway` 驱动纯 CSS GPU 轻晃动，不改动相机也不触发 `renderer.render`，大名单（≥ 500 人）、拖拽或减少动态效果下自动停稳。
 - **球体待机环绕**（`src/views/lottery/3d/idle-orbit.ts`）：处于 `sphere` 布局且 `phase === 'idle'` 时，镜头约每 3 分钟缓慢环绕一圈；拖拽、滚轮或显式视角复位会暂停环绕，仅在重新完成一次球体布局后才重新允许。
-- **顶栏组织**（`src/views/lottery/components/Lottery.tsx`）：右上角常驻背景音乐、双屏控制、全屏、舞台外观、配置五个高频入口，其余能力（数据导入 Skill、现场检查、独立彩排、可验证公平性、抽奖历史、GitHub 源码）收拢于「更多工具」下拉菜单。
-- **动态背景音乐与联动音效**（`src/views/lottery/core/lottery-music.ts`、`src/views/lottery/core/lottery-music-synth.ts`、`src/views/lottery/core/lottery-sound.ts`、`src/views/lottery/core/lottery-audio-core.ts`）：优先循环播放用户上传至 IndexedDB 的自定义音频；无自定义音频时使用纯 Web Audio 动态编曲引擎（零外部音频文件，支持 `game-show` 综艺心跳、`neon-party` 霓虹派对、`neo-chinese` 国风新潮三套曲风，存于 `___lottery_music_preset___`，不参与 `configHash`），并订阅 `lottery-status.ts` 在待机、滚动加速与开奖爆发间自动变奏；开奖高潮约 5.5 秒后平滑回落到暖场氛围。抽奖滚动滴答与开奖揭晓音效随所选曲风自动匹配音色，全部 Web Audio 异常静默降级。
+- **顶栏组织**（`src/views/lottery/components/Lottery.tsx`）：右上角常驻背景音乐、抽奖音效（独立静音开关）、双屏控制、全屏、舞台外观、配置六个高频入口，其余能力（数据导入 Skill、现场检查、独立彩排、可验证公平性、抽奖历史、GitHub 源码）收拢于「更多工具」下拉菜单。
+- **动态背景音乐与独立音效**（`src/views/lottery/core/lottery-music.ts`、`src/views/lottery/core/lottery-music-synth.ts`、`src/views/lottery/core/lottery-sound.ts`、`src/views/lottery/core/lottery-audio-core.ts`）：背景音乐与抽奖音效彼此独立控制（顶栏各自有独立快捷按钮）。背景音乐优先循环播放用户上传至 IndexedDB 的自定义音频，无自定义音频时使用纯 Web Audio 动态编曲引擎（零外部音频文件，支持 `game-show` 综艺心跳、`neon-party` 霓虹派对、`neo-chinese` 国风新潮三套曲风，存于 `___lottery_music_preset___`，不参与 `configHash`），并订阅 `lottery-status.ts` 在待机、滚动加速与开奖间平滑变奏，开奖 5.5 秒后回落暖场；抽奖音效与背景音乐均经低通柔化与动态压限器拉平响度，背景音乐播放时音效自动适度闪避避免叠加过吵，全部 Web Audio 异常静默降级。
 
 ## 头像生成与防白屏策略
 

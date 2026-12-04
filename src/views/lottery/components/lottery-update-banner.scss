@@ -14,7 +14,7 @@
   border-radius: 14px;
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+  box-shadow: var(--shadow-dock);
   animation: update-banner-in 0.35s ease;
 
   .update-row {
@@ -38,13 +38,13 @@
     padding: 5px 14px;
     cursor: pointer;
     font-size: 13px;
-    color: var(--text-bright);
-    background: rgba(var(--accent-dark-rgb), 0.6);
-    border: 1px solid rgba(var(--accent-light-rgb), 0.7);
-    border-radius: 5px;
+    color: var(--cta-text);
+    background: var(--cta-bg);
+    border: 1px solid var(--cta-border);
+    border-radius: 7px;
 
     &:hover {
-      background: rgba(var(--accent-light-rgb), 0.3);
+      background: var(--cta-bg-hover);
     }
   }
 
@@ -54,7 +54,7 @@
     font-size: 14px;
     line-height: 1;
     padding: 2px 4px;
-    color: rgba(var(--accent-light-rgb), 0.6);
+    color: var(--text-muted);
 
     &:hover {
       color: var(--text-bright);
@@ -67,7 +67,7 @@
     padding: 0;
     cursor: pointer;
     font-size: 12px;
-    color: rgba(var(--accent-light-rgb), 0.7);
+    color: var(--text-secondary);
     background: none;
     border: none;
 
@@ -84,30 +84,30 @@
     li {
       font-size: 12px;
       line-height: 1.7;
-      color: rgba(var(--accent-light-rgb), 0.82);
+      color: var(--text-secondary);
       list-style: disc;
     }
   }
 
   .update-notes-empty {
     font-size: 12px;
-    color: rgba(var(--accent-light-rgb), 0.5);
+    color: var(--text-muted);
   }
 
-  // 抽奖进行中的警告版：橙色边框，劝主持人抽完再更新
+  // 抽奖进行中的警告版：提示主持人抽完再更新
   &.warn {
-    border-color: rgba(255, 176, 80, 0.7);
-    box-shadow: 0 0 18px rgba(255, 176, 80, 0.25);
+    border-color: var(--status-warn-border);
 
     .update-row {
       align-items: flex-start;
     }
     .update-apply {
-      border-color: rgba(255, 176, 80, 0.7);
-      background: rgba(180, 110, 40, 0.4);
+      color: var(--status-warn-text);
+      border-color: var(--status-warn-border);
+      background: var(--status-warn-bg);
 
       &:hover {
-        background: rgba(255, 176, 80, 0.3);
+        border-color: var(--status-warn-text);
       }
     }
     .update-dismiss {

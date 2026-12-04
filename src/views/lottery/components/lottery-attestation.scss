@@ -36,7 +36,7 @@
     border: 1px solid var(--border-mid);
     border-radius: 16px;
     background: var(--surface-strong);
-    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
+    box-shadow: var(--shadow-panel);
   }
 
   .attestation-watermark {
@@ -59,16 +59,16 @@
     padding: 4px 12px;
     font-size: 18px;
     border-radius: 4px;
-    color: #aef0c0;
-    border: 1px solid rgba(80, 200, 120, 0.6);
+    color: var(--status-ok-text);
+    border: 1px solid var(--status-ok-border);
 
     &.drawn {
       display: block;
       font-size: 24px;
       font-weight: bold;
-      color: #ff5a5a;
-      border-color: #ff5a5a;
-      background: rgba(180, 40, 40, 0.18);
+      color: var(--attestation-drawn-color, #ff5a5a);
+      border-color: var(--attestation-drawn-color, #ff5a5a);
+      background: var(--status-danger-bg);
     }
 
     &.footer {
@@ -80,7 +80,7 @@
     margin-bottom: 12px;
     font-size: 22px;
     font-weight: bold;
-    color: #ff8a8a;
+    color: var(--status-danger-text);
   }
 
   .attestation-title {
@@ -94,7 +94,7 @@
     margin-bottom: 10px;
     font-size: 18px;
     font-weight: normal;
-    color: rgba(var(--accent-light-rgb), 0.75);
+    color: var(--text-secondary);
   }
 
   .attestation-fingerprint {
@@ -125,8 +125,8 @@
     padding: 8px 14px;
     font-size: 22px;
     font-weight: bold;
-    color: #ffd166;
-    border: 2px solid #ffd166;
+    color: var(--status-warn-text);
+    border: 2px solid var(--status-warn-border);
     border-radius: 4px;
   }
 
@@ -139,7 +139,7 @@
     line-height: 1.6;
 
     dt {
-      color: rgba(var(--accent-light-rgb), 0.7);
+      color: var(--text-secondary);
     }
 
     dd {
@@ -154,7 +154,7 @@
   .attestation-verify p {
     font-size: 16px;
     line-height: 1.7;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--text-secondary);
   }
 
   .attestation-actions {

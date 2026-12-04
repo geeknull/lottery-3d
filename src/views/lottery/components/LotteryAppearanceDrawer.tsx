@@ -1,5 +1,26 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { THEMES, applyTheme, loadTheme, subscribeTheme, type ThemeId } from '../core/lottery-theme'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  THEMES,
+  THEME_GROUPS,
+  applyCustomColors,
+  applyTheme,
+  getCustomColors,
+  getThemeMeta,
+  loadTheme,
+  pickThemeForStyle,
+  resetCustomColors,
+  subscribeTheme,
+  type ThemeGroup,
+  type ThemeId,
+} from '../core/lottery-theme'
+import {
+  ACCENT_COLOR_PRESETS,
+  STAGE_BG_PRESETS,
+  WINNER_BG_PRESETS,
+  countCustomColors,
+  type ColorPreset,
+  type CustomColorSlot,
+} from '../core/custom-colors'
 import {
   IDLE_LAYOUTS,
   getStageAppearance,
@@ -7,6 +28,7 @@ import {
   updateStageAppearance,
   resolveEffectiveActionDock,
   type ActionDock,
+  type BackdropStarsMode,
   type IdleLayout,
   type PrizeDock,
   type TitleAlign,
@@ -22,13 +44,37 @@ interface Props {
   onClose: () => void
 }
 
+interface ColorSlotConfig {
+  slot: CustomColorSlot
+  label: string
+  presets: readonly ColorPreset[]
+  fallbackHex: string
+}
+
 export default function LotteryAppearanceDrawer({ onClose }: Props) {
   const theme = useSyncExternalStore(subscribeTheme, loadTheme)
+  const customColors = useSyncExternalStore(subscribeTheme, getCustomColors)
   const appearance = useSyncExternalStore(subscribeStageAppearance, getStageAppearance)
   const phase = useSyncExternalStore(STATUS.subscribe, STATUS.getPhase)
   const [showcaseOn, setShowcaseOn] = useState(isShowcaseActive())
+  const [customColorsOpen, setCustomColorsOpen] = useState(false)
+  const activeMeta = getThemeMeta(theme)
+  const activeGroup = activeMeta.group
+  const activeThemes = THEMES.filter(item => item.group === activeGroup)
+  const customCount = countCustomColors(customColors)
   const effectiveActionDock = resolveEffectiveActionDock(appearance)
   const canSwitchLayout = phase === 'idle' || phase === 'presenting'
+  const lastThemeByStyleRef = useRef<Partial<Record<ThemeGroup, ThemeId>>>({})
+
+  const colorSlots: readonly ColorSlotConfig[] = [
+    { slot: 'stageBg', label: '舞台底色', presets: STAGE_BG_PRESETS, fallbackHex: activeMeta.swatchBg },
+    { slot: 'accent', label: '强调色', presets: ACCENT_COLOR_PRESETS, fallbackHex: activeMeta.swatch },
+    { slot: 'winnerBg', label: '中奖卡色', presets: WINNER_BG_PRESETS, fallbackHex: '#1c1917' },
+  ]
+
+  useEffect(() => {
+    lastThemeByStyleRef.current[activeGroup] = theme
+  }, [activeGroup, theme])
 
   useEffect(() => {
     const syncShowcase = () => setShowcaseOn(isShowcaseActive())
@@ -45,6 +91,13 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  function handleSelectStyle(targetGroup: ThemeGroup) {
+    if (targetGroup === activeGroup) return
+    const remembered = lastThemeByStyleRef.current[targetGroup]
+    const next = remembered ?? pickThemeForStyle(theme, targetGroup)
+    applyTheme(next)
+  }
 
   function handleSelectTheme(next: ThemeId) {
     applyTheme(next)
@@ -86,9 +139,22 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
 
       <div className="drawer-body">
         <section className="drawer-group">
-          <h3>主题配色</h3>
-          <div className="drawer-theme-grid">
-            {THEMES.map(item => (
+          <h3>舞台风格与配色</h3>
+          <div className="drawer-style-tabs" role="group" aria-label="舞台风格">
+            {THEME_GROUPS.map(group => (
+              <button
+                key={group.id}
+                type="button"
+                className={'drawer-style-btn style-' + group.id + (activeGroup === group.id ? ' selected' : '')}
+                aria-pressed={activeGroup === group.id}
+                onClick={() => handleSelectStyle(group.id)}
+              >
+                {group.label}
+              </button>
+            ))}
+          </div>
+          <div className="drawer-theme-grid" role="group" aria-label="配色方案">
+            {activeThemes.map(item => (
               <button
                 key={item.id}
                 type="button"
@@ -96,11 +162,111 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
                 aria-pressed={theme === item.id}
                 onClick={() => handleSelectTheme(item.id)}
               >
-                <span className="drawer-swatch" style={{ background: item.swatch }} aria-hidden="true" />
+                <span
+                  className="drawer-swatch"
+                  style={{
+                    background: `linear-gradient(135deg, ${item.swatchBg} 52%, ${item.swatch} 52%)`,
+                  }}
+                  aria-hidden="true"
+                />
                 <span>{item.name}</span>
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className={'drawer-custom-toggle' + (customColorsOpen ? ' open' : '') + (customCount > 0 ? ' has-custom' : '')}
+            aria-expanded={customColorsOpen}
+            onClick={() => setCustomColorsOpen(open => !open)}
+          >
+            <span className="drawer-custom-toggle-left">
+              <span className="drawer-chevron" aria-hidden="true">{customColorsOpen ? '▾' : '▸'}</span>
+              <span>自定义颜色</span>
+            </span>
+            <span className="drawer-custom-toggle-right">
+              {customCount > 0 ? (
+                <>
+                  <span className="drawer-custom-dots" aria-hidden="true">
+                    {customColors.stageBg && <span style={{ background: customColors.stageBg }} />}
+                    {customColors.accent && <span style={{ background: customColors.accent }} />}
+                    {customColors.winnerBg && <span style={{ background: customColors.winnerBg }} />}
+                  </span>
+                  <span>已自定 {customCount} 项</span>
+                </>
+              ) : (
+                <span>跟随主题</span>
+              )}
+            </span>
+          </button>
+
+          {customColorsOpen && (
+            <div className="drawer-custom-panel">
+              {colorSlots.map(row => {
+                const value = customColors[row.slot] ?? null
+                const isCustomPicked = Boolean(value && !row.presets.some(p => p.hex === value))
+                return (
+                  <div key={row.slot} className="drawer-color-slot">
+                    <div className="drawer-brand-head">
+                      <span className="drawer-subgroup-label">{row.label}</span>
+                      <span className="drawer-brand-meta">
+                        {value ? value.toUpperCase() : '跟随主题'}
+                      </span>
+                    </div>
+                    <div className="drawer-brand-row" role="group" aria-label={row.label}>
+                      <button
+                        type="button"
+                        className={'drawer-brand-default' + (!value ? ' selected' : '')}
+                        aria-pressed={!value}
+                        title={`恢复${row.label}为当前主题默认`}
+                        onClick={() => applyCustomColors({ [row.slot]: null })}
+                      >
+                        默认
+                      </button>
+                      {row.presets.map(preset => (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          className={'drawer-brand-dot' + (value === preset.hex ? ' selected' : '')}
+                          aria-label={preset.name}
+                          aria-pressed={value === preset.hex}
+                          title={`${preset.name} (${preset.hex})`}
+                          style={{ background: preset.hex }}
+                          onClick={() => applyCustomColors({ [row.slot]: preset.hex })}
+                        />
+                      ))}
+                      <label
+                        className={'drawer-brand-custom' + (isCustomPicked ? ' selected' : '')}
+                        title={`自定义${row.label}`}
+                      >
+                        <span
+                          className="drawer-brand-wheel"
+                          style={isCustomPicked && value ? { background: value } : undefined}
+                          aria-hidden="true"
+                        />
+                        <span>自选</span>
+                        <input
+                          type="color"
+                          aria-label={`自定义${row.label}`}
+                          value={value ?? row.fallbackHex}
+                          onChange={e => applyCustomColors({ [row.slot]: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )
+              })}
+              {customCount > 0 && (
+                <button
+                  type="button"
+                  className="drawer-custom-reset"
+                  onClick={() => resetCustomColors()}
+                >
+                  恢复全部为当前主题默认
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="drawer-group">
@@ -202,6 +368,26 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
 
         <section className="drawer-group">
           <h3>演出与动效</h3>
+          <div className="drawer-row">
+            <span className="drawer-label">背景星空</span>
+            <div className="drawer-seg" role="group" aria-label="背景星空">
+              {([
+                ['auto', '跟随主题'],
+                ['on', '开启'],
+                ['off', '关闭'],
+              ] as [BackdropStarsMode, string][]).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={appearance.backdropStars === value ? 'selected' : ''}
+                  aria-pressed={appearance.backdropStars === value}
+                  onClick={() => updateStageAppearance({ backdropStars: value })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="drawer-toggle">
             <input
               type="checkbox"

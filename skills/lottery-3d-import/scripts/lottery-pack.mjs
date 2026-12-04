@@ -17,13 +17,15 @@ const AUDIO_EXTS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac'])
 const IGNORED_NAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini', '__macosx'])
 const REMOTE_OR_REF_RX = /^(https?:\/\/|data:image\/|idb:)/i
 
-const VALID_THEMES = new Set(['cyan', 'festive', 'violet', 'classic'])
+const VALID_THEMES = new Set(['paper', 'slate', 'crimson', 'obsidian', 'cyan', 'festive', 'violet', 'emerald', 'classic', 'amber', 'synthwave', 'matrix'])
 const VALID_AVATAR_STYLES = new Set(['letter-rich', 'fun-emoji', 'letter', 'bottts'])
 const VALID_MUSIC_PRESETS = new Set(['game-show', 'neon-party', 'neo-chinese'])
 const VALID_LAYOUTS = new Set(['sphere', 'helix', 'grid', 'table'])
 const VALID_PRIZE_DOCKS = new Set(['bottom', 'left', 'top'])
 const VALID_ACTION_DOCKS = new Set(['bottom', 'with-prizes'])
 const VALID_TITLE_ALIGNS = new Set(['left', 'center', 'hidden'])
+const VALID_STARS_MODES = new Set(['auto', 'on', 'off'])
+const HEX_COLOR_RX = /^#[0-9a-f]{6}$/i
 
 // 覆盖飞书、钉钉、企业微信、WPS 与通用 HR 花名册表头别名
 const ROSTER_ALIASES = {
@@ -1011,6 +1013,19 @@ export function validateEventFolder(dirPath) {
         if ('theme' in parsed && !VALID_THEMES.has(parsed.theme)) {
           errors.push(`event.json 的 theme 无效（可选：${[...VALID_THEMES].join(' / ')}）`)
         }
+        if ('customColors' in parsed && parsed.customColors !== null) {
+          if (!parsed.customColors || typeof parsed.customColors !== 'object' || Array.isArray(parsed.customColors)) {
+            errors.push('event.json 的 customColors 必须是对象或 null')
+          } else {
+            for (const slot of ['stageBg', 'accent', 'winnerBg']) {
+              if (!(slot in parsed.customColors)) continue
+              const val = parsed.customColors[slot]
+              if (val !== null && val !== '' && (typeof val !== 'string' || !HEX_COLOR_RX.test(val.trim()))) {
+                errors.push(`event.json 的 customColors.${slot} 必须是 #RRGGBB 十六进制颜色或 null`)
+              }
+            }
+          }
+        }
         if ('avatarStyle' in parsed && !VALID_AVATAR_STYLES.has(parsed.avatarStyle)) {
           errors.push(`event.json 的 avatarStyle 无效（可选：${[...VALID_AVATAR_STYLES].join(' / ')}）`)
         }
@@ -1026,6 +1041,7 @@ export function validateEventFolder(dirPath) {
             if ('prizeDock' in a && !VALID_PRIZE_DOCKS.has(a.prizeDock)) errors.push('appearance.prizeDock 无效')
             if ('actionDock' in a && !VALID_ACTION_DOCKS.has(a.actionDock)) errors.push('appearance.actionDock 无效')
             if ('titleAlign' in a && !VALID_TITLE_ALIGNS.has(a.titleAlign)) errors.push('appearance.titleAlign 无效')
+            if ('backdropStars' in a && !VALID_STARS_MODES.has(a.backdropStars)) errors.push('appearance.backdropStars 无效')
           }
         }
       }
@@ -1604,7 +1620,7 @@ build 常用选项：
   --download-avatars          将名单中的 http(s) 头像链接下载到 avatars/ 实现离线展示
   --bgm <file>                背景音乐文件（mp3/wav/ogg/m4a/aac/flac）
   --title <text>              活动标题
-  --theme <id>                主题配色（cyan | festive | violet | classic）
+  --theme <id>                主题配色（paper | slate | crimson | obsidian | cyan | festive | violet | emerald | classic | amber | synthwave | matrix）
   --layout <id>               默认形态（sphere | helix | grid | table）
   --music-preset <id>         内置动态曲风（game-show | neon-party | neo-chinese）
   --avatar-style <id>         默认生成头像风格（letter-rich | fun-emoji | letter | bottts）

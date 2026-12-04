@@ -12,7 +12,7 @@ import { collectConfigImageRefs, persistConfigImages, inlineConfigImages } from 
 import { isImageRef } from '../core/image-store'
 import { formatCsvField } from '../core/csv'
 import { configChangesProgress, currentResetConfirmMessage, describeProgressReset, makeConfigApplication, prepareConfig, shortResetReasons } from '../core/config-apply'
-import { isSoundEnabled, setSoundEnabled } from '../core/lottery-sound'
+import { isSoundEnabled, setSoundEnabled, subscribeSound } from '../core/lottery-sound'
 import { isCountdownEnabled, setCountdownEnabled } from '../core/lottery-countdown'
 import { hasCustomMusic, putMusic, clearMusic } from '../core/lottery-music-store'
 import {
@@ -73,7 +73,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
       ? rosterEntriesToText(userConfig.roster)
       : lotteryConfig.cardList.map(c => c.name).join('\n')
   })
-  const [soundOn, setSoundOn] = useState(isSoundEnabled)
+  const soundOn = useSyncExternalStore(subscribeSound, isSoundEnabled)
   const [countdownOn, setCountdownOn] = useState(isCountdownEnabled)
   const [customMusic, setCustomMusic] = useState(hasCustomMusic)
   const musicPreset = useSyncExternalStore(subscribeMusic, getMusicPreset)
@@ -296,7 +296,6 @@ export default function LotteryConfigPanel({ onClose }: Props) {
 
   function handleFolderAppliedWithoutReload(summary: string) {
     setFolderImportPkg(null)
-    setSoundOn(isSoundEnabled())
     setCountdownOn(isCountdownEnabled())
     setCustomMusic(hasCustomMusic())
     void refreshMusicSource()
@@ -410,13 +409,13 @@ export default function LotteryConfigPanel({ onClose }: Props) {
 
             <section>
               <h3>抽奖音效与蓄力</h3>
-              <p className="field-hint">音效为纯合成、无需音频文件，音色随下方所选背景音乐曲风自动搭配；倒计时为开抽前 3-2-1 蓄力。点击立即生效，无需保存。</p>
+              <p className="field-hint">音效与背景音乐彼此独立，可在右上角喇叭按钮或此处随时单独静音；倒计时为开抽前 3-2-1 蓄力。点击立即生效，无需保存。</p>
               <div className="toggle-row">
                 <label className="sound-toggle">
                   <input
                     type="checkbox"
                     checked={soundOn}
-                    onChange={e => { setSoundEnabled(e.target.checked); setSoundOn(e.target.checked) }}
+                    onChange={e => setSoundEnabled(e.target.checked)}
                   />
                   <span>音效{soundOn ? '已开启' : '已关闭'}</span>
                 </label>

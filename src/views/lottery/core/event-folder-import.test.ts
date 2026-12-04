@@ -67,6 +67,7 @@ function makeApplyDeps(overrides?: Partial<ApplyFolderImportDeps>): ApplyFolderI
     saveMusic: vi.fn(async () => {}),
     clearCustomMusic: vi.fn(async () => {}),
     applyTheme: vi.fn(),
+    applyCustomColors: vi.fn(),
     applyAppearance: vi.fn(),
     applyMusicPreset: vi.fn(),
     applySound: vi.fn(),
@@ -162,10 +163,11 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
         path: 'event.json',
         file: makeFile('event.json', JSON.stringify({
           theme: 'festive',
+          customColors: { stageBg: '#0b192c', accent: '#ea580c', winnerBg: '#991b1b' },
           musicPreset: 'neo-chinese',
           sound: false,
           countdown: false,
-          appearance: { idleLayout: 'helix', titleAlign: 'center' },
+          appearance: { idleLayout: 'helix', titleAlign: 'center', backdropStars: 'off' },
         })),
       },
       { path: 'bgm.mp3', file: makeFile('bgm.mp3', 'audio-bytes', 'audio/mpeg') },
@@ -184,7 +186,8 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     expect(deps.clearProgress).not.toHaveBeenCalled()
     expect(deps.saveMusic).toHaveBeenCalledWith('data:audio/mpeg;base64,AUDIO:bgm.mp3')
     expect(deps.applyTheme).toHaveBeenCalledWith('festive')
-    expect(deps.applyAppearance).toHaveBeenCalledWith({ idleLayout: 'helix', titleAlign: 'center' })
+    expect(deps.applyCustomColors).toHaveBeenCalledWith({ stageBg: '#0b192c', accent: '#ea580c', winnerBg: '#991b1b' })
+    expect(deps.applyAppearance).toHaveBeenCalledWith({ idleLayout: 'helix', titleAlign: 'center', backdropStars: 'off' })
     expect(deps.applyMusicPreset).toHaveBeenCalledWith('neo-chinese')
     expect(deps.applySound).toHaveBeenCalledWith(false)
     expect(deps.applyCountdown).toHaveBeenCalledWith(false)

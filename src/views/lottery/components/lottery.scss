@@ -26,7 +26,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  max-width: max(120px, calc(100% - 608px));
+  max-width: max(120px, calc(100% - 704px));
   display: inline-flex;
   align-items: center;
   gap: 14px;
@@ -79,10 +79,37 @@
   clip-path: inset(50%);
 }
 
-// 经典赛博主题保留原版微弱顶栏分隔感
-:root[data-theme='classic'] .stage-topbar {
-  background: rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(127, 255, 255, 0.14);
+// 霓虹赛博系列：半透明顶栏、无装饰线标题与圆形霓虹 HUD 按钮
+:root[data-theme-style='cyber'] {
+  .stage-topbar {
+    background: hsla(0, 0%, 100%, 0.08);
+    border-bottom: 1px solid rgba(var(--accent-light-rgb), 0.18);
+  }
+
+  .lottery-header {
+    letter-spacing: 0.06em;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  .hud-btn {
+    border-radius: 50%;
+    color: rgba(var(--accent-light-rgb), 0.88);
+    background: rgba(var(--hud-bg-rgb), 0.58);
+    border-color: rgba(var(--accent-light-rgb), 0.34);
+    box-shadow: 0 0 14px rgba(var(--accent-glow-rgb), 0.18), inset 0 0 10px rgba(var(--accent-glow-rgb), 0.08);
+
+    &:hover,
+    &.open {
+      color: var(--text-bright);
+      border-color: rgba(var(--accent-light-rgb), 0.78);
+      background: rgba(var(--hud-bg-rgb), 0.78);
+      box-shadow: 0 0 20px rgba(var(--accent-glow-rgb), 0.40), inset 0 0 12px rgba(var(--accent-glow-rgb), 0.15);
+    }
+  }
 }
 
 .stage-session-tools {
@@ -94,7 +121,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--surface-strong);
-  border: 1px solid rgba(255, 209, 102, 0.45);
+  border: 1px solid var(--status-warn-border);
   z-index: 2;
 
   a,
@@ -103,7 +130,7 @@
     color: var(--text-bright);
     padding: 3px 9px;
     text-decoration: none;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
     border-radius: 999px;
     white-space: nowrap;
@@ -116,7 +143,7 @@
 }
 
 .rehearsal-label {
-  color: #ffd166;
+  color: var(--status-warn-text);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -146,7 +173,7 @@
   border: 1px solid var(--border-subtle);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   transition: border-color 0.2s, color 0.2s, background-color 0.2s;
 
   svg {
@@ -191,7 +218,7 @@
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
     border-radius: 7px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+    box-shadow: var(--shadow-dock);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.16s ease;
@@ -223,7 +250,7 @@
   border: 1px solid var(--border-mid);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.56);
+  box-shadow: var(--shadow-panel);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -470,7 +497,7 @@
   background: var(--surface-strong);
   border: 1px solid var(--border-bright);
   border-radius: 999px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-dock);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 
@@ -496,7 +523,7 @@
   .lottery-header {
     position: static;
     transform: none;
-    max-width: calc(100% - 290px);
+    max-width: calc(100% - 336px);
     font-size: 18px;
     letter-spacing: 0.06em;
 

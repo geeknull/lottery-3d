@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(2, 5, 10, 0.78);
+  background: var(--backdrop-scrim);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: var(--text-bright);
@@ -20,7 +20,7 @@
   border-radius: 16px;
   background: var(--surface-strong);
   border: 1px solid var(--border-mid);
-  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  box-shadow: var(--shadow-panel), inset 0 1px 0 var(--surface-highlight);
   overflow: hidden;
 }
 
@@ -53,7 +53,7 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-subtle);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   cursor: pointer;
@@ -97,7 +97,7 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-subtle);
   cursor: pointer;
 
   &.is-active {
@@ -173,7 +173,7 @@
     padding: 4px 10px;
     border-radius: 999px;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
   }
 }
@@ -205,15 +205,15 @@
   }
 
   &.is-error {
-    color: #ffd7d7;
-    background: rgba(185, 42, 42, 0.2);
-    border: 1px solid rgba(255, 110, 110, 0.55);
+    color: var(--status-danger-text);
+    background: var(--status-danger-bg);
+    border: 1px solid var(--status-danger-border);
   }
 
   &.is-warn {
-    color: #ffe8b8;
-    background: rgba(190, 130, 30, 0.16);
-    border: 1px solid rgba(244, 198, 100, 0.45);
+    color: var(--status-warn-text);
+    background: var(--status-warn-bg);
+    border: 1px solid var(--status-warn-border);
   }
 }
 
@@ -221,7 +221,7 @@
   flex: none;
   padding: 12px 20px 16px;
   border-top: 1px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.26);
+  background: var(--surface-footer);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -234,7 +234,7 @@
   color: var(--gold);
 
   &.is-reset {
-    color: #ffb8b8;
+    color: var(--status-danger-text);
   }
 }
 
@@ -257,7 +257,7 @@
     font-size: 13px;
     cursor: pointer;
     color: var(--text-bright);
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
 
     &:hover:not(:disabled) {

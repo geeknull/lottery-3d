@@ -138,6 +138,7 @@ export async function startMusic(): Promise<void> {
         if (!audioEl) {
           audioEl = new Audio()
           audioEl.loop = true
+          audioEl.volume = 0.65
         }
         audioEl.src = data
         await audioEl.play()

@@ -18,10 +18,12 @@ import { isMusicPresetId, MUSIC_PRESETS, setMusicPreset } from './lottery-music'
 import type { MusicPresetId } from './lottery-music'
 import { setCountdownEnabled } from './lottery-countdown'
 import { setSoundEnabled } from './lottery-sound'
-import { applyTheme, THEMES } from './lottery-theme'
+import { applyCustomColors, applyTheme, THEMES } from './lottery-theme'
 import type { ThemeId } from './lottery-theme'
+import { normalizeHexColor } from './custom-colors'
+import type { CustomColorSlot, CustomColorsPatch } from './custom-colors'
 import { updateStageAppearance } from './stage-appearance'
-import type { ActionDock, IdleLayout, PrizeDock, StageAppearance, TitleAlign } from './stage-appearance'
+import type { ActionDock, BackdropStarsMode, IdleLayout, PrizeDock, StageAppearance, TitleAlign } from './stage-appearance'
 
 export interface FolderFileEntry {
   path: string // 规范化后的相对路径（`/` 分隔，已剥离统一顶层文件夹名）
@@ -67,6 +69,7 @@ interface ParsedEventMeta {
   avatarStyle?: string
   avatarAutoDowngrade?: boolean
   theme?: ThemeId
+  customColors?: CustomColorsPatch
   appearance?: Partial<StageAppearance>
   musicPreset?: MusicPresetId
   sound?: boolean
@@ -112,6 +115,7 @@ export interface FolderImportPreview {
   pendingPrizeImages: Map<number, File>
   pendingAvatarImages: Map<number, File>
   nextTheme?: ThemeId
+  nextCustomColors?: CustomColorsPatch
   nextAppearance?: Partial<StageAppearance>
   nextMusicPreset?: MusicPresetId
   nextSound?: boolean
@@ -133,6 +137,7 @@ const LAYOUT_SET = new Set<IdleLayout>(['sphere', 'helix', 'grid', 'table'])
 const PRIZE_DOCK_SET = new Set<PrizeDock>(['bottom', 'left', 'top'])
 const ACTION_DOCK_SET = new Set<ActionDock>(['bottom', 'with-prizes'])
 const TITLE_ALIGN_SET = new Set<TitleAlign>(['center', 'left', 'hidden'])
+const STARS_MODE_SET = new Set<BackdropStarsMode>(['auto', 'on', 'off'])
 const THEME_IDS = new Set<string>(THEMES.map(t => t.id))
 const AVATAR_STYLE_IDS = new Set<string>(AVATAR_STYLES.map(s => s.id))
 
@@ -144,6 +149,7 @@ const KNOWN_EVENT_KEYS = new Set([
   'avatarStyle',
   'avatarAutoDowngrade',
   'theme',
+  'customColors',
   'appearance',
   'musicPreset',
   'sound',
@@ -681,6 +687,31 @@ function parseEventJson(rawText: string, errors: string[], warnings: string[]): 
     }
   }
 
+  if ('customColors' in data) {
+    if (data.customColors === null) {
+      meta.customColors = { stageBg: null, accent: null, winnerBg: null }
+    } else if (!isPlainObject(data.customColors)) {
+      errors.push('event.json 的 customColors 必须是对象或 null')
+    } else {
+      const patch: CustomColorsPatch = {}
+      const raw = data.customColors
+      for (const slot of ['stageBg', 'accent', 'winnerBg'] as CustomColorSlot[]) {
+        if (!(slot in raw)) continue
+        const val = raw[slot]
+        if (val === null || val === '') {
+          patch[slot] = null
+        } else if (typeof val === 'string') {
+          const normalized = normalizeHexColor(val)
+          if (!normalized) errors.push(`event.json 的 customColors.${slot} 必须是 #RRGGBB 十六进制颜色或 null`)
+          else patch[slot] = normalized
+        } else {
+          errors.push(`event.json 的 customColors.${slot} 必须是 #RRGGBB 十六进制颜色或 null`)
+        }
+      }
+      if (Object.keys(patch).length > 0) meta.customColors = patch
+    }
+  }
+
   if ('appearance' in data) {
     if (!isPlainObject(data.appearance)) {
       errors.push('event.json 的 appearance 必须是对象')
@@ -714,6 +745,13 @@ function parseEventJson(rawText: string, errors: string[], warnings: string[]): 
       if ('idleSway' in raw) {
         if (typeof raw.idleSway === 'boolean') app.idleSway = raw.idleSway
         else errors.push('event.json 的 appearance.idleSway 必须是布尔值')
+      }
+      if ('backdropStars' in raw) {
+        if (typeof raw.backdropStars === 'string' && STARS_MODE_SET.has(raw.backdropStars as BackdropStarsMode)) {
+          app.backdropStars = raw.backdropStars as BackdropStarsMode
+        } else {
+          errors.push('event.json 的 appearance.backdropStars 无效（可选：auto / on / off）')
+        }
       }
       if (Object.keys(app).length > 0) meta.appearance = app
     }
@@ -912,7 +950,7 @@ export async function parseEventFolder(
   if (roster !== null) detectedModules.push('roster')
   if (avatarImageFiles.size > 0 || Boolean(roster?.some(r => r.avatarRef))) detectedModules.push('avatars')
   if (eventMeta?.avatarStyle !== undefined || eventMeta?.avatarAutoDowngrade !== undefined) detectedModules.push('avatarStyle')
-  if (eventMeta?.theme !== undefined || eventMeta?.appearance !== undefined) detectedModules.push('appearance')
+  if (eventMeta?.theme !== undefined || eventMeta?.customColors !== undefined || eventMeta?.appearance !== undefined) detectedModules.push('appearance')
   if (
     musicFile !== null ||
     eventMeta?.clearCustomMusic === true ||
@@ -1129,6 +1167,7 @@ export function buildFolderImportPreview(
   // 7. 主题与舞台外观
   const useAppearance = isEnabled('appearance')
   const nextTheme = useAppearance ? pkg.eventMeta?.theme : undefined
+  const nextCustomColors = useAppearance ? pkg.eventMeta?.customColors : undefined
   const nextAppearance = useAppearance ? pkg.eventMeta?.appearance : undefined
 
   // 8. 音频与倒计时
@@ -1167,7 +1206,7 @@ export function buildFolderImportPreview(
     : []
 
   const configChanged = useTitle || usePrizes || pendingPrizeImages.size > 0 || useRoster || pendingAvatarImages.size > 0 || useAvatarStyle
-  const hasAnyChange = configChanged || nextTheme !== undefined || nextAppearance !== undefined || nextMusicFile !== undefined || clearCustomMusic || nextMusicPreset !== undefined || nextSound !== undefined || nextCountdown !== undefined
+  const hasAnyChange = configChanged || nextTheme !== undefined || nextCustomColors !== undefined || nextAppearance !== undefined || nextMusicFile !== undefined || clearCustomMusic || nextMusicPreset !== undefined || nextSound !== undefined || nextCountdown !== undefined
 
   const modules: FolderImportModuleSummary[] = [
     {
@@ -1236,6 +1275,7 @@ export function buildFolderImportPreview(
       summary: useAppearance
         ? [
             nextTheme ? `主题：${THEMES.find(t => t.id === nextTheme)?.name ?? nextTheme}` : null,
+            nextCustomColors ? `自定义颜色 ${Object.keys(nextCustomColors).length} 项` : null,
             nextAppearance ? `外观 ${Object.keys(nextAppearance).length} 项` : null,
           ].filter(Boolean).join('；')
         : '未包含，保持当前外观',
@@ -1268,6 +1308,7 @@ export function buildFolderImportPreview(
     pendingPrizeImages,
     pendingAvatarImages,
     nextTheme,
+    nextCustomColors,
     nextAppearance,
     nextMusicPreset,
     nextSound,
@@ -1291,6 +1332,7 @@ export interface ApplyFolderImportDeps {
   saveMusic(dataUrl: string): Promise<void>
   clearCustomMusic(): Promise<void>
   applyTheme(theme: ThemeId): void
+  applyCustomColors(patch: CustomColorsPatch): void
   applyAppearance(patch: Partial<StageAppearance>): void
   applyMusicPreset(preset: MusicPresetId): void
   applySound(on: boolean): void
@@ -1404,8 +1446,9 @@ export async function applyFolderImport(
     await deps.collectImages(collectConfigImageRefs(persisted)).catch(() => {})
   }
 
-  // 4. 应用外围偏好（主题、外观、内置曲风、音效、倒计时）
+  // 4. 应用外围偏好（主题、自定义颜色、外观、内置曲风、音效、倒计时）
   if (preview.nextTheme !== undefined) deps.applyTheme(preview.nextTheme)
+  if (preview.nextCustomColors !== undefined) deps.applyCustomColors(preview.nextCustomColors)
   if (preview.nextAppearance !== undefined) deps.applyAppearance(preview.nextAppearance)
   if (preview.nextMusicPreset !== undefined) deps.applyMusicPreset(preview.nextMusicPreset)
   if (preview.nextSound !== undefined) deps.applySound(preview.nextSound)
@@ -1435,6 +1478,7 @@ export function createBrowserFolderImportDeps(
     saveMusic: putMusic,
     clearCustomMusic: clearMusic,
     applyTheme,
+    applyCustomColors,
     applyAppearance: updateStageAppearance,
     applyMusicPreset: setMusicPreset,
     applySound: setSoundEnabled,

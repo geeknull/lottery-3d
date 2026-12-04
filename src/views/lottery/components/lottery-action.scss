@@ -36,7 +36,7 @@
   background: var(--cta-bg);
   border: 1px solid var(--cta-border);
   border-radius: 999px;
-  box-shadow: var(--cta-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: var(--cta-shadow);
   transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 
   &:hover:not(:disabled) {
@@ -62,18 +62,50 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--cta-dot-color);
     flex: none;
   }
 
   &.is-spinning {
+    color: var(--cta-spin-text);
     background: var(--cta-spin-bg);
-    box-shadow: var(--cta-spin-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+    box-shadow: var(--cta-spin-shadow);
     letter-spacing: 0.24em;
 
     .cta-dot {
+      background: var(--cta-spin-text);
       animation: cta-blink 0.55s steps(2) infinite;
     }
+  }
+}
+
+// 霓虹赛博系列：空心描边胶囊 + 发光圆点 + 旋转脉冲光晕
+:root[data-theme-style='cyber'] .primary-cta {
+  border-width: 1.5px;
+
+  .cta-dot {
+    box-shadow: 0 0 9px rgb(var(--accent-glow-rgb));
+  }
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 0 28px rgba(var(--accent-glow-rgb), 0.60), inset 0 0 18px rgba(var(--accent-glow-rgb), 0.22);
+  }
+
+  &.is-spinning {
+    animation: classic-cta-pulse 0.9s ease-in-out infinite;
+
+    .cta-dot {
+      background: rgb(var(--accent-glow-rgb));
+    }
+  }
+}
+
+@keyframes classic-cta-pulse {
+  0%, 100% {
+    box-shadow: 0 0 22px rgba(var(--accent-glow-rgb), 0.50), inset 0 0 16px rgba(var(--accent-glow-rgb), 0.25);
+  }
+  50% {
+    box-shadow: 0 0 38px rgba(var(--accent-glow-rgb), 0.90), inset 0 0 22px rgba(var(--accent-glow-rgb), 0.42);
   }
 }
 
@@ -142,7 +174,7 @@
     border-inline-start-color: var(--border-subtle);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    box-shadow: var(--shadow-dock), inset 0 1px 0 var(--surface-highlight);
     z-index: 12;
   }
 
@@ -196,7 +228,7 @@
     border: 1px solid var(--border-mid);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    box-shadow: var(--shadow-dock);
     z-index: 12;
   }
 
@@ -299,7 +331,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(3, 6, 11, 0.72);
+  background: var(--backdrop-scrim);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   color: var(--text-bright);
@@ -313,7 +345,7 @@
     border-radius: 18px;
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
-    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    box-shadow: var(--shadow-panel), inset 0 1px 0 var(--surface-highlight);
     overflow: hidden;
   }
 
@@ -330,7 +362,7 @@
     font-size: 18px;
     cursor: pointer;
     color: var(--text-secondary);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
 
     &:hover {
@@ -355,7 +387,7 @@
     max-width: 70vw;
     font-size: 14px;
     color: var(--text-bright);
-    background: rgba(0, 0, 0, 0.28);
+    background: var(--surface-input);
     border: 1px solid var(--border-mid);
     border-radius: 9px;
     outline: none;
@@ -407,8 +439,8 @@
     border-radius: 14px;
     text-align: center;
     background: var(--surface-strong);
-    border: 1px solid rgba(255, 110, 110, 0.55);
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    border: 1px solid var(--status-danger-border);
+    box-shadow: var(--shadow-panel);
 
     p {
       margin-bottom: 12px;
@@ -427,7 +459,7 @@
         cursor: pointer;
         font-size: 13px;
         color: var(--text-bright);
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--surface-subtle);
         border: 1px solid var(--border-mid);
         border-radius: 8px;
 
@@ -436,7 +468,7 @@
         }
 
         &:first-child {
-          border-color: rgba(255, 180, 110, 0.65);
+          border-color: var(--status-warn-border);
         }
       }
     }
@@ -445,7 +477,7 @@
   .prize-win-item {
     margin-bottom: 16px;
     padding: 16px 18px;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
 
@@ -481,7 +513,7 @@
         padding: 6px 14px;
         font-size: 14px;
         border-radius: 8px;
-        background: rgba(var(--accent-dark-rgb), 0.28);
+        background: var(--surface-subtle);
         border: 1px solid var(--border-subtle);
 
         .void-btn {

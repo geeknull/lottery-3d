@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(3, 6, 11, 0.74);
+  background: var(--backdrop-scrim);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 
@@ -19,7 +19,7 @@
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
     border-radius: 16px;
-    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.68);
+    box-shadow: var(--shadow-panel);
 
     h3 {
       color: var(--header-color);

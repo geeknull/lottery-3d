@@ -33,11 +33,12 @@ async function getCurrent3dLayout(page: Page): Promise<string> {
   })
 }
 
-test('全新页面默认：深空极光、3D 球体并自动轮播、标题居中、奖项居底、操作底部居中', async ({ page }) => {
+test('全新页面默认：经典赛博、3D 球体并自动轮播、标题居中、奖项居底、操作底部居中', async ({ page }) => {
   await page.goto('/')
   await waitStageReady(page)
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cyan')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
+  await expect(page.locator('html')).toHaveAttribute('data-theme-style', 'cyber')
   await expect(page.locator('html')).toHaveAttribute('data-title-align', 'center')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'bottom')
   await expect(page.locator('html')).toHaveAttribute('data-action-dock', 'bottom')
@@ -56,9 +57,9 @@ test('全新页面默认：深空极光、3D 球体并自动轮播、标题居�
 test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 形态、主题与元素位置且不清空进度', async ({ page }) => {
   await gotoFresh(page)
 
-  // 开场默认 3D 球体 + 深空极光 + 底部横排 + 底部操作栏
+  // 开场默认 3D 球体 + 经典赛博 + 底部横排 + 底部操作栏
   await expect.poll(() => getCurrent3dLayout(page)).toBe('sphere')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cyan')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'bottom')
   await expect(page.locator('html')).toHaveAttribute('data-action-dock', 'bottom')
 
@@ -88,17 +89,18 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
   await expect(page.locator('#primaryCta')).toBeEnabled({ timeout: 10_000 })
   await expect(page.locator('#container')).toHaveAttribute('data-table-sway', 'active')
 
-  // 主题「经典赛博」与布局完全独立，切布局不会覆盖已选主题
-  await drawer.locator('.drawer-theme-btn.theme-classic').click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
+  // 主题「盛典红金」与布局完全独立，切布局不会覆盖已选主题
+  await drawer.locator('.drawer-style-btn.style-stage').click()
+  await drawer.locator('.drawer-theme-btn.theme-festive').click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
 
   const prizeGroup = drawer.getByRole('group', { name: '奖项列表位置' })
   const actionGroup = drawer.getByRole('group', { name: '抽奖操作栏位置' })
   const titleGroup = drawer.getByRole('group', { name: '活动标题位置' })
 
-  // 奖项居左时，操作栏支持「底部居中」与「随左侧栏」切换，且主题保持 classic
+  // 奖项居左时，操作栏支持「底部居中」与「随左侧栏」切换，且主题保持 festive
   await prizeGroup.getByRole('button', { name: '左侧' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'left')
   await expect(page.locator('html')).toHaveAttribute('data-action-dock', 'bottom')
   await expect(actionGroup.getByRole('button', { name: '随左侧栏' })).toBeEnabled()
@@ -121,7 +123,7 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
 
   await waitReloadReady(page)
   await expect.poll(() => getCurrent3dLayout(page)).toBe('helix')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'top')
   await expect(page.locator('html')).toHaveAttribute('data-title-align', 'left')
   await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
@@ -206,5 +208,127 @@ test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面�
     }
 
     await drawer.locator('.drawer-close').click()
+  }
+})
+
+test('风格×配色二级切换、折叠式三色槽自定义颜色、独立星空与独立音效开关可实时生效且不清空进度', async ({ page }) => {
+  await gotoFresh(page)
+
+  // 先抽一轮留下正式进度，确认改风格、自定义颜色、星空都不会清空已抽结果
+  await drawOneRound(page)
+  await closeBanner(page)
+  await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
+
+  // 顶栏音效快捷按钮独立于背景音乐，点击可单独静音并持久化
+  const soundBtn = page.locator('.sound-box')
+  const musicBtn = page.locator('.music-box')
+  await expect(soundBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(musicBtn).toHaveAttribute('aria-pressed', 'false')
+  await soundBtn.click()
+  await expect(soundBtn).toHaveAttribute('aria-pressed', 'false')
+  await expect(musicBtn).toHaveAttribute('aria-pressed', 'false')
+  await soundBtn.click()
+  await expect(soundBtn).toHaveAttribute('aria-pressed', 'true')
+
+  await page.locator('.appearance-btn').click()
+  const drawer = page.locator('.appearance-drawer')
+  await expect(drawer).toBeVisible()
+
+  // 当前在默认霓虹赛博风格，只展示该风格的 4 套精选配色，且「自定义颜色」默认折叠
+  await expect(drawer.locator('.drawer-theme-btn')).toHaveCount(4)
+  const customToggle = drawer.locator('.drawer-custom-toggle')
+  await expect(customToggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(drawer.locator('.drawer-custom-panel')).toHaveCount(0)
+
+  // 切到剧场光影风格，验证翡翠鎏金
+  await drawer.locator('.drawer-style-btn.style-stage').click()
+  await expect(drawer.locator('.drawer-theme-btn')).toHaveCount(4)
+  await drawer.locator('.drawer-theme-btn.theme-emerald').click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'emerald')
+  await expect(page.locator('html')).toHaveAttribute('data-theme-style', 'stage')
+
+  // 切换到「简约实体」风格，按色系桥接自动切到宣纸素白，并展示 4 套精选配色
+  await drawer.locator('.drawer-style-btn.style-matte').click()
+  await expect(drawer.locator('.drawer-theme-btn')).toHaveCount(4)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper')
+  await expect(page.locator('html')).toHaveAttribute('data-theme-style', 'matte')
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light')
+  await expect.poll(async () => Number(
+    await page.locator('.stage-lights').evaluate(el => getComputedStyle(el).opacity),
+  )).toBe(0)
+
+  // 依次验证其他三套简约实体皮肤：晴空雾灰 / 朱红纸金 / 曜石素黑
+  for (const [id, scheme] of [['slate', 'light'], ['crimson', 'dark'], ['obsidian', 'dark']] as const) {
+    await drawer.locator(`.drawer-theme-btn.theme-${id}`).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', id)
+    await expect(page.locator('html')).toHaveAttribute('data-theme-style', 'matte')
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', scheme)
+  }
+
+  // 切回「剧场光影」应记住刚才选过的「翡翠鎏金」
+  await drawer.locator('.drawer-style-btn.style-stage').click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'emerald')
+
+  // 展开「自定义颜色」，依次定制 舞台底色 + 强调色 + 中奖卡色
+  await customToggle.click()
+  await expect(customToggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(drawer.locator('.drawer-custom-panel')).toBeVisible()
+
+  await drawer.getByRole('group', { name: '舞台底色' }).getByRole('button', { name: '纯白净底' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light')
+  await expect(page.locator('html')).toHaveAttribute('data-custom-colors', 'on')
+
+  await drawer.getByRole('group', { name: '强调色' }).getByRole('button', { name: '活力橙' }).click()
+  await drawer.getByRole('group', { name: '中奖卡色' }).getByRole('button', { name: '喜庆中国红' }).click()
+  await expect(customToggle).toContainText('已自定 3 项')
+  const winnerBg = await page.evaluate(() => document.documentElement.style.getPropertyValue('--winner-bg-1'))
+  expect(winnerBg).toBe('#991b1b')
+
+  // 独立背景星空开关：关闭 / 开启
+  const starsGroup = drawer.getByRole('group', { name: '背景星空' })
+  await starsGroup.getByRole('button', { name: '关闭' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-backdrop-stars', 'off')
+  await starsGroup.getByRole('button', { name: '开启' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-backdrop-stars', 'on')
+
+  // 刷新后验证三色槽自定义颜色、背景星空与已抽进度全部保留
+  await waitReloadReady(page)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'emerald')
+  await expect(page.locator('html')).toHaveAttribute('data-custom-colors', 'on')
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light')
+  await expect(page.locator('html')).toHaveAttribute('data-backdrop-stars', 'on')
+  await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
+
+  // 重新打开外观抽屉，验证点选其他预设配色会直接覆盖清空自定义颜色
+  await page.locator('.appearance-btn').click()
+  await expect(drawer).toBeVisible()
+  await expect(drawer.locator('.drawer-custom-toggle')).toContainText('已自定 3 项')
+  await drawer.locator('.drawer-theme-btn.theme-festive').click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
+  await expect(page.locator('html')).not.toHaveAttribute('data-custom-colors', /.+/)
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark')
+  await expect(drawer.locator('.drawer-custom-toggle')).toContainText('跟随主题')
+  await drawer.getByRole('group', { name: '背景星空' }).getByRole('button', { name: '跟随主题' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-backdrop-stars', 'auto')
+
+  // 验证四套霓虹赛博皮肤均启用四边流光、关闭舞台光晕，且三组风格对等（无特例排布按钮）
+  await drawer.locator('.drawer-style-btn.style-cyber').click()
+  await expect(drawer.locator('.drawer-theme-btn')).toHaveCount(4)
+  await expect(drawer.locator('.drawer-classic-preset-btn')).toHaveCount(0)
+  for (const id of ['amber', 'synthwave', 'matrix', 'classic'] as const) {
+    await drawer.locator(`.drawer-theme-btn.theme-${id}`).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', id)
+    await expect(page.locator('html')).toHaveAttribute('data-theme-style', 'cyber')
+    await expect(page.locator('.prize-item.shine .classic-line')).toHaveCount(4)
+  }
+  await expect.poll(async () => Number(
+    await page.locator('.stage-light-halo').evaluate(el => getComputedStyle(el).opacity),
+  )).toBe(0)
+
+  // 抽屉自身在折叠与展开态下，默认与窄视口均不应产生横向滚动溢出
+  for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 600 }]) {
+    await page.setViewportSize(vp)
+    const drawerOverflowX = await drawer.locator('.drawer-body').evaluate(el => el.scrollWidth - el.clientWidth)
+    expect(drawerOverflowX).toBeLessThanOrEqual(1)
   }
 })

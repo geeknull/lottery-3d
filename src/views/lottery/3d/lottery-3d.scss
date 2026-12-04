@@ -94,7 +94,7 @@
   border: 1px solid var(--border-mid);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-dock);
   color: var(--text-bright);
   font-size: 12px;
   max-width: calc(100% - 240px);
@@ -159,30 +159,32 @@
 }
 
 // 纯 CSS 舞台光影层（顶光锥 + 中央氛围光晕 + 边缘暗角）：
-// 仅在阶段切换时过渡，不跑逐帧重绘，不增加大名单每卡合成开销。
+// 仅在柔和光影舞台主题启用（--stage-lights-opacity: 1）；无荧光实体皮肤与经典赛博统一归零。
 .stage-lights {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  opacity: var(--stage-lights-opacity, 1);
+  transition: opacity 0.35s ease;
 }
 
 .stage-light-cone {
   position: absolute;
   top: -18%;
   left: 50%;
-  width: 78%;
-  height: 84%;
+  width: 72%;
+  height: 78%;
   transform: translateX(-50%);
   background: conic-gradient(
     from 180deg at 50% 0%,
-    transparent 148deg,
-    var(--stage-glow-top) 174deg,
-    rgba(255, 255, 255, 0.04) 180deg,
-    var(--stage-glow-top) 186deg,
-    transparent 212deg
+    transparent 154deg,
+    var(--stage-glow-top) 176deg,
+    rgba(255, 255, 255, 0.025) 180deg,
+    var(--stage-glow-top) 184deg,
+    transparent 206deg
   );
-  opacity: 0.72;
+  opacity: 0.48;
   transition: opacity 0.55s ease;
 }
 
@@ -190,19 +192,19 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(640px, 76vw);
-  height: min(640px, 76vw);
+  width: min(580px, 70vw);
+  height: min(580px, 70vw);
   border-radius: 50%;
   transform: translate(-50%, -50%) scale(1);
   background: radial-gradient(circle, var(--stage-glow-core) 0%, transparent 68%);
-  opacity: 0.58;
+  opacity: 0.36;
   transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 90% 88% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.30) 100%);
+  background: radial-gradient(ellipse 90% 88% at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.22) 100%);
 }
 
 // 左侧奖项栏模式下撤掉 3D 容器边缘暗角，避免左栏与舞台交界出现竖线感
@@ -211,21 +213,21 @@
 }
 
 .lottery-3d-wrap:has(#container[data-stage-phase='spinning']) .stage-light-halo {
-  opacity: 0.92;
-  transform: translate(-50%, -50%) scale(1.14);
+  opacity: 0.56;
+  transform: translate(-50%, -50%) scale(1.10);
 }
 
 .lottery-3d-wrap:has(#container[data-stage-phase='anticipation']) .stage-light-cone {
-  opacity: 0.95;
+  opacity: 0.68;
 }
 
 .lottery-3d-wrap:has(#container[data-stage-phase='presenting']) {
   .stage-light-cone {
-    opacity: 0.92;
+    opacity: 0.62;
   }
 
   .stage-light-halo {
-    opacity: 0.78;
+    opacity: 0.50;
     background: radial-gradient(circle, var(--winner-aura) 0%, transparent 66%);
   }
 }
@@ -279,16 +281,14 @@
   75% { transform: perspective(1800px) rotateX(-1.1deg) rotateY(-0.8deg); }
 }
 
-:root[data-theme='classic'] {
+// 简约实体与霓虹赛博彻底关闭所有舞台光影与仪式光环动画
+:root:is([data-theme-style='matte'], [data-theme-style='cyber']) {
   .stage-light-cone,
+  .stage-light-halo,
   .stage-vignette,
   .stage-ceremonial-ring {
     opacity: 0;
     animation: none;
-  }
-
-  .stage-light-halo {
-    opacity: 0.16;
   }
 }
 
@@ -298,9 +298,8 @@
   gap: 6px;
   padding: 12px 10px;
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.56),
-    0 0 26px var(--winner-aura),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    var(--shadow-winner),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
   // 细腻内框：模拟金属荣誉卡层次
   &::before {
@@ -348,14 +347,15 @@
   }
 }
 
-:root[data-theme='festive'] .element.winner-current::before {
-  border-color: rgba(250, 210, 118, 0.48);
-  box-shadow: inset 0 0 12px rgba(250, 210, 118, 0.12);
+// 简约实体皮肤去掉顶部镜面高光线，强调纯粹哑光印刷/压纹层次
+:root[data-theme-style='matte'] .element.winner-current::after {
+  display: none;
 }
 
-:root[data-theme='classic'] .element.winner-current {
+:root[data-theme-style='cyber'] .element.winner-current {
   border-radius: 5px;
-  border-color: rgba(255, 255, 255, 0.78);
+  border-color: var(--winner-border);
+  box-shadow: var(--shadow-winner);
 
   &::before,
   &::after {

@@ -58,13 +58,13 @@
       white-space: nowrap;
 
       &.on {
-        color: #8ee8b5;
-        background: rgba(46, 184, 108, 0.16);
+        color: var(--status-ok-text);
+        background: var(--status-ok-bg);
       }
 
       &.off {
-        color: #ffaaaa;
-        background: rgba(210, 64, 64, 0.20);
+        color: var(--status-danger-text);
+        background: var(--status-danger-bg);
       }
     }
   }
@@ -91,7 +91,7 @@
       &.selected {
         border-color: var(--border-bright);
         background: var(--surface-elevated);
-        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+        box-shadow: var(--shadow-dock);
       }
 
       &:disabled {
@@ -134,6 +134,7 @@
     }
 
     &.is-spinning {
+      color: var(--cta-spin-text);
       background: var(--cta-spin-bg);
       box-shadow: var(--cta-spin-shadow);
     }
@@ -167,7 +168,7 @@
   .control-offline-tip {
     text-align: center;
     font-size: 13px;
-    color: #ffaaaa;
+    color: var(--status-danger-text);
   }
 }
 
