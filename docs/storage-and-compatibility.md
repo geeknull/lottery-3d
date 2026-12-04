@@ -10,7 +10,7 @@
 
 | 键名 | 维护模块 | 内容 | 是否参与 `configHash` |
 | --- | --- | --- | --- |
-| `___lottery_config___` | `src/views/lottery/core/config-store.ts` | 用户自定义配置 JSON（`version: 1`，含标题、奖项、名单、头像风格与自动降级开关，奖品图只存 `idb:` 引用） | 标题、奖项规则、名单姓名与工号参与；图片、头像风格、部门、揭晓节奏不参与 |
+| `___lottery_config___` | `src/views/lottery/core/config-store.ts` | 用户自定义配置 JSON（`version: 1`，含标题、奖项、名单、头像风格与自动降级开关，奖品图与离线员工头像只存 `idb:` 引用） | 标题、奖项规则、名单姓名与工号参与；图片、头像、头像风格、部门、揭晓节奏不参与 |
 | `___lottery___` | `src/views/lottery/core/lottery-config.ts` | 正式抽奖进度（`version: 2`，含 `revision`、`hash`、仅按 ID 记录的中奖/剩余/排除列表、`seed`、`rngState`、`seedCommit`、`seedSalt`、`drawLog`） | 启动恢复时比对 `hash` |
 | `___lottery_rejected___` | `src/views/lottery/core/lottery-config.ts` | 最近一份无法恢复或恢复覆盖前的旧进度留底 JSON（`{ at, reason, raw }`） | 否 |
 | `___lottery_theme___` | `src/views/lottery/core/lottery-theme.ts` | 当前主题配色 ID（`cyan` / `festive` / `violet` / `classic`） | 否 |
@@ -24,7 +24,7 @@
 图片与自定义音频统一使用 `createKeyValueStore(dbName, storeName)`（`src/views/lottery/core/idb-kv.ts`）：
 
 - **事务提交语义**：写入在 `tx.oncomplete` 时才 resolve，事务中止（`tx.onabort`，如配额超限）时 reject，避免请求成功但事务回滚造成的假成功。`openDb()` 失败后清除缓存的 Promise，允许后续重试。
-- **分库隔离**：奖品图存 `lottery-images` 库（object store `images`，引用前缀 `idb:`，`src/views/lottery/core/image-store.ts`）；背景音乐存 `lottery-music` 库（object store `music`，固定键 `bgm`，`src/views/lottery/core/lottery-music-store.ts`）。分库可避免图片垃圾回收 `gcImages()` 误删背景音乐。数据库名、store 名与版本号（`1`）保持不变，避免破坏已有用户媒体。`getManyImages()` 与 `gcImages()` 当前采用逐条事务读写，暂未合并为单事务批量操作。
+- **分库隔离与批量事务**：奖品图与本地导入的员工头像统一存 `lottery-images` 库（object store `images`，引用前缀 `idb:`，`src/views/lottery/core/image-store.ts`）；背景音乐存 `lottery-music` 库（object store `music`，固定键 `bgm`，`src/views/lottery/core/lottery-music-store.ts`）。分库可避免图片垃圾回收 `gcImages()` 误删背景音乐。数据库名、store 名与版本号（`1`）保持不变，避免破坏已有用户媒体。`putManyImages()`、`getManyImages()` 与 `gcImages()` 均采用单事务批量读写，大名单头像批量写入与启动水合时只需一次事务；若某张头像引用缺失或 IndexedDB 不可用，启动水合自动回退为内置生成头像。
 - **配置保存顺序**：`createConfigApplication()`（`src/views/lottery/core/config-apply.ts`）强制按「重入保护 → 校验配置 → 若指纹变化则二次确认 → 持久化图片至 IndexedDB → 写入配置 JSON → 按需清空旧进度 → 回收无用图片 → 刷新页面」执行，保证图片或配置保存失败时绝不会先清空已有进度。
 - **配额失败保护**：每轮抽奖的 `setLocalStorage()` 捕获 `QuotaExceededError`，不打断揭晓动画，并通过 `storage-error` 事件向主持人发出一次性提示，提醒尽快导出数据。
 
@@ -92,7 +92,8 @@
 | Service Worker / CacheStorage | PWA 离线资源预缓存 | 未受控或预缓存未完成时无法保证断网刷新，现场检查标为待确认 |
 | `clipboard.writeText` | 复制验证数据 | 失败时提示改用下载验证文件 |
 | Web Audio | 内置合成音乐与抽奖音效 | 需用户手势激活；受限时静音，不影响抽奖 |
-| HTTP(S) 外链头像 | 名单远程头像 | 不进入应用预缓存，断网后可能缺图；离线活动应使用内置生成头像或内嵌图片 |
+| `DecompressionStream` | 活动文件夹与名单 `.xlsx` 按需懒加载解析 | 缺失时明确提示改用 `.csv` 导入；不导入 `.xlsx` 时完全不加载该模块 |
+| HTTP(S) 外链头像 | 名单远程头像 | 不进入应用预缓存，断网后可能缺图；离线活动应改用活动文件夹 `avatars/` 离线入库或内置生成头像 |
 
 ## 大规模存储与部署约束
 
