@@ -125,6 +125,10 @@ stateDiagram-v2
 
 - `version`：当前仓库总提交数（`git rev-list --count HEAD`，单调递增）。
 - `build`：当前短 SHA（`git rev-parse --short HEAD`）。
+- `breaking`：推送范围内是否包含破坏性提交（提交标题含 `type!:` / `[breaking]` 或正文含 `BREAKING CHANGE:`），默认 `false`。
 - `notes`：本次推送范围 `BEFORE..AFTER` 内去重后的非合并提交标题（最多 8 条；无有效 `BEFORE` 时回退最近 8 条）。
-- 仓库内提交的 `public/release-notes.json` 为本地开发占位文件（`version: "dev"`、`notes: []`）。
-- `LotteryUpdateBanner`（`src/views/lottery/components/LotteryUpdateBanner.tsx`）在 Service Worker 发现新版本进入等待态时提示用户；用户展开「看看更新了什么」时拉取线上 `release-notes.json` 并按 `notes` 是否非空直接展示。若本场已抽过奖，更新横幅升级为警示态，建议抽完后再更新。
+- 仓库内提交的 `public/release-notes.json` 为本地开发占位文件（`version: "dev"`、`breaking: false`、`notes: []`）。
+- **PWA 分级更新**（`src/views/lottery/core/pwa-update.ts`、`src/views/lottery/components/LotteryUpdateBanner.tsx`）：Service Worker 发现新版本进入等待态时实时拉取 `release-notes.json`（`cache: 'no-store'`）：
+  - **普通更新（`breaking: false`）**：后台静默激活新 Service Worker，不弹窗、不强刷当前页（不打断抽奖、音频与双屏），下次刷新或重新打开自动生效；
+  - **破坏性更新（`breaking: true`）**：保持新 Service Worker 在等待态不自动激活，弹出 `LotteryUpdateBanner` 等待主持人确认；若本场已抽过奖升级为警示态，提醒抽完并导出备份后再更新；
+  - **离线兜底**：拉取失败时保守跳过，既不误激活也不打扰现场。

@@ -26,8 +26,8 @@ export default defineConfig({
       ),
     },
     // PWA：年会现场断网也能打开（资源全量预缓存）。
-    // 用 prompt 而非 autoUpdate：发现新版只提示、由用户择机点更新，
-    // 避免在抽奖进行中被 Service Worker 自动刷新打断动画。
+    // 用 prompt 而非 autoUpdate：由 pwa-update.ts 按 release-notes.json 的 breaking 标志分流——
+    // 普通更新静默激活不强刷当前页（下次刷新/重开生效），破坏性更新留在 waiting 等用户确认。
     VitePWA({
       registerType: 'prompt',
       manifest: {

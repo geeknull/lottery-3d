@@ -63,5 +63,13 @@ describe('LotteryUpdateBanner 更新详情', () => {
     vi.stubGlobal('fetch', f)
     renderBannerWithUpdate()
     expect(f).not.toHaveBeenCalled()
+    expect(screen.getByText(/不兼容的重要更新/)).toBeTruthy()
+  })
+
+  it('本场已有中奖记录时切换为警示措辞，提醒先备份再更新', () => {
+    lotteryConfig.cardListWinAll = [{ id: 'a', name: '张三', index: 0 }] as typeof lotteryConfig.cardListWinAll
+    renderBannerWithUpdate()
+    expect(screen.getByRole('alert').textContent).toContain('建议抽完并导出备份后再更新')
+    expect(screen.getByText('仍要更新')).toBeTruthy()
   })
 })

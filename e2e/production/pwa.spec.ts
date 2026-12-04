@@ -84,7 +84,7 @@ test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度',
   expect(await savedData(page)).toEqual(saved)
 })
 
-test('真实 Service Worker 新版等待确认，应用更新及离线重开保留名单和进度', async ({ page, context, productionSite }) => {
+test('普通更新（非 breaking）默认后台静默激活、不弹窗不打断，下次刷新及断网重开自动生效', async ({ page, context, productionSite }) => {
   await drawOneRound(page)
   await closeBanner(page)
   await expect(page.locator('.element.prize')).toHaveCount(1)
@@ -92,7 +92,46 @@ test('真实 Service Worker 新版等待确认，应用更新及离线重开保�
   const saved = await savedData(page)
   await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'first')
 
+  // 记录旧 controller 身份，验证后台静默激活切换到新 SW 时未强刷当前页。
+  await page.evaluate(() => {
+    const w = window as unknown as { __prevSw?: ServiceWorker | null; __swChanged?: boolean }
+    w.__prevSw = navigator.serviceWorker.controller
+    w.__swChanged = false
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      w.__swChanged = true
+    })
+  })
+
   await productionSite.deploy('second')
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    await registration.update()
+  })
+
+  // 普通更新由 pwa-update 静默触发 skipWaiting，新 SW 接管但当前页不被强制刷新、不弹横幅。
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __swChanged?: boolean }).__swChanged)).toBe(true)
+  await expect(page.locator('.lottery-update-banner')).toHaveCount(0)
+  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'first')
+  expect(await savedData(page)).toEqual(saved)
+
+  // 下次手动刷新或离线重开即直接进入新版，名单与中奖进度完整保留。
+  await context.setOffline(true)
+  const response = await page.reload()
+  expect(response?.fromServiceWorker()).toBe(true)
+  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'second')
+  await expectRestored(page, winners)
+  expect(await savedData(page)).toEqual(saved)
+})
+
+test('破坏性更新（breaking: true）不自动升级，弹出横幅等待确认后升级并保留进度', async ({ page, context, productionSite }) => {
+  await drawOneRound(page)
+  await closeBanner(page)
+  await expect(page.locator('.element.prize')).toHaveCount(1)
+  const winners = await page.locator('.element.prize .symbol').allTextContents()
+  const saved = await savedData(page)
+  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'first')
+
+  await productionSite.deploy('breaking')
   // 执行浏览器真实更新检查，不等待应用的五分钟定时器。
   await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready
@@ -103,6 +142,8 @@ test('真实 Service Worker 新版等待确认，应用更新及离线重开保�
     return registration?.waiting?.state
   })).toBe('installed')
   await expect(page.locator('.lottery-update-banner')).toBeVisible()
+  await page.locator('.update-detail-toggle').click()
+  await expect(page.locator('.update-notes')).toContainText('不兼容数据结构升级')
   await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'first')
   expect(await savedData(page)).toEqual(saved)
 
@@ -110,7 +151,7 @@ test('真实 Service Worker 新版等待确认，应用更新及离线重开保�
     page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
     page.locator('.update-apply').click(),
   ])
-  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'second')
+  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'breaking')
   await waitForServiceWorker(page)
   await expectRestored(page, winners)
   expect(await savedData(page)).toEqual(saved)
@@ -118,7 +159,7 @@ test('真实 Service Worker 新版等待确认，应用更新及离线重开保�
   await context.setOffline(true)
   const response = await page.reload()
   expect(response?.fromServiceWorker()).toBe(true)
-  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'second')
+  await expect(page.locator('meta[name="pwa-e2e-release"]')).toHaveAttribute('content', 'breaking')
   await expectRestored(page, winners)
   expect(await savedData(page)).toEqual(saved)
 })
