@@ -344,7 +344,8 @@ export default function LotteryConfigPanel({ onClose }: Props) {
     : ''
 
   return (
-    <div className="lottery-config-panel" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <>
+      <div className="lottery-config-panel" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="config-shell" role="dialog" aria-modal="true" aria-label="抽奖配置">
         <header className="config-header">
           <div>
@@ -616,6 +617,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
           </div>
         </footer>
       </div>
+    </div>
       {folderImportPkg && (
         <LotteryFolderImportModal
           pkg={folderImportPkg}
@@ -627,6 +629,6 @@ export default function LotteryConfigPanel({ onClose }: Props) {
       {showSkillDialog && (
         <LotterySkillDialog onClose={() => setShowSkillDialog(false)} />
       )}
-    </div>
+    </>
   )
 }

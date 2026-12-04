@@ -26,7 +26,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  max-width: calc(100% - 460px);
+  max-width: max(120px, calc(100% - 608px));
   display: inline-flex;
   align-items: center;
   gap: 14px;
@@ -214,7 +214,9 @@
   position: absolute;
   top: 46px;
   right: 0;
-  width: 228px;
+  min-width: 244px;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 24px));
   padding: 6px;
   border-radius: 12px;
   background: var(--surface-strong);
@@ -243,14 +245,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 16px;
   transition: background-color 0.15s ease, color 0.15s ease;
 
   .more-menu-main {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
+    flex: none;
     white-space: nowrap;
   }
 
@@ -265,7 +267,11 @@
   small {
     font-size: 11px;
     color: var(--text-muted);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+    text-align: right;
   }
 
   &:hover {
@@ -488,7 +494,9 @@
   }
 
   .lottery-header {
-    max-width: calc(100% - 260px);
+    position: static;
+    transform: none;
+    max-width: calc(100% - 290px);
     font-size: 18px;
     letter-spacing: 0.06em;
 
