@@ -15,15 +15,16 @@
     pnpm lint         # oxlint + eslint
     pnpm test         # 单元测试
     pnpm build        # 类型检查 + 生产构建
-    pnpm e2e          # 核心 E2E，约 7–8 分钟
-    pnpm e2e:pwa      # 生产构建的离线与升级 E2E
+    pnpm e2e:smoke    # 极速冒烟 E2E（6 条核心链路），约 10–15 秒
+    pnpm e2e          # 核心 E2E（多 Worker 并行），约 45–55 秒
+    pnpm e2e:pwa      # 生产构建的离线与升级 E2E，约 20–25 秒
 
 单个文件：`pnpm exec vitest run <路径>`、`pnpm e2e e2e/<文件>`。
 
 ## 端口
 
 - 8080：`pnpm dev`
-- 18180：`pnpm e2e` 独占
+- 18180：`pnpm e2e` / `pnpm e2e:smoke` 独占
 - 18181：`pnpm e2e:pwa` 独占
 - 18182：性能采样和普通预览
 
@@ -66,7 +67,8 @@
 ## 验证
 
 - 每个改动点都要端到端验证后再提交，一项一提交，不要攒成大提交。
-- 改动 UI、选择器或流程时，push 前跑 `pnpm e2e`。
+- 改动 UI、选择器或流程时，日常开发先跑 `pnpm e2e:smoke` 秒级反馈，push 前跑全量 `pnpm e2e`（涉及离线/缓存/PWA 再跑 `pnpm e2e:pwa`）。
+- 默认 GitHub Actions CI（`.github/workflows/ci.yml`）只跑基础门禁（`lint` / `test` / `build`）以保证极速；E2E 放在可选工作流 `.github/workflows/e2e.yml`（支持 Actions 手动 `workflow_dispatch` 选 `smoke | core | pwa | all`，或给 PR 贴 `run-e2e` 标签触发）。
 - 浏览器验收期间不要改源文件，Vite HMR 会重载模块状态。
 - 性能采样不要和 E2E 同时跑。
 - 隐藏的浏览器窗格里 `requestAnimationFrame` 会暂停，抽奖动画不推进。这种情况用无头 Playwright 验证。

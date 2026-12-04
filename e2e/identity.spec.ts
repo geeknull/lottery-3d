@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, openMoreTool, waitReloadReady, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 // 名单身份列（工号、部门），见 plans/018。
 const ROSTER = '姓名,工号,部门\n张伟,A001,研发部\n张伟,A002,市场部\n李娜,A003,行政部'
@@ -23,9 +25,8 @@ async function applyIdentityRoster(page: Page) {
   await expect(page.locator('.title-input')).toHaveValue('身份列')
   await page.locator('.lottery-config-panel textarea').fill(ROSTER)
   await page.locator('.panel-actions button.primary').click()
-  await page.locator('.confirm-btns button.primary').click()
+  await waitReloadReady(page, () => page.locator('.confirm-btns button.primary').click())
   await expect(page.locator('.lottery-header')).toHaveText('身份列')
-  await page.waitForTimeout(3500)
 }
 
 test('两个张伟带不同工号：卡片显示工号，揭晓横幅只对重名者加后缀', async ({ page }, testInfo) => {

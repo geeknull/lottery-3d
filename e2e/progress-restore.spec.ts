@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool, waitStageReady, waitReloadReady, REDUCED_MOTION } from './helpers'
 
-const INIT_WAIT = 3500
+test.use(REDUCED_MOTION)
 
 async function downloadVerification(page: Page, path: string) {
   await openMoreTool(page, '.fairness-btn')
@@ -31,11 +31,13 @@ async function importConfig(page: Page, file: string | { name: string; mimeType:
   await page.getByRole('button', { name: '导入配置 JSON', exact: true }).click()
   await (await chooser).setFiles(file)
   await expect(page.locator('.title-input')).toHaveValue(CONFIG.headerTitle)
+  const load = page.waitForEvent('load')
   await page.locator('.panel-actions button.primary').click()
   const confirm = page.locator('.confirm-btns button.primary')
   if (await confirm.isVisible({ timeout: 1000 }).catch(() => false)) await confirm.click()
+  await load
+  await waitStageReady(page)
   await expect(page.locator('.lottery-header')).toHaveText(CONFIG.headerTitle)
-  await page.waitForTimeout(INIT_WAIT)
 }
 
 // 在公平性面板选择验证文件恢复。不点确认，留给调用方检查确认框。
@@ -71,7 +73,7 @@ test('换新浏览器上下文恢复后继续抽奖仍可验证；覆盖已有�
   expect(JSON.parse(await readFile(twoRounds, 'utf8')).roster[2]).toEqual({ id: '张伟', name: '张伟', employeeId: 'A001' })
 
   // 新的浏览器上下文：没有原场次的 localStorage、IndexedDB 和种子。
-  const fresh = await browser.newContext({ baseURL, acceptDownloads: true })
+  const fresh = await browser.newContext({ baseURL, acceptDownloads: true, reducedMotion: 'reduce' })
   try {
     const stage = await fresh.newPage()
     await gotoFresh(stage)
@@ -81,8 +83,7 @@ test('换新浏览器上下文恢复后继续抽奖仍可验证；覆盖已有�
     await expect(stage.locator('.confirm-message')).toContainText('当前：0 轮、0 人中奖')
     await expect(stage.locator('.confirm-warning')).toHaveCount(0)
     await stage.screenshot({ path: testInfo.outputPath('restore-confirm-empty.png') })
-    await Promise.all([stage.waitForEvent('load'), stage.getByRole('button', { name: '恢复并刷新', exact: true }).click()])
-    await stage.waitForTimeout(INIT_WAIT)
+    await waitReloadReady(stage, () => stage.getByRole('button', { name: '恢复并刷新', exact: true }).click())
     expect(await prizeCounts(stage)).toEqual(originalCounts)
     expect(await stage.evaluate(() => localStorage.getItem('___lottery_rejected___'))).toBeNull()
 
@@ -101,8 +102,7 @@ test('换新浏览器上下文恢复后继续抽奖仍可验证；覆盖已有�
     await expect(stage.locator('.confirm-warning')).toContainText('当前场次已有 3 轮')
     await expect(stage.locator('.confirm-warning')).toContainText('备份比当前场次少 1 轮，这 1 轮的结果会丢失')
     await stage.screenshot({ path: testInfo.outputPath('restore-confirm-replace.png') })
-    await Promise.all([stage.waitForEvent('load'), stage.getByRole('button', { name: '替换当前进度并刷新', exact: true }).click()])
-    await stage.waitForTimeout(INIT_WAIT)
+    await waitReloadReady(stage, () => stage.getByRole('button', { name: '替换当前进度并刷新', exact: true }).click())
     expect(await prizeCounts(stage)).toEqual(originalCounts)
     const rejected = JSON.parse((await stage.evaluate(() => localStorage.getItem('___lottery_rejected___')))!)
     expect(rejected.reason).toBe('replaced-by-restore')
@@ -125,7 +125,7 @@ test('另一个正式窗口恢复后，本窗口进入过期状态，强行恢�
 
   const other = await context.newPage()
   await other.goto('/')
-  await other.waitForTimeout(INIT_WAIT)
+  await waitStageReady(other)
   await openMoreTool(other, '.fairness-btn')
 
   await chooseRestoreFile(page, backup)
@@ -153,8 +153,7 @@ test('当前名单和备份不同时拒绝恢复并指出差异，不弹确认',
       version: 1, headerTitle: '另一场', prizes: [{ name: '大奖', count: 1, everyTimeGet: 1 }], roster: ['甲', '乙', '丙'],
     }))
   })
-  await page.reload()
-  await page.waitForTimeout(INIT_WAIT)
+  await waitReloadReady(page)
   await openMoreTool(page, '.fairness-btn')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '从验证文件恢复进度', exact: true }).click()
@@ -170,16 +169,14 @@ test('当前名单和备份不同时拒绝恢复并指出差异，不弹确认',
 })
 
 test('奖项抽完后不在舞台主动弹出备份提醒，需要时可从公平性面板手动下载验证文件', async ({ page }) => {
-  await gotoFresh(page)
-  await page.evaluate(() => {
-    localStorage.setItem('___lottery_config___', JSON.stringify({
-      version: 1, headerTitle: '备份提醒', prizes: [{ name: '大奖', count: 2, everyTimeGet: 2 }], roster: ['甲', '乙', '丙', '丁', '戊'],
-    }))
+  await gotoFresh(page, {
+    storage: {
+      ___lottery_config___: JSON.stringify({
+        version: 1, headerTitle: '备份提醒', prizes: [{ name: '大奖', count: 2, everyTimeGet: 2 }], roster: ['甲', '乙', '丙', '丁', '戊'],
+      }),
+    },
   })
-  await page.reload()
-  await page.waitForTimeout(INIT_WAIT)
   await drawOneRound(page)
-  await page.waitForTimeout(500)
   await expect(page.locator('.lottery-backup-reminder')).toHaveCount(0)
 
   await openMoreTool(page, '.fairness-btn')

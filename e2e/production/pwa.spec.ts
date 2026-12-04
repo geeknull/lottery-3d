@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { drawOneRound, closeBanner } from '../helpers'
+import { drawOneRound, closeBanner, waitStageReady } from '../helpers'
 import { test, expect } from './fixtures'
 
 const config = {
@@ -42,13 +42,14 @@ test.beforeEach(async ({ page, productionSite }) => {
   await waitForServiceWorker(page)
   await page.evaluate(value => {
     localStorage.setItem('___lottery_config___', JSON.stringify(value))
+    localStorage.setItem('___lottery_appearance___', JSON.stringify({ autoShowcase: false }))
     localStorage.setItem('___lottery_countdown___', 'off')
   }, config)
   await page.reload()
   await expect(page.locator('.lottery-header')).toHaveText(config.headerTitle)
   await expect(page.locator('.element')).toHaveCount(config.roster.length)
-  // 与核心 E2E 相同：等待初始卡片飞入动画结束后才接受抽奖操作。
-  await page.waitForTimeout(3500)
+  // 等待初始卡片飞入动画结束、舞台进入 idle 后再接受抽奖操作
+  await waitStageReady(page)
 })
 
 test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度', async ({ page, context }) => {
@@ -68,7 +69,7 @@ test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度',
     expect(icon.url).toMatch(/\?v=[0-9a-f]{8}$/)
     expect(icon.status).toBe(200)
   }
-  await page.waitForTimeout(3500)
+  await waitStageReady(page)
   await drawOneRound(page)
   await expect(page.locator('.banner-winner')).toHaveCount(1)
   await closeBanner(page)

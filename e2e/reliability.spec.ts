@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { gotoFresh, drawOneRound, closeBanner, openMoreTool } from './helpers'
+import { gotoFresh, drawOneRound, closeBanner, openMoreTool, waitReloadReady, REDUCED_MOTION } from './helpers'
+
+test.use(REDUCED_MOTION)
 
 test('作废后撤销整轮不会重复归还名额，刷新后结果一致', async ({ page }) => {
   await gotoFresh(page)
@@ -40,13 +42,14 @@ test('新配置保存失败保留既有中奖进度，重试成功才应用新�
   await page.locator('.panel-actions button.primary').click()
   await page.locator('.confirm-btns button.primary').click()
   await expect(page.getByText(/配置保存失败/)).toBeVisible()
+  await expect(page.locator('.lottery-config-panel')).toBeVisible()
   expect(await page.evaluate(raw => localStorage.getItem('___lottery___') === raw, original)).toBe(true)
-  await page.reload()
+  await waitReloadReady(page)
   await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
   await page.locator('.config-btn').click()
   await page.locator('.title-input').fill('新活动')
   await page.locator('.panel-actions button.primary').click()
-  await page.locator('.confirm-btns button.primary').click()
+  await waitReloadReady(page, () => page.locator('.confirm-btns button.primary').click())
   await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 0/20')
   await expect(page.locator('.lottery-config-panel')).toHaveCount(0)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('___lottery_config___')!).headerTitle)).toBe('新活动')
@@ -78,18 +81,16 @@ test('奖品图片写入失败保留原配置与进度，并恢复保存按钮',
 })
 
 test('保存过 emoji 开头名字的配置后，页面仍能打开', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => {
-    localStorage.removeItem('___lottery___')
-    localStorage.setItem('___lottery_countdown___', 'off')
-    localStorage.setItem('___lottery_config___', JSON.stringify({
-      version: 1, headerTitle: '头像回归',
-      prizes: [{ name: '一等奖', count: 1, everyTimeGet: 1 }],
-      roster: ['🐱小明', '𠮷田', '&小红'],
-      avatarStyle: 'letter-rich',
-    }))
+  await gotoFresh(page, {
+    storage: {
+      ___lottery_config___: JSON.stringify({
+        version: 1, headerTitle: '头像回归',
+        prizes: [{ name: '一等奖', count: 1, everyTimeGet: 1 }],
+        roster: ['🐱小明', '𠮷田', '&小红'],
+        avatarStyle: 'letter-rich',
+      }),
+    },
   })
-  await page.reload()
   await expect(page.locator('.lottery-wrap')).toBeVisible()
   await expect(page.locator('.element')).toHaveCount(3)
   await expect(page.locator('.config-btn')).toBeVisible()
@@ -116,18 +117,15 @@ test('导入 GBK 编码的名单文件后姓名正确', async ({ page }) => {
 })
 
 test('名单序号撞车时全部人都能中奖，公平验证通过', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => {
-    localStorage.removeItem('___lottery___')
-    localStorage.setItem('___lottery_countdown___', 'off')
-    localStorage.setItem('___lottery_config___', JSON.stringify({
-      version: 1, headerTitle: 'ID 回归',
-      prizes: [{ name: '一等奖', count: 3, everyTimeGet: 3 }],
-      roster: ['张三', '张三', '张三-2'],
-    }))
+  await gotoFresh(page, {
+    storage: {
+      ___lottery_config___: JSON.stringify({
+        version: 1, headerTitle: 'ID 回归',
+        prizes: [{ name: '一等奖', count: 3, everyTimeGet: 3 }],
+        roster: ['张三', '张三', '张三-2'],
+      }),
+    },
   })
-  await page.reload()
-  await page.waitForTimeout(3500)
   await drawOneRound(page)
   await closeBanner(page)
   await expect(page.locator('.element.prize')).toHaveCount(3)

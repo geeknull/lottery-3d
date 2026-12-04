@@ -1,0 +1,63 @@
+name: E2E (Optional)
+
+on:
+  # 在 Actions 页面手动按需触发，可自由选择要跑的套件
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: '要运行的 E2E 套件（smoke / core / pwa / all）'
+        type: choice
+        default: all
+        options:
+          - smoke
+          - core
+          - pwa
+          - all
+  # 给 PR 贴上 run-e2e 标签时按需触发完整 E2E；常规 PR 推送不产生跳过记录
+  pull_request:
+    branches: [main]
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.label.name == 'run-e2e'
+    # ubuntu-latest 已切到 26.04，当前 Playwright Chromium 系统依赖在 24.04 更稳定
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      E2E_SUITE: ${{ github.event_name == 'workflow_dispatch' && inputs.suite || 'all' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: 运行极速冒烟 E2E（smoke）
+        if: ${{ env.E2E_SUITE == 'smoke' }}
+        run: pnpm e2e:smoke
+      - name: 运行核心 E2E（core）
+        if: ${{ env.E2E_SUITE == 'core' || env.E2E_SUITE == 'all' }}
+        run: pnpm e2e
+      - name: 运行生产构建 PWA E2E（pwa）
+        if: ${{ env.E2E_SUITE == 'pwa' || env.E2E_SUITE == 'all' }}
+        run: pnpm e2e:pwa
+      # 仅失败时上传报告（含 trace）便于排查；全绿时不留无用产物
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
