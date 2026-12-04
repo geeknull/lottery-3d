@@ -67,8 +67,9 @@ JSON 对象，所有字段均可选，未出现的字段保持当前配置不变
 | `roster` | `(string \| RosterEntry)[]` | 是（顺序/姓名/工号） | 名单列表；兼容直接放入导出的 `抽奖配置.json`。目录中若同时存在 `roster.*`，以名单文件为准 |
 | `avatarStyle` | `letter-rich` / `fun-emoji` / `letter` / `bottts` | 否 | 未提供自定义头像时的默认生成风格 |
 | `avatarAutoDowngrade` | 布尔值 | 否 | 大名单（超过 500 人）自动改用轻量首字头像 |
-| `theme` | `cyan` / `festive` / `violet` / `classic` | 否 | 主题配色 |
-| `appearance` | `Partial<StageAppearance>` | 否 | 舞台外观偏好，按子字段合并 |
+| `theme` | `paper` / `slate` / `crimson` / `obsidian` / `cyan` / `festive` / `violet` / `emerald` / `classic` / `amber` / `synthwave` / `matrix` | 否 | 主题配色 |
+| `customColors` | `{ stageBg?, accent?, winnerBg? }`（各项为 `#RRGGBB` 或 `null`）或 `null` | 否 | 自定义三色槽（舞台底色 / 强调色 / 中奖卡色；设为 `null` 恢复主题默认） |
+| `appearance` | `Partial<StageAppearance>` | 否 | 舞台外观偏好（含 `backdropStars: auto \| on \| off`），按子字段合并 |
 | `musicPreset` | `game-show` / `neon-party` / `neo-chinese` | 否 | 内置动态曲风 |
 | `sound` | 布尔值 | 否 | 合成音效开关 |
 | `countdown` | 布尔值 | 否 | 开抽前 3-2-1 倒计时开关 |
