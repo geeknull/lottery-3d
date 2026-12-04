@@ -18,6 +18,11 @@
   }
 }
 
+.sound-box.muted {
+  color: var(--text-muted);
+  opacity: 0.72;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .music-box.playing svg {
     animation: none;

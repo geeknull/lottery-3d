@@ -1,5 +1,6 @@
 // 抽奖音效：全部用 Web Audio API 实时合成，零外部音频文件。
 // 音色随当前内置音乐曲风自动匹配（综艺心跳 / 霓虹派对 / 国风新潮），失败一律静默（音效非关键功能）。
+// 母线带柔和低通 + 动态压限器防止破音与响度突跳，背景音乐播放时自动适度闪避，与背景音乐独立开关。
 
 import {
   createAudioContext,
@@ -13,9 +14,20 @@ import {
   type AudioBusSends,
   type NoiseBank,
 } from './lottery-audio-core'
-import { getMusicPreset, type MusicPresetId } from './lottery-music'
+import { getMusicPreset, isMusicPlaying, type MusicPresetId } from './lottery-music'
 
 const SOUND_KEY = '___lottery_sound___'
+const listeners = new Set<() => void>()
+
+function notifySoundChange(): void {
+  listeners.forEach(fn => fn())
+}
+
+// 订阅音效开关状态（供顶栏快捷按钮与配置面板通过 useSyncExternalStore 实时同步）
+export function subscribeSound(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
 
 export function isSoundEnabled(): boolean {
   try {
@@ -32,6 +44,13 @@ export function setSoundEnabled(on: boolean): void {
   if (!on) {
     stopSpinTicks()
   }
+  notifySoundChange()
+}
+
+export function toggleSound(): boolean {
+  const next = !isSoundEnabled()
+  setSoundEnabled(next)
+  return next
 }
 
 interface SfxRig {
@@ -44,29 +63,55 @@ interface SfxRig {
 let rig: SfxRig | null = null
 
 // 懒创建音效合成管线（须在用户手势后；抽奖由点击/按键触发，满足）
+// 总线链：各声部 → 柔化低通（5.2kHz 去高频毛刺）→ 压限器（平抑峰值防惊吓/削波）→ 保守总增益（0.32）→ 输出
 function getRig(): SfxRig | null {
   try {
     if (!rig || rig.ctx.state === 'closed') {
       const ctx = createAudioContext()
       if (!ctx) return null
+
+      const master = ctx.createGain()
+      master.gain.value = 0.32
+      master.connect(ctx.destination)
+
+      let outputTarget: AudioNode = master
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const limiter = ctx.createDynamicsCompressor()
+        limiter.threshold.value = -18
+        limiter.knee.value = 12
+        limiter.ratio.value = 8
+        limiter.attack.value = 0.003
+        limiter.release.value = 0.14
+        limiter.connect(master)
+        outputTarget = limiter
+      }
+      if (typeof ctx.createBiquadFilter === 'function') {
+        const soften = ctx.createBiquadFilter()
+        soften.type = 'lowpass'
+        soften.frequency.value = 5200
+        soften.Q.value = 0.7
+        soften.connect(outputTarget)
+        outputTarget = soften
+      }
+
       const bus = ctx.createGain()
-      bus.gain.value = 0.72
-      bus.connect(ctx.destination)
+      bus.gain.value = 1.0
+      bus.connect(outputTarget)
 
       let reverbSend: GainNode | null = null
       if (typeof ctx.createConvolver === 'function') {
         const rv = ctx.createConvolver()
-        rv.buffer = createStereoReverbIR(ctx, 1.8, 3.0)
+        rv.buffer = createStereoReverbIR(ctx, 1.5, 3.2)
         const lp = ctx.createBiquadFilter()
         lp.type = 'lowpass'
-        lp.frequency.value = 4800
+        lp.frequency.value = 3800
         const rvRet = ctx.createGain()
-        rvRet.gain.value = 0.28
+        rvRet.gain.value = 0.16
         reverbSend = ctx.createGain()
         reverbSend.connect(rv)
         rv.connect(lp)
         lp.connect(rvRet)
-        rvRet.connect(bus)
+        rvRet.connect(outputTarget)
       }
 
       rig = {
@@ -100,131 +145,133 @@ let tickTimer: number | null = null
 function triggerTickVoice(r: SfxRig, preset: MusicPresetId, step: number): void {
   const { ctx, bus, sends, noise } = r
   const t = ctx.currentTime + 0.005
+  // 背景音乐播放时主动降低滴答占比，避免与背景鼓组叠加过吵
+  const scale = isMusicPlaying() ? 0.55 : 1.0
 
   if (preset === 'game-show') {
-    // 盛典铜管与定音鼓：清亮木鱼梆子 + 每 4 拍定音鼓心跳重音
-    const pitch = step % 4 === 0 ? 1.22 : (step % 2 === 0 ? 1.05 : 0.94)
-    playDrum(ctx, bus, sends, noise, t, 'woodblock', 0.36, { pitch })
+    // 温和木鱼轻点 + 每 4 拍轻柔心跳低鼓（避免尖锐高频连击）
+    const pitch = step % 4 === 0 ? 1.08 : (step % 2 === 0 ? 0.98 : 0.90)
+    playDrum(ctx, bus, sends, noise, t, 'woodblock', 0.18 * scale, { pitch })
     if (step % 4 === 0) {
-      playDrum(ctx, bus, sends, noise, t, 'taiko', 0.32, { pitch: 0.86 + (step % 16) * 0.014 })
+      playDrum(ctx, bus, sends, noise, t, 'heartbeat', 0.20 * scale, { pitch: 0.92 + (step % 16) * 0.01 })
     }
     return
   }
 
   if (preset === 'neon-party') {
-    // 霓虹派对：弹性晶体/气泡拨弦，沿 Eb 大调五声音阶轻快爬升
-    const scale = [75, 77, 79, 82, 84, 87, 89, 91]
-    const midi = scale[step % scale.length]
+    // 霓虹派对：中音区温暖圆润气泡拨弦（降八度消除高频刺耳感）
+    const notes = [60, 62, 63, 67, 68, 70, 72, 74]
+    const midi = notes[step % notes.length]
     const f = midiToFreq(midi)
     const osc = ctx.createOscillator()
     const env = ctx.createGain()
-    osc.type = 'triangle'
-    osc.frequency.setValueAtTime(f * 0.90, t)
-    osc.frequency.exponentialRampToValueAtTime(f * 1.03, t + 0.022)
-    osc.frequency.exponentialRampToValueAtTime(f, t + 0.055)
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f * 0.94, t)
+    osc.frequency.exponentialRampToValueAtTime(f, t + 0.03)
     env.gain.setValueAtTime(0.0001, t)
-    env.gain.linearRampToValueAtTime(0.24, t + 0.005)
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.11)
+    env.gain.linearRampToValueAtTime(0.14 * scale, t + 0.006)
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.095)
     osc.connect(env)
     env.connect(bus)
     osc.start(t)
-    osc.stop(t + 0.13)
+    osc.stop(t + 0.11)
 
-    playFMPluck(ctx, bus, sends, t, midi, 0.14, {
-      gain: 0.14,
-      modRatio: 3.0,
-      modIndex: 1.9,
-      pan: Math.sin(step * 0.9) * 0.4,
+    playFMPluck(ctx, bus, sends, t, midi, 0.11, {
+      gain: 0.07 * scale,
+      modRatio: 2.0,
+      modIndex: 1.1,
+      pan: Math.sin(step * 0.8) * 0.32,
       delayAmt: 0,
-      reverbAmt: 0.28,
+      reverbAmt: 0.20,
     })
     return
   }
 
-  // 国风新潮：清脆木鱼梆子/鼓边 + 堂鼓心跳 + 轻巧古筝五声点缀
-  const pitch = step % 4 === 0 ? 1.26 : (step % 2 === 0 ? 1.06 : 0.95)
-  playDrum(ctx, bus, sends, noise, t, 'woodblock', 0.34, { pitch })
+  // 国风新潮：克制木鱼与轻堂鼓点缀
+  const pitch = step % 4 === 0 ? 1.10 : (step % 2 === 0 ? 0.98 : 0.90)
+  playDrum(ctx, bus, sends, noise, t, 'woodblock', 0.17 * scale, { pitch })
   if (step % 4 === 0) {
-    playDrum(ctx, bus, sends, noise, t, 'taiko', 0.34, { pitch: 0.88 })
+    playDrum(ctx, bus, sends, noise, t, 'taiko', 0.18 * scale, { pitch: 0.86 })
   } else if (step % 4 === 2) {
-    playDrum(ctx, bus, sends, noise, t, 'rim', 0.24, { pitch: 1.1 })
+    playDrum(ctx, bus, sends, noise, t, 'rim', 0.11 * scale, { pitch: 1.0 })
   }
 }
 
 function triggerRevealVoice(r: SfxRig, preset: MusicPresetId): void {
   const { ctx, bus, sends, noise } = r
   const t = ctx.currentTime + 0.008
+  // 背景音乐自身也会同步过渡至开奖段落，此时音效收轻为清亮提示，不再双重轰炸
+  const scale = isMusicPlaying() ? 0.62 : 1.0
 
   if (preset === 'game-show') {
-    // 盛典铜管与礼花号角开奖：定音鼓连击 + D 大调辉煌号角齐鸣 + 礼花星光
-    playDrum(ctx, bus, sends, noise, t, 'taiko', 0.54, { pitch: 0.85 })
-    playBrass(ctx, bus, sends, t, [57, 61, 64, 69], 0.24, { gain: 0.26, brightness: 3400, attack: 0.02 })
-    playDrum(ctx, bus, sends, noise, t + 0.18, 'taiko', 0.60, { pitch: 1.0 })
-    playDrum(ctx, bus, sends, noise, t + 0.18, 'crash', 0.40)
-    playBrass(ctx, bus, sends, t + 0.18, [50, 62, 66, 69, 74, 78], 1.5, { gain: 0.30, brightness: 4300, attack: 0.03 })
-    ;[0.35, 0.48, 0.62, 0.78].forEach((off, idx) => {
-      playFMPluck(ctx, bus, sends, t + off, [86, 90, 93, 98][idx], 0.55, {
-        gain: 0.12,
-        modRatio: 4,
-        modIndex: 1.6,
-        pan: idx % 2 === 0 ? -0.55 : 0.55,
+    // 温润号角开奖提示：控制峰值在舒适响度，温暖不刺耳
+    playDrum(ctx, bus, sends, noise, t, 'taiko', 0.26 * scale, { pitch: 0.86 })
+    playBrass(ctx, bus, sends, t, [57, 61, 64, 69], 0.22, { gain: 0.15 * scale, brightness: 2300, attack: 0.025, reverbAmt: 0.30 })
+    playDrum(ctx, bus, sends, noise, t + 0.17, 'taiko', 0.28 * scale, { pitch: 1.0 })
+    playDrum(ctx, bus, sends, noise, t + 0.17, 'crash', 0.15 * scale)
+    playBrass(ctx, bus, sends, t + 0.17, [50, 62, 66, 69, 74], 1.25, { gain: 0.18 * scale, brightness: 2600, attack: 0.035, reverbAmt: 0.34 })
+    ;[0.34, 0.46, 0.58, 0.72].forEach((off, idx) => {
+      playFMPluck(ctx, bus, sends, t + off, [74, 78, 81, 86][idx], 0.48, {
+        gain: 0.08 * scale,
+        modRatio: 2.0,
+        modIndex: 1.1,
+        pan: idx % 2 === 0 ? -0.42 : 0.42,
         delayAmt: 0,
-        reverbAmt: 0.40,
+        reverbAmt: 0.32,
       })
     })
     return
   }
 
   if (preset === 'neon-party') {
-    // 霓虹派对开奖：欢快上升彩带级联 + 脆爽拍手 + 璀璨 EbMaj9 钟声和弦
-    const cascade = [75, 79, 82, 86, 87, 91, 94, 99]
+    // 霓虹派对开奖：柔和温暖上升琶音 + 轻拍手 + 柔和电钢和弦
+    const cascade = [63, 67, 70, 74, 75, 79, 82]
     cascade.forEach((n, i) => {
-      playFMPluck(ctx, bus, sends, t + i * 0.046, n, 0.75, {
-        gain: 0.20,
+      playFMPluck(ctx, bus, sends, t + i * 0.048, n, 0.62, {
+        gain: 0.12 * scale,
         modRatio: 2.0,
-        modIndex: 1.7,
-        pan: -0.55 + (i / (cascade.length - 1)) * 1.1,
+        modIndex: 1.15,
+        pan: -0.45 + (i / (cascade.length - 1)) * 0.9,
         delayAmt: 0,
-        reverbAmt: 0.36,
+        reverbAmt: 0.30,
       })
     })
-    playDrum(ctx, bus, sends, noise, t + 0.32, 'clap', 0.34)
+    playDrum(ctx, bus, sends, noise, t + 0.30, 'clap', 0.18 * scale)
     ;[63, 67, 70, 74, 79].forEach((n, idx) => {
-      playFMPluck(ctx, bus, sends, t + 0.32 + idx * 0.015, n, 1.2, {
-        gain: 0.16,
+      playFMPluck(ctx, bus, sends, t + 0.30 + idx * 0.016, n, 1.0, {
+        gain: 0.10 * scale,
         modRatio: 2.0,
-        modIndex: 1.2,
-        pan: -0.3 + idx * 0.15,
+        modIndex: 0.95,
+        pan: -0.24 + idx * 0.12,
         delayAmt: 0,
-        reverbAmt: 0.46,
+        reverbAmt: 0.36,
       })
     })
     return
   }
 
-  // 国风新潮开奖：双响中国大鼓 + 立体声 D 宫古筝辉煌刮奏 + 编钟/钟磬五声和弦！
-  playDrum(ctx, bus, sends, noise, t, 'taiko', 0.58, { pitch: 0.86 })
-  playDrum(ctx, bus, sends, noise, t + 0.16, 'taiko', 0.62, { pitch: 1.0 })
-  playDrum(ctx, bus, sends, noise, t + 0.16, 'crash', 0.36)
-  const gliss = [62, 64, 66, 69, 71, 74, 76, 78, 81, 86]
+  // 国风新潮开奖：沉稳双鼓 + 温润五声古筝轻刮 + 柔雅编钟余韵
+  playDrum(ctx, bus, sends, noise, t, 'taiko', 0.27 * scale, { pitch: 0.86 })
+  playDrum(ctx, bus, sends, noise, t + 0.16, 'taiko', 0.29 * scale, { pitch: 1.0 })
+  playDrum(ctx, bus, sends, noise, t + 0.16, 'crash', 0.14 * scale)
+  const gliss = [62, 64, 66, 69, 71, 74, 76, 78, 81]
   gliss.forEach((n, i) => {
-    playGuzheng(ctx, bus, sends, noise, t + i * 0.036, n, 0.95, {
-      gain: 0.18,
-      pan: -0.55 + (i / (gliss.length - 1)) * 1.1,
+    playGuzheng(ctx, bus, sends, noise, t + i * 0.038, n, 0.82, {
+      gain: 0.11 * scale,
+      pan: -0.45 + (i / (gliss.length - 1)) * 0.9,
       delayAmt: 0,
-      reverbAmt: 0.42,
-      bright: 1.18,
+      reverbAmt: 0.32,
+      bright: 0.92,
     })
   })
-  // 钟磬五声和弦余韵
   ;[62, 69, 74, 78, 81].forEach((n, idx) => {
-    playFMPluck(ctx, bus, sends, t + 0.34 + idx * 0.022, n, 1.4, {
-      gain: 0.16,
-      modRatio: 3.0,
-      modIndex: 1.6,
-      pan: -0.36 + idx * 0.18,
+    playFMPluck(ctx, bus, sends, t + 0.34 + idx * 0.022, n, 1.15, {
+      gain: 0.095 * scale,
+      modRatio: 2.0,
+      modIndex: 1.1,
+      pan: -0.30 + idx * 0.15,
       delayAmt: 0,
-      reverbAmt: 0.50,
+      reverbAmt: 0.38,
     })
   })
 }
@@ -249,14 +296,14 @@ export function playReveal(): void {
   } catch { /* 静默 */ }
 }
 
-// 旋转期间自然加速的脉冲滚动音效
+// 旋转期间舒缓加速的脉冲滚动音效
 export function startSpinTicks(): void {
   if (!isSoundEnabled()) return
   stopSpinTicks()
   tickStep = 0
   const scheduleNext = () => {
     playTick()
-    const nextMs = Math.max(86, Math.round(134 - tickStep * 2.0))
+    const nextMs = Math.max(116, Math.round(168 - tickStep * 1.8))
     tickTimer = window.setTimeout(scheduleNext, nextMs)
   }
   try {

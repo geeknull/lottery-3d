@@ -3,6 +3,7 @@ import LotteryStarfield from './LotteryStarfield'
 import LotteryConfetti from './LotteryConfetti'
 import LotteryCountdown from './LotteryCountdown'
 import LotteryMusic from './LotteryMusic'
+import LotterySound from './LotterySound'
 import LotteryPrize from './LotteryPrize'
 import LotteryAction from './LotteryAction'
 import Lottery3d from './Lottery3d'
@@ -111,6 +112,7 @@ export default function Lottery() {
 
         <div className="stage-topbar-right">
           <LotteryMusic />
+          <LotterySound />
           {!rehearsal && (
             <button
               type="button"

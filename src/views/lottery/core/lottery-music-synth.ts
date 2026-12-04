@@ -554,31 +554,31 @@ function stepNeoChinese(env: SynthRenderEnv, bar: number, s: number, t: number, 
   }
 }
 
-// 切入开奖瞬间的爆发性过渡声效
+// 切入开奖瞬间的平稳过渡声效（克制动态范围，避免与开奖音效叠加产生响度突跳）
 function triggerRevealDrop(env: SynthRenderEnv, preset: MusicPresetId): void {
   const { ctx, dest, sends, noise } = env
   const t = ctx.currentTime + 0.01
-  playDrum(ctx, dest, sends, noise, t, 'crash', 0.44)
-  playDrum(ctx, dest, sends, noise, t, 'kick', 0.50)
+  playDrum(ctx, dest, sends, noise, t, 'crash', 0.20)
+  playDrum(ctx, dest, sends, noise, t, 'kick', 0.28)
 
   if (preset === 'game-show') {
-    playBrass(ctx, dest, sends, t, [50, 62, 66, 69, 74], 1.5, { gain: 0.28, brightness: 4200, attack: 0.03 })
-    playBrass(ctx, dest, sends, t + 0.22, [62, 66, 69, 74, 78], 1.35, { gain: 0.24, brightness: 4400, attack: 0.03 })
+    playBrass(ctx, dest, sends, t, [50, 62, 66, 69, 74], 1.35, { gain: 0.16, brightness: 2700, attack: 0.04 })
+    playBrass(ctx, dest, sends, t + 0.22, [62, 66, 69, 74, 78], 1.2, { gain: 0.14, brightness: 2800, attack: 0.04 })
   } else if (preset === 'neon-party') {
-    playEPianoChord(ctx, dest, sends, t, [63, 67, 70, 74, 77], 1.2, { gain: 0.24 })
-    ;[75, 79, 82, 86, 87].forEach((n, i) => {
-      playFMPluck(ctx, dest, sends, t + i * 0.05, n, 0.75, { gain: 0.15, modRatio: 2, modIndex: 1.8, pan: -0.4 + i * 0.2 })
+    playEPianoChord(ctx, dest, sends, t, [63, 67, 70, 74, 77], 1.1, { gain: 0.16 })
+    ;[63, 67, 70, 74, 75].forEach((n, i) => {
+      playFMPluck(ctx, dest, sends, t + i * 0.05, n, 0.65, { gain: 0.11, modRatio: 2, modIndex: 1.3, pan: -0.35 + i * 0.175 })
     })
   } else {
-    // 国风新潮：堂鼓震鸣 + 宽阔 D 大调和声 + 10 音立体声古筝辉煌刮奏！
-    playDrum(ctx, dest, sends, noise, t, 'taiko', 0.62, { pitch: 0.84 })
-    playBrass(ctx, dest, sends, t, [50, 57, 62, 66, 69], 1.4, { gain: 0.22, brightness: 3100, attack: 0.04 })
-    const gliss = [62, 64, 66, 69, 71, 74, 76, 78, 81, 86]
+    // 国风新潮：温和堂鼓 + D 大调和声 + 柔润古筝刮奏
+    playDrum(ctx, dest, sends, noise, t, 'taiko', 0.30, { pitch: 0.85 })
+    playBrass(ctx, dest, sends, t, [50, 57, 62, 66, 69], 1.25, { gain: 0.14, brightness: 2400, attack: 0.045 })
+    const gliss = [62, 64, 66, 69, 71, 74, 76, 78, 81]
     gliss.forEach((n, i) => {
-      playGuzheng(ctx, dest, sends, noise, t + i * 0.034, n, 1.0, {
-        gain: 0.16 + i * 0.006,
-        pan: -0.55 + (i / (gliss.length - 1)) * 1.1,
-        bright: 1.2,
+      playGuzheng(ctx, dest, sends, noise, t + i * 0.036, n, 0.85, {
+        gain: 0.11 + i * 0.004,
+        pan: -0.45 + (i / (gliss.length - 1)) * 0.9,
+        bright: 0.96,
       })
     })
   }
@@ -621,27 +621,34 @@ export function createDynamicSynth(initialPreset: MusicPresetId, initialPhase: M
   let noise: NoiseBank
 
   try {
-    // 总线链：低频暖色搁架 → 动态压限器 → 总增益（背景音乐控制在适中响度）→ 输出
+    // 总线链：低频暖色搁架 → 柔化高频低通 → 紧密压限器（拉平三阶段响度差）→ 适中总增益 → 输出
     masterGain = ctx.createGain()
     masterGain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    masterGain.gain.linearRampToValueAtTime(0.46, ctx.currentTime + 0.14)
+    masterGain.gain.linearRampToValueAtTime(0.32, ctx.currentTime + 0.14)
 
     let outputTarget: AudioNode = masterGain
     if (typeof ctx.createDynamicsCompressor === 'function') {
       const comp = ctx.createDynamicsCompressor()
-      comp.threshold.value = -13
-      comp.knee.value = 18
-      comp.ratio.value = 3.8
-      comp.attack.value = 0.008
-      comp.release.value = 0.16
+      comp.threshold.value = -16
+      comp.knee.value = 14
+      comp.ratio.value = 6.0
+      comp.attack.value = 0.004
+      comp.release.value = 0.15
       comp.connect(masterGain)
       outputTarget = comp
     }
     if (typeof ctx.createBiquadFilter === 'function') {
+      const hiSoft = ctx.createBiquadFilter()
+      hiSoft.type = 'lowpass'
+      hiSoft.frequency.value = 6800
+      hiSoft.Q.value = 0.7
+      hiSoft.connect(outputTarget)
+      outputTarget = hiSoft
+
       const warm = ctx.createBiquadFilter()
       warm.type = 'lowshelf'
       warm.frequency.value = 105
-      warm.gain.value = 2.0
+      warm.gain.value = 1.6
       warm.connect(outputTarget)
       outputTarget = warm
     }

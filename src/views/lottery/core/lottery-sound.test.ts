@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  isSoundEnabled, setSoundEnabled,
+  isSoundEnabled, setSoundEnabled, toggleSound, subscribeSound,
   playTick, playReveal, startSpinTicks, stopSpinTicks, resetSoundEngine,
 } from './lottery-sound'
 import { setMusicPreset, type MusicPresetId } from './lottery-music'
@@ -26,6 +26,14 @@ function createFakeAudioContext() {
     resume = vi.fn(async () => {})
     close = vi.fn(async () => { this.state = 'closed' })
     createGain = vi.fn(() => ({ ...node(), gain: param() }))
+    createDynamicsCompressor = vi.fn(() => ({
+      ...node(),
+      threshold: param(),
+      knee: param(),
+      ratio: param(),
+      attack: param(),
+      release: param(),
+    }))
     createBiquadFilter = vi.fn(() => ({ ...node(), type: 'lowpass', frequency: param(), Q: param(), gain: param() }))
     createStereoPanner = vi.fn(() => ({ ...node(), pan: param() }))
     createConvolver = vi.fn(() => ({ ...node(), buffer: null }))
@@ -75,10 +83,16 @@ describe('音效开关', () => {
     expect(localStorage.getItem('___lottery_sound___')).toBe('off')
   })
 
-  it('重新开启', () => {
+  it('重新开启与 toggleSound 会通知订阅者', () => {
+    const spy = vi.fn()
+    const unsub = subscribeSound(spy)
     setSoundEnabled(false)
-    setSoundEnabled(true)
+    expect(toggleSound()).toBe(true)
     expect(isSoundEnabled()).toBe(true)
+    expect(toggleSound()).toBe(false)
+    expect(isSoundEnabled()).toBe(false)
+    expect(spy).toHaveBeenCalledTimes(3)
+    unsub()
   })
 })
 
