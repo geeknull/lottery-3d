@@ -88,10 +88,10 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   expect(card1Src).toMatch(/^data:image\/jpeg;base64,/)
 })
 
-test('配置面板获取 AI 导入技能：支持下载无嵌套 Skill 压缩包、展示自动安装 Prompt 且 Escape 不穿透', async ({ page, request }, testInfo) => {
+test('获取数据导入 Skill：支持下载无嵌套 Skill 压缩包、展示自动安装 Prompt 且 Escape 不穿透', async ({ page, request }, testInfo) => {
   await gotoFresh(page)
   await page.locator('.config-btn').click()
-  await page.getByRole('button', { name: '获取 AI 导入技能', exact: true }).click()
+  await page.getByRole('button', { name: '获取导入 Skill', exact: true }).click()
 
   const dialog = page.locator('.skill-dialog-shell')
   await expect(dialog).toBeVisible()
@@ -121,7 +121,7 @@ test('配置面板获取 AI 导入技能：支持下载无嵌套 Skill 压缩包
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.lottery-config-panel')).toBeVisible()
 
-  // 关闭配置面板后，从右上角「更多工具 → AI 导入技能」也可直接打开该弹窗
+  // 关闭配置面板后，从右上角「更多工具 → 数据导入 Skill」也可直接打开该弹窗
   await page.locator('.lottery-config-panel .close-btn').click()
   await openMoreTool(page, '.skill-btn')
   await expect(dialog).toBeVisible()

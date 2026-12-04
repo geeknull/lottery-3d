@@ -91,7 +91,7 @@ export default function LotteryFolderImportModal({ pkg, baseline, onClose, onApp
           <div>
             <h3>活动文件夹导入预览</h3>
             <p className="folder-import-meta">
-              文件夹：{preview.folderName}（共识别 {preview.fileCount} 个文件）· 放什么覆什么，未勾选或未包含的项目保持不变
+              文件夹：{preview.folderName}（共识别 {preview.fileCount} 个文件）· 放什么覆什么，一次性写入浏览器后与原文件夹断开关联，不会自动持续同步
             </p>
           </div>
           <button type="button" className="folder-import-close" aria-label="关闭预览" disabled={applying} onClick={onClose}>

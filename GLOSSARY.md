@@ -25,7 +25,7 @@
 | 存档版本 | 正式进度存档中的单调递增整数 `revision`，配合 `storage` 事件实现同源多窗口单写保护，防止过期窗口覆盖最新结果 | — |
 | 未恢复旧进度备份 | 存储在 `___lottery_rejected___` 的最近一份留底 JSON，用于保存启动校验未通过（`invalid-json` / `config-mismatch` / `invalid-progress`）或恢复时被替换（`replaced-by-restore`）的旧存档，可在配置面板导出排查 | — |
 | 参与者身份列 | 名单首行带表头时解析的可选字段：`工号`（`employeeId`，参与配置指纹、承诺绑定与重名区分）与 `部门`（`department`，仅用于展示与 CSV 导出） | — |
-| 活动文件夹 | 遵循「放什么就覆盖什么、没放就不动」原则的本地导入目录（可选包含 `event.json`、`prizes.csv/.xlsx`、`roster.csv/.xlsx/.txt`、`prizes/`、`avatars/` 与 `bgm.*`），导入前展示变更预览并把图片离线存入 IndexedDB | — |
+| 活动文件夹 | 遵循「一次性导入，放什么就覆盖什么、没放就不动」原则的本地导入目录（可选包含 `event.json`、`prizes.csv/.xlsx`、`roster.csv/.xlsx/.txt`、`prizes/`、`avatars/` 与 `bgm.*`），导入前展示变更预览并一次性写入浏览器本地存储（含 IndexedDB 离线图片），完成后与原文件夹断开关联 | — |
 
 ## 仓库文档与代码约束（禁止回退词）
 
