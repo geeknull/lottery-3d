@@ -1,0 +1,40 @@
+# 活动文件夹格式速查
+
+本文档与 `lottery-3d` 仓库中 `docs/import-pack.md` 同源，技能脱离仓库独立安装（如导入 WorkBuddy 本地技能包）时可直接查阅本文件。核心原则：**放什么就覆盖什么，没放的保持浏览器现有设置不变**。
+
+## 目录结构（所有项均可选）
+
+```text
+<任意文件夹名>/
+├── event.json          # 字段级合并：标题/主题/舞台外观/内置曲风/头像风格/音效/倒计时
+├── prizes.csv          # 奖项表（前端也支持 prizes.xlsx 懒加载解析）
+├── roster.csv          # 抽奖名单（前端也支持 roster.xlsx / roster.txt，严守原始行序）
+├── prizes/             # 奖品图目录（png / jpg / jpeg / webp / gif / avif）
+├── avatars/            # 员工头像目录（png / jpg / jpeg / webp / gif / avif）
+└── bgm.mp3             # 自定义背景音乐（mp3 / wav / ogg / m4a / aac / flac）
+```
+
+## `event.json` 可用字段
+
+| 字段 | 可选值 / 类型 | 是否触发重置进度 |
+| --- | --- | --- |
+| `headerTitle` | 非空字符串 | 是 |
+| `theme` | `cyan`（深空极光）/ `festive`（盛典红金）/ `violet`（星云紫金）/ `classic`（经典赛博） | 否 |
+| `musicPreset` | `game-show`（综艺心跳）/ `neon-party`（霓虹派对）/ `neo-chinese`（国风新潮） | 否 |
+| `avatarStyle` | `letter-rich`（渐变首字）/ `fun-emoji`（表情）/ `letter`（纯色首字）/ `bottts`（机器人） | 否 |
+| `avatarAutoDowngrade` | `boolean`（超过 500 人自动降级轻量首字头像） | 否 |
+| `sound` / `countdown` | `boolean` | 否 |
+| `appearance` | `{ idleLayout: sphere\|helix\|grid\|table, autoShowcase, prizeDock: bottom\|left\|top, actionDock: bottom\|with-prizes, titleAlign: left\|center\|hidden, focusMode, idleSway }` | 否 |
+| `musicFile` | 目录内相对路径，如 `music/opening.mp3` | 否 |
+| `clearCustomMusic` | `true` 时清除已有自定义音乐并回到内置动态曲风 | 否 |
+
+## 表格标准格式
+
+- **`prizes.csv`**：表头 `名称,总数,每轮抽取,揭晓节奏,奖品图`（揭晓节奏支持 `简洁`/`standard`、`隆重`/`ceremonial`）。
+- **`roster.csv`**：表头 `姓名,工号,部门,头像`（支持带双引号 RFC 4180 CSV；头像列支持 `avatars/E001.jpg`、`E001.jpg`、`https://...`、`data:image/...`）。
+
+## 图片匹配优先级
+
+- **奖品图**：表格显式指定文件名 → `prizes/<奖项名称>.<ext>`。
+- **员工头像**：表格显式指定文件名 → `avatars/<工号>.<ext>` → `avatars/<姓名>.<ext>`（仅限名单中无重名时；重名自动跳过防错配）。
+- 导入浏览器时图片会自动压缩并存入本机 IndexedDB（`lottery-images`），配置仅存短引用 `idb:`，不挤占 5MB `localStorage` 且支持断网展示。

@@ -19,7 +19,8 @@
     "type-check": "tsc --noEmit",
     "lint": "oxlint . && eslint .",
     "lint:fix": "oxlint . --fix && eslint . --fix",
-    "check:docs": "node scripts/check-docs.mjs"
+    "check:docs": "node scripts/check-docs.mjs",
+    "pack:skill": "node scripts/pack-skill.mjs"
   },
   "dependencies": {
     "@dicebear/collection": "^9.4.2",

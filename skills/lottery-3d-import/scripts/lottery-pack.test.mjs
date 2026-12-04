@@ -1,0 +1,200 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { deflateRawSync } from 'node:zlib'
+import {
+  buildEventFolder,
+  extractPrizesFromInput,
+  extractRosterFromInput,
+  initEventFolder,
+  parseXlsxBuffer,
+  validateEventFolder,
+} from './lottery-pack.mjs'
+
+let workDir = ''
+
+beforeEach(() => {
+  workDir = mkdtempSync(join(tmpdir(), 'lottery-pack-test-'))
+})
+
+afterEach(() => {
+  if (workDir) rmSync(workDir, { recursive: true, force: true })
+})
+
+function buildSampleXlsxBuf() {
+  const files = [
+    {
+      name: 'xl/workbook.xml',
+      content: '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      content: '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    },
+    {
+      name: 'xl/sharedStrings.xml',
+      content: '<sst><si><t>员工工号</t></si><si><t>员工姓名</t></si><si><t>主部门</t></si><si><t>手机号</t></si><si><t>张伟</t></si><si><t>产品,平台部</t></si></sst>',
+    },
+    {
+      name: 'xl/worksheets/sheet1.xml',
+      content: `<worksheet><sheetData>
+        <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c></row>
+        <row r="2"><c r="A2" t="inlineStr"><is><t>D001</t></is></c><c r="B2" t="s"><v>4</v></c><c r="C2" t="s"><v>5</v></c><c r="D2"><v>13800138000</v></c></row>
+        <row r="3"><c r="A3" t="inlineStr"><is><t>D002</t></is></c><c r="B3" t="inlineStr"><is><t>李娜</t></is></c><c r="C3" t="inlineStr"><is><t>市场部</t></is></c><c r="D3"><v>13900139000</v></c></row>
+      </sheetData></worksheet>`,
+    },
+  ]
+
+  const localParts = []
+  const centralParts = []
+  let offset = 0
+  for (const f of files) {
+    const nameBuf = Buffer.from(f.name, 'utf8')
+    const rawBuf = Buffer.from(f.content, 'utf8')
+    const body = deflateRawSync(rawBuf)
+    const local = Buffer.alloc(30 + nameBuf.length + body.length)
+    local.writeUInt32LE(0x04034b50, 0)
+    local.writeUInt16LE(20, 4)
+    local.writeUInt16LE(8, 8)
+    local.writeUInt32LE(body.length, 18)
+    local.writeUInt32LE(rawBuf.length, 22)
+    local.writeUInt16LE(nameBuf.length, 26)
+    nameBuf.copy(local, 30)
+    body.copy(local, 30 + nameBuf.length)
+    localParts.push(local)
+
+    const central = Buffer.alloc(46 + nameBuf.length)
+    central.writeUInt32LE(0x02014b50, 0)
+    central.writeUInt16LE(20, 4)
+    central.writeUInt16LE(20, 6)
+    central.writeUInt16LE(8, 10)
+    central.writeUInt32LE(body.length, 20)
+    central.writeUInt32LE(rawBuf.length, 24)
+    central.writeUInt16LE(nameBuf.length, 28)
+    central.writeUInt32LE(offset, 42)
+    nameBuf.copy(central, 46)
+    centralParts.push(central)
+    offset += local.length
+  }
+  const cdSize = centralParts.reduce((s, b) => s + b.length, 0)
+  const eocd = Buffer.alloc(22)
+  eocd.writeUInt32LE(0x06054b50, 0)
+  eocd.writeUInt16LE(files.length, 8)
+  eocd.writeUInt16LE(files.length, 10)
+  eocd.writeUInt32LE(cdSize, 12)
+  eocd.writeUInt32LE(offset, 16)
+  return Buffer.concat([...localParts, ...centralParts, eocd])
+}
+
+describe('lottery-pack CLI 核心能力', () => {
+  it('init 创建的标准模板文件夹能直接通过 validate 校验', () => {
+    const outDir = join(workDir, 'tpl')
+    const initRes = initEventFolder(outDir, { preset: 'full', title: '测试模板' })
+    expect(initRes.createdFiles).toContain('event.json')
+    expect(initRes.createdFiles).toContain('roster.csv')
+    expect(initRes.createdFiles).toContain('prizes.csv')
+
+    const val = validateEventFolder(outDir)
+    expect(val.ok).toBe(true)
+    expect(val.errors).toEqual([])
+    expect(val.summary.rosterCount).toBe(6)
+    expect(val.summary.prizeCount).toBe(3)
+  })
+
+  it('解析钉钉/飞书样式 .xlsx 花名册，自动识别任意列序并剥离手机号敏感列', () => {
+    const xlsxPath = join(workDir, 'dingtalk.xlsx')
+    writeFileSync(xlsxPath, buildSampleXlsxBuf())
+    expect(parseXlsxBuffer(readFileSync(xlsxPath))).toHaveLength(3)
+
+    const extracted = extractRosterFromInput(xlsxPath)
+    expect(extracted.strippedSensitiveCols).toEqual(['手机号'])
+    expect(extracted.entries).toEqual([
+      { name: '张伟', employeeId: 'D001', department: '产品,平台部' },
+      { name: '李娜', employeeId: 'D002', department: '市场部' },
+    ])
+  })
+
+  it('原生识别飞书 Base NDJSON 与 Sheets +csv-get JSON（含 [row=N] 前缀）', () => {
+    const ndjsonPath = join(workDir, 'base.ndjson')
+    writeFileSync(ndjsonPath, [
+      JSON.stringify({ record_id: 'rec1', fields: { 姓名: [{ text: '陈一' }], 工号: 'F01', 部门: '工程部', 邮箱: 'a@b.com' } }),
+      JSON.stringify({ record_id: 'rec2', fields: { 姓名: [{ text: '陈二' }], 工号: 'F02', 部门: '设计部', 邮箱: 'c@d.com' } }),
+    ].join('\n'))
+    const fromBase = extractRosterFromInput(ndjsonPath)
+    expect(fromBase.strippedSensitiveCols).toEqual(['邮箱'])
+    expect(fromBase.entries).toEqual([
+      { name: '陈一', employeeId: 'F01', department: '工程部' },
+      { name: '陈二', employeeId: 'F02', department: '设计部' },
+    ])
+
+    const sheetJsonPath = join(workDir, 'sheet.json')
+    writeFileSync(sheetJsonPath, JSON.stringify({
+      ok: true,
+      data: {
+        annotated_csv: '[row=1] 名称,总数,每轮抽取,揭晓节奏\n[row=2] 特等奖,1,1,隆重\n[row=3] 幸运奖,5,5,简洁',
+      },
+    }))
+    const prizes = extractPrizesFromInput(sheetJsonPath)
+    expect(prizes).toEqual([
+      { name: '特等奖', count: 1, everyTimeGet: 1, presentation: 'ceremonial' },
+      { name: '幸运奖', count: 5, everyTimeGet: 5, presentation: 'standard' },
+    ])
+  })
+
+  it('build 组装完整目录：敏感列脱敏、头像工号优先防重名错配、增量 --merge 保留已有字段', async () => {
+    const rawDir = join(workDir, 'raw')
+    const avatarsSrc = join(rawDir, 'photos')
+    const prizesSrc = join(rawDir, 'prize-pics')
+    mkdirSync(avatarsSrc, { recursive: true })
+    mkdirSync(prizesSrc, { recursive: true })
+
+    writeFileSync(join(rawDir, 'roster.csv'), '姓名,工号,部门,手机号\n张伟,E001,研发部,13800001111\n张伟,E002,市场部,13800002222\n李娜,E003,设计部,13800003333\n')
+    writeFileSync(join(rawDir, 'prizes.csv'), '名称,总数,每轮抽取\n大奖,1,1\n二等奖,2,2\n')
+    writeFileSync(join(avatarsSrc, 'E001.jpg'), 'jpg1')
+    writeFileSync(join(avatarsSrc, '张伟.jpg'), 'ambiguous')
+    writeFileSync(join(avatarsSrc, '李娜.png'), 'png3')
+    writeFileSync(join(prizesSrc, '大奖.png'), 'prize-img')
+
+    const outDir = join(workDir, 'pack')
+    const { report, validation } = await buildEventFolder({
+      out: outDir,
+      roster: join(rawDir, 'roster.csv'),
+      prizes: join(rawDir, 'prizes.csv'),
+      avatarsDir: avatarsSrc,
+      prizesDir: prizesSrc,
+      title: '测试活动',
+      theme: 'festive',
+    })
+
+    expect(validation.ok).toBe(true)
+    expect(report.strippedSensitiveCols).toEqual(['手机号'])
+    expect(report.avatarsMatched).toBe(2)
+    expect(report.avatarsAmbiguous).toEqual(['张伟'])
+    expect(report.prizesImagesMatched).toBe(1)
+
+    const rosterCsv = readFileSync(join(outDir, 'roster.csv'), 'utf8')
+    expect(rosterCsv).not.toContain('13800001111')
+    expect(rosterCsv).toContain('avatars/E001.jpg')
+    expect(rosterCsv).toContain('avatars/李娜.png')
+
+    // 增量更新只改 musicPreset，保留已有 headerTitle 与 theme
+    await buildEventFolder({ out: outDir, merge: true, musicPreset: 'neo-chinese' })
+    const eventJson = JSON.parse(readFileSync(join(outDir, 'event.json'), 'utf8'))
+    expect(eventJson).toEqual({
+      headerTitle: '测试活动',
+      theme: 'festive',
+      musicPreset: 'neo-chinese',
+    })
+  })
+
+  it('校验拦截奖品总数大于名单人数', async () => {
+    const outDir = join(workDir, 'bad')
+    mkdirSync(outDir, { recursive: true })
+    writeFileSync(join(outDir, 'roster.csv'), '姓名\n甲\n乙\n')
+    writeFileSync(join(outDir, 'prizes.csv'), '名称,总数\n大奖,5\n')
+    const val = validateEventFolder(outDir)
+    expect(val.ok).toBe(false)
+    expect(val.errors.some(e => e.includes('超过名单人数'))).toBe(true)
+  })
+})
