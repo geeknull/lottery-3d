@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { putImage, getImage, getManyImages, deleteImage, gcImages, isImageRef } from './image-store'
+import { putImage, putManyImages, getImage, getManyImages, deleteImage, gcImages, isImageRef } from './image-store'
 
 const DATA_A = 'data:image/png;base64,AAAA'
 const DATA_B = 'data:image/jpeg;base64,BBBB'
@@ -58,12 +58,15 @@ describe('putImage / getImage', () => {
 
 describe('getManyImages', () => {
   it('批量取回，跳过非引用，缺失的不入结果', async () => {
-    const a = await putImage(DATA_A)
-    const b = await putImage(DATA_B)
+    const [a, b] = await putManyImages([DATA_A, DATA_B])
     const map = await getManyImages([a, b, 'http://x/a.png', 'idb:missing'])
     expect(map.size).toBe(2)
     expect(map.get(a)).toBe(DATA_A)
     expect(map.get(b)).toBe(DATA_B)
+  })
+
+  it('空数组 putManyImages 返回空数组', async () => {
+    expect(await putManyImages([])).toEqual([])
   })
 })
 

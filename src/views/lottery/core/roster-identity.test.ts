@@ -113,6 +113,16 @@ describe('名单回写文本：往返', () => {
     expect(text).toBe('姓名,工号,部门\n张三,,\n李四,A2,')
     expect(parseRosterEntries(text)).toEqual([{ name: '张三' }, { name: '李四', employeeId: 'A2' }])
   })
+
+  it('支持 RFC 4180 带逗号的部门名与 idb: 头像引用往返', () => {
+    const roster: RosterEntry[] = [
+      { name: '张伟', employeeId: 'E001', department: '研发部,平台组', avatar: 'idb:avatar-1' },
+      { name: '李娜', employeeId: 'E002', department: '市场"品牌"部' },
+    ]
+    const text = rosterEntriesToText(roster)
+    expect(text).toContain('"研发部,平台组"')
+    expect(parseRosterEntries(text)).toEqual(roster)
+  })
 })
 
 describe('rosterTextHints', () => {

@@ -36,6 +36,18 @@ export async function putImage(dataUrl: string): Promise<string> {
   return ref
 }
 
+// 单事务批量存入多张图片，返回与输入同序的 `idb:<id>` 引用数组（大名单头像一次落盘，避免数百次独立事务）。
+export async function putManyImages(dataUrls: string[]): Promise<string[]> {
+  if (dataUrls.length === 0) return []
+  const refs = dataUrls.map(() => REF_PREFIX + genImageId())
+  await withStore.transaction('readwrite', store => {
+    dataUrls.forEach((dataUrl, i) => {
+      store.put(dataUrl, refs[i])
+    })
+  })
+  return refs
+}
+
 // 按引用取回 dataURL，取不到（非引用 / 不存在）返回 null
 export async function getImage(ref: string): Promise<string | null> {
   if (!isImageRef(ref)) {
@@ -45,18 +57,24 @@ export async function getImage(ref: string): Promise<string | null> {
   return v ?? null
 }
 
-// 批量取回：跳过非引用，缺失的不放进结果
+// 单事务批量取回：跳过非引用，缺失的不放进结果
 export async function getManyImages(refs: string[]): Promise<Map<string, string>> {
-  const map = new Map<string, string>()
-  for (const ref of refs) {
-    if (isImageRef(ref)) {
-      const v = await getImage(ref)
-      if (v != null) {
-        map.set(ref, v)
+  const uniqueRefs = [...new Set(refs.filter(isImageRef))]
+  if (uniqueRefs.length === 0) {
+    return new Map()
+  }
+  return withStore.transaction('readonly', store => {
+    const map = new Map<string, string>()
+    for (const ref of uniqueRefs) {
+      const req = store.get(ref)
+      req.onsuccess = () => {
+        if (typeof req.result === 'string') {
+          map.set(ref, req.result)
+        }
       }
     }
-  }
-  return map
+    return map
+  })
 }
 
 export async function deleteImage(ref: string): Promise<void> {
@@ -66,13 +84,17 @@ export async function deleteImage(ref: string): Promise<void> {
   await withStore('readwrite', store => store.delete(ref))
 }
 
-// 垃圾回收：删除所有不在 usedRefs 里的图片（配置不再引用的）
+// 垃圾回收：单事务删除所有不在 usedRefs 里的图片（配置不再引用的）
 export async function gcImages(usedRefs: string[]): Promise<void> {
   const used = new Set(usedRefs.filter(isImageRef))
-  const keys = await withStore<IDBValidKey[]>('readonly', store => store.getAllKeys())
-  for (const key of keys) {
-    if (typeof key === 'string' && !used.has(key)) {
-      await withStore('readwrite', store => store.delete(key))
+  await withStore.transaction('readwrite', store => {
+    const req = store.getAllKeys()
+    req.onsuccess = () => {
+      for (const key of req.result) {
+        if (typeof key === 'string' && !used.has(key)) {
+          store.delete(key)
+        }
+      }
     }
-  }
+  })
 }

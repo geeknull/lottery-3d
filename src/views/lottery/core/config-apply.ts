@@ -1,8 +1,8 @@
 import lotteryConfig from './lottery-config'
 import { configHash, isPrizePresentation, normalizeRoster, parseRosterEntries, saveUserConfig } from './config-store'
 import type { PrizeConfig, RosterEntry, UserLotteryConfig } from './config-store'
-import { persistConfigImages } from './config-images'
-import { gcImages, isImageRef } from './image-store'
+import { collectConfigImageRefs, persistConfigImages } from './config-images'
+import { gcImages } from './image-store'
 import { isRehearsal } from './rehearsal'
 
 interface ConfigDraft {
@@ -77,7 +77,7 @@ export function createConfigApplication(dependencies: ApplicationDependencies) {
       }
       if (!dependencies.save(persisted)) throw new Error('配置保存失败：本地存储空间可能已满，请精简后重试')
       if (reset) dependencies.clearProgress()
-      await dependencies.collectImages(persisted.prizes.map(prize => prize.img).filter(isImageRef)).catch(() => {})
+      await dependencies.collectImages(collectConfigImageRefs(persisted)).catch(() => {})
       dependencies.reload()
       return 'applied'
     } finally {
