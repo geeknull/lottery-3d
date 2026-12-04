@@ -107,7 +107,7 @@ test('配置面板贴入 emoji 开头的名字不会让页面白屏', async ({ p
 test('导入 GBK 编码的名单文件后姓名正确', async ({ page }) => {
   await gotoFresh(page)
   await page.locator('.config-btn').click()
-  await page.locator('.lottery-config-panel input[accept=".txt,.csv"]').setInputFiles({
+  await page.locator('.lottery-config-panel input[accept=".txt,.csv,.xlsx"]').setInputFiles({
     name: 'roster.csv',
     mimeType: 'text/csv',
     // GBK 编码的「张三\n李四」

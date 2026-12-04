@@ -179,6 +179,71 @@
     }
   }
 
+  .folder-import-card-section {
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-bright);
+    }
+  }
+
+  .folder-dropzone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--border-mid);
+    background: rgba(var(--accent-glow-rgb), 0.05);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+
+    &.is-dragging {
+      border-color: var(--accent);
+      background: rgba(var(--accent-glow-rgb), 0.14);
+    }
+
+    .folder-dropzone-text {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 200px;
+      flex: 1;
+
+      strong {
+        font-size: 13px;
+        color: var(--text-bright);
+      }
+
+      span {
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+    }
+
+    .folder-dropzone-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .folder-pick-btn {
+      font-weight: 600;
+      color: var(--cta-text);
+      background: var(--cta-bg);
+      border-color: var(--cta-border);
+
+      &:hover:not(:disabled) {
+        background: var(--cta-bg-hover);
+      }
+    }
+  }
+
   .field-hint {
     color: var(--text-muted);
     font-size: 12px;

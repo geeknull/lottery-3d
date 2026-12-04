@@ -1,15 +1,16 @@
-import { useRef, useState, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
 import lotteryConfig from '../core/lottery-config'
 import {
-  clearUserConfig, loadUserConfig, parseRosterText, parseRosterEntries, rosterTextHints, hasRosterIdentity,
+  clearUserConfig, configHash, loadUserConfig, parseRosterText, parseRosterEntries, rosterTextHints, hasRosterIdentity,
   rosterEntriesToText, decodeTextFile, parseConfigJson, exportConfigFile, exportWinnersCsv, exportRejectedProgress,
   PERF_WARN_ROSTER,
 } from '../core/config-store'
 import type { PrizeConfig, UserLotteryConfig } from '../core/config-store'
 import { toast, appConfirm } from './feedback'
 import { compressImageToDataUrl } from '../core/image-utils'
-import { persistConfigImages, inlineConfigImages } from '../core/config-images'
+import { collectConfigImageRefs, persistConfigImages, inlineConfigImages } from '../core/config-images'
 import { isImageRef } from '../core/image-store'
+import { formatCsvField } from '../core/csv'
 import { configChangesProgress, currentResetConfirmMessage, describeProgressReset, makeConfigApplication, prepareConfig, shortResetReasons } from '../core/config-apply'
 import { isSoundEnabled, setSoundEnabled } from '../core/lottery-sound'
 import { isCountdownEnabled, setCountdownEnabled } from '../core/lottery-countdown'
@@ -24,7 +25,17 @@ import {
   toggleMusic,
   type MusicPresetId,
 } from '../core/lottery-music'
+import { getActiveTheme } from '../core/lottery-theme'
+import { getStageAppearance } from '../core/stage-appearance'
 import { AVATAR_STYLES, DEFAULT_AVATAR_STYLE, AVATAR_HEAVY_WARN, generateAvatarFor } from '../core/avatar-styles'
+import {
+  collectDroppedFolderFiles,
+  normalizeFolderFiles,
+  parseEventFolder,
+} from '../core/event-folder-import'
+import type { FolderFileEntry, FolderImportBaseline, ParsedFolderPackage } from '../core/event-folder-import'
+import { downloadEventFolderTemplate } from '../core/event-folder-template'
+import LotteryFolderImportModal from './LotteryFolderImportModal'
 import { useOnEscape } from './useOnEscape'
 import './lottery-config-panel.scss'
 
@@ -42,7 +53,12 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 export default function LotteryConfigPanel({ onClose }: Props) {
-  useOnEscape(onClose)
+  const [folderImportPkg, setFolderImportPkg] = useState<ParsedFolderPackage | null>(null)
+  const [folderDragging, setFolderDragging] = useState(false)
+  const [folderParsing, setFolderParsing] = useState(false)
+  useOnEscape(() => {
+    if (!folderImportPkg) onClose()
+  })
   // 初始值取当前生效的配置（用户配置或内置默认）
   const [title, setTitle] = useState(lotteryConfig.headerTitle)
   const [prizes, setPrizes] = useState<PrizeConfig[]>(() =>
@@ -66,6 +82,14 @@ export default function LotteryConfigPanel({ onClose }: Props) {
   const rosterFileRef = useRef<HTMLInputElement>(null)
   const configFileRef = useRef<HTMLInputElement>(null)
   const musicFileRef = useRef<HTMLInputElement>(null)
+  const folderInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const input = folderInputRef.current
+    if (input) {
+      input.webkitdirectory = true
+    }
+  }, [])
   // 确认框写清会清空什么、是哪些改动导致的（例如修改工号）
   const applyConfig = useMemo(() => makeConfigApplication(config =>
     appConfirm(currentResetConfirmMessage(config), { confirmText: '保存并应用' }),
@@ -130,13 +154,13 @@ export default function LotteryConfigPanel({ onClose }: Props) {
     const cfg = buildConfig()
     if (!cfg) return
     const persisted = await persistConfigImages(cfg) // 统一成 idb 引用形态
-    const hasImg = persisted.prizes.some(p => isImageRef(p.img))
+    const hasImg = collectConfigImageRefs(persisted).length > 0
     if (!hasImg) {
       exportConfigFile(persisted)
       return
     }
     const inline = await appConfirm(
-      '配置含奖品图，是否把图片一起打包进文件？\n打包后文件较大、但可直接发给他人使用；选「仅引用」文件小，换设备导入会缺图。',
+      '配置含奖品图或自定义头像，是否把图片一起打包进文件？\n打包后文件较大、但可直接发给他人使用；选「仅引用」文件小，换设备导入会缺图。',
       { confirmText: '打包图片', cancelText: '仅引用' },
     )
     exportConfigFile(inline ? await inlineConfigImages(persisted) : persisted)
@@ -171,6 +195,23 @@ export default function LotteryConfigPanel({ onClose }: Props) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    const lowerName = file.name.toLowerCase()
+    if (lowerName.endsWith('.xlsx')) {
+      try {
+        const { parseXlsxToRows } = await import('../core/xlsx-reader')
+        const rows = await parseXlsxToRows(await file.arrayBuffer())
+        const text = rows.map(row => row.map(formatCsvField).join(',')).join('\n')
+        const entries = parseRosterEntries(text)
+        if (entries.length === 0) {
+          toast('表格里没有解析出任何名字')
+          return
+        }
+        setRosterText(rosterEntriesToText(entries))
+      } catch (err) {
+        toast(err instanceof Error ? err.message : 'Excel 文件解析失败，请另存为 .csv 后重试', 8000)
+      }
+      return
+    }
     const text = decodeTextFile(await file.arrayBuffer())
     const entries = parseRosterEntries(text)
     if (entries.length === 0) {
@@ -179,6 +220,85 @@ export default function LotteryConfigPanel({ onClose }: Props) {
     }
     setRosterText(rosterEntriesToText(entries))
     if (text.includes('\ufffd')) toast('部分字符无法识别，请检查名单，或把文件另存为 UTF-8 后重新导入', 8000)
+  }
+
+  function buildCurrentBaseline(): FolderImportBaseline {
+    const stored = loadUserConfig()
+    const currentConfig: UserLotteryConfig = stored ?? {
+      version: 1,
+      headerTitle: lotteryConfig.headerTitle,
+      prizes: lotteryConfig.prizeList.map(p => ({
+        name: p.name,
+        count: p.count,
+        everyTimeGet: p.everyTimeGet,
+        ...(p.img ? { img: p.img } : {}),
+        ...(p.presentation ? { presentation: p.presentation } : {}),
+      })),
+      roster: lotteryConfig.cardList.map(c => (
+        c.employeeId || c.department
+          ? { name: c.name, ...(c.employeeId ? { employeeId: c.employeeId } : {}), ...(c.department ? { department: c.department } : {}) }
+          : c.name
+      )),
+      avatarStyle: DEFAULT_AVATAR_STYLE,
+    }
+    return {
+      config: currentConfig,
+      activeHash: configHash(lotteryConfig.headerTitle, lotteryConfig.prizeList, lotteryConfig.cardList),
+      theme: getActiveTheme(),
+      appearance: getStageAppearance(),
+      musicPreset,
+      sound: isSoundEnabled(),
+      countdown: isCountdownEnabled(),
+      hasCustomMusic: hasCustomMusic(),
+      progress: {
+        winners: lotteryConfig.cardListWinAll.length,
+        draws: lotteryConfig.drawLog.length,
+      },
+    }
+  }
+
+  async function openFolderPreview(folderName: string, entries: FolderFileEntry[]) {
+    if (entries.length === 0) {
+      toast('所选文件夹内没有可读取的文件')
+      return
+    }
+    setFolderParsing(true)
+    try {
+      const pkg = await parseEventFolder(entries, folderName)
+      setFolderImportPkg(pkg)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '读取活动文件夹失败', 8000)
+    } finally {
+      setFolderParsing(false)
+    }
+  }
+
+  async function handleFolderInput(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    const { folderName, entries } = normalizeFolderFiles(files)
+    e.target.value = ''
+    await openFolderPreview(folderName, entries)
+  }
+
+  async function handleFolderDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault()
+    setFolderDragging(false)
+    try {
+      const { folderName, entries } = await collectDroppedFolderFiles(e.dataTransfer)
+      await openFolderPreview(folderName, entries)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '读取拖入文件夹失败，请改用「选择活动文件夹」按钮', 8000)
+    }
+  }
+
+  function handleFolderAppliedWithoutReload(summary: string) {
+    setFolderImportPkg(null)
+    setSoundOn(isSoundEnabled())
+    setCountdownOn(isCountdownEnabled())
+    setCustomMusic(hasCustomMusic())
+    void refreshMusicSource()
+    toast(summary, 5000)
   }
 
   async function handleConfigFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -234,6 +354,46 @@ export default function LotteryConfigPanel({ onClose }: Props) {
 
         <div className="config-layout">
           <div className="config-main">
+            <section className="folder-import-card-section">
+              <h3>活动文件夹批量导入</h3>
+              <p className="field-hint">
+                准备一个本地文件夹，<strong>放什么就覆盖什么，没放的保持现状</strong>。支持 <code>event.json</code>、<code>prizes.csv/.xlsx</code>、<code>roster.csv/.xlsx/.txt</code>、<code>prizes/</code>、<code>avatars/</code> 与 <code>bgm.*</code>，导入前会列出完整变更预览。
+              </p>
+              <div
+                className={'folder-dropzone' + (folderDragging ? ' is-dragging' : '')}
+                onDragOver={e => { e.preventDefault(); setFolderDragging(true) }}
+                onDragLeave={e => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFolderDragging(false)
+                }}
+                onDrop={e => void handleFolderDrop(e)}
+              >
+                <div className="folder-dropzone-text">
+                  <strong>{folderParsing ? '正在解析文件夹…' : '拖入活动文件夹到此处，或点击下方按钮选择'}</strong>
+                  <span>员工头像与奖品图会自动压缩并存入本机离线图片库，断网也能正常展示。</span>
+                </div>
+                <div className="folder-dropzone-actions">
+                  <button
+                    type="button"
+                    className="folder-pick-btn"
+                    disabled={folderParsing}
+                    onClick={() => folderInputRef.current?.click()}
+                  >
+                    {folderParsing ? '解析中…' : '选择活动文件夹'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadEventFolderTemplate()
+                      toast('已下载活动文件夹模板，解压后按需修改并拖入导入')
+                    }}
+                  >
+                    下载文件夹模板
+                  </button>
+                  <input ref={folderInputRef} type="file" multiple hidden onChange={handleFolderInput} />
+                </div>
+              </div>
+            </section>
+
             <section>
               <h3>活动标题</h3>
               <input className="title-input" value={title} onChange={e => setTitle(e.target.value)} />
@@ -383,11 +543,11 @@ export default function LotteryConfigPanel({ onClose }: Props) {
               </h3>
               <p className="field-hint">
                 每行一个人：「名字」或「名字,头像链接」（http(s) 或 data:image 链接才识别为头像，没有头像时按名字自动生成）。
-                可直接从 Excel 整列复制后粘贴（第二列不是链接时只取名字）。文件导入支持 .txt / .csv（UTF-8 或 GBK 编码），规则相同。
+                可直接从 Excel 整列复制后粘贴（第二列不是链接时只取名字）。文件导入支持 .txt / .csv / .xlsx（自动识别 UTF-8、UTF-16 或 GBK 编码）。
               </p>
               <p className="field-hint roster-identity-hint">
                 要带工号、部门：首行写表头，如「姓名,工号,部门」（也认 名字、编号、头像，英文 name、employee_id、department、avatar），列顺序随意，头像列放最后。
-                工号用来区分同名的人，修改工号会重置进度；部门只用于展示和导出。不支持带双引号的 CSV 单元格（部门名不能含逗号）。
+                工号用来区分同名的人，修改工号会重置进度；部门只用于展示和导出。支持带双引号的 CSV 单元格（如含逗号的部门名）。
               </p>
               {dupCount > 0 && (
                 <p className="field-hint roster-duplicate-hint">
@@ -413,8 +573,8 @@ export default function LotteryConfigPanel({ onClose }: Props) {
                 placeholder={'张三\n李四\n王五'}
               />
               <div>
-                <button type="button" onClick={() => rosterFileRef.current?.click()}>从文件导入名单（.txt / .csv）</button>
-                <input ref={rosterFileRef} type="file" accept=".txt,.csv" hidden onChange={handleRosterFile} />
+                <button type="button" onClick={() => rosterFileRef.current?.click()}>从文件导入名单（.txt / .csv / .xlsx）</button>
+                <input ref={rosterFileRef} type="file" accept=".txt,.csv,.xlsx" hidden onChange={handleRosterFile} />
               </div>
             </section>
           </div>
@@ -448,6 +608,14 @@ export default function LotteryConfigPanel({ onClose }: Props) {
           </div>
         </footer>
       </div>
+      {folderImportPkg && (
+        <LotteryFolderImportModal
+          pkg={folderImportPkg}
+          baseline={buildCurrentBaseline()}
+          onClose={() => setFolderImportPkg(null)}
+          onAppliedWithoutReload={handleFolderAppliedWithoutReload}
+        />
+      )}
     </div>
   )
 }
