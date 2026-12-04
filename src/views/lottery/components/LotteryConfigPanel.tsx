@@ -36,6 +36,7 @@ import {
 import type { FolderFileEntry, FolderImportBaseline, ParsedFolderPackage } from '../core/event-folder-import'
 import { downloadEventFolderTemplate } from '../core/event-folder-template'
 import LotteryFolderImportModal from './LotteryFolderImportModal'
+import LotterySkillDialog from './LotterySkillDialog'
 import { useOnEscape } from './useOnEscape'
 import './lottery-config-panel.scss'
 
@@ -54,10 +55,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 export default function LotteryConfigPanel({ onClose }: Props) {
   const [folderImportPkg, setFolderImportPkg] = useState<ParsedFolderPackage | null>(null)
+  const [showSkillDialog, setShowSkillDialog] = useState(false)
   const [folderDragging, setFolderDragging] = useState(false)
   const [folderParsing, setFolderParsing] = useState(false)
   useOnEscape(() => {
-    if (!folderImportPkg) onClose()
+    if (!folderImportPkg && !showSkillDialog) onClose()
   })
   // 初始值取当前生效的配置（用户配置或内置默认）
   const [title, setTitle] = useState(lotteryConfig.headerTitle)
@@ -389,6 +391,12 @@ export default function LotteryConfigPanel({ onClose }: Props) {
                   >
                     下载文件夹模板
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSkillDialog(true)}
+                  >
+                    获取 AI 导入技能
+                  </button>
                   <input ref={folderInputRef} type="file" multiple hidden onChange={handleFolderInput} />
                 </div>
               </div>
@@ -615,6 +623,9 @@ export default function LotteryConfigPanel({ onClose }: Props) {
           onClose={() => setFolderImportPkg(null)}
           onAppliedWithoutReload={handleFolderAppliedWithoutReload}
         />
+      )}
+      {showSkillDialog && (
+        <LotterySkillDialog onClose={() => setShowSkillDialog(false)} />
       )}
     </div>
   )

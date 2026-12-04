@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import {
+  buildSkillDistributionAssets,
+  SKILL_INSTALL_DOC_FILENAME,
+  SKILL_ZIP_FILENAME,
+} from './scripts/pack-skill.mjs'
 
 // public/ 下的图标文件名固定（Vite 不给它们加 hash）。引用时带上 ?v=<内容 hash>：
 // 图标一改就是新网址，浏览器 HTTP 缓存、favicon 缓存和 CDN 都会当成新文件。
@@ -24,6 +29,37 @@ export default defineConfig({
         (out, file) => out.replaceAll(`href="./${file}"`, `href="./${versioned(file)}"`),
         html,
       ),
+    },
+    // 构建时与开发服务器自动提供 lottery-3d-import 技能包直链与 Agent 自动安装说明，
+    // 不向 Git 仓库提交二进制 .zip，且不进入下方 Workbox globPatterns 预缓存列表。
+    {
+      name: 'skill-distribution-assets',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const urlPath = (req.url ?? '').split('?')[0]
+          if (urlPath.endsWith(`/${SKILL_ZIP_FILENAME}`)) {
+            const { zip } = buildSkillDistributionAssets()
+            res.setHeader('Content-Type', 'application/zip')
+            res.setHeader('Content-Disposition', `attachment; filename="${SKILL_ZIP_FILENAME}"`)
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(zip)
+            return
+          }
+          if (urlPath.endsWith(`/${SKILL_INSTALL_DOC_FILENAME}`)) {
+            const { installMd } = buildSkillDistributionAssets()
+            res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(installMd)
+            return
+          }
+          next()
+        })
+      },
+      generateBundle() {
+        const { zip, installMd } = buildSkillDistributionAssets()
+        this.emitFile({ type: 'asset', fileName: SKILL_ZIP_FILENAME, source: zip })
+        this.emitFile({ type: 'asset', fileName: SKILL_INSTALL_DOC_FILENAME, source: installMd })
+      },
     },
     // PWA：年会现场断网也能打开（资源全量预缓存）。
     // 用 prompt 而非 autoUpdate：由 pwa-update.ts 按 release-notes.json 的 breaking 标志分流——

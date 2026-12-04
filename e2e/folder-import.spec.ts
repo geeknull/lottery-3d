@@ -87,3 +87,37 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   const card1Src = await page.locator('.element[data-card-id="张伟-2"] img.card-avatar').getAttribute('src')
   expect(card1Src).toMatch(/^data:image\/jpeg;base64,/)
 })
+
+test('配置面板获取 AI 导入技能：支持下载无嵌套 Skill 压缩包、展示自动安装 Prompt 且 Escape 不穿透', async ({ page, request }, testInfo) => {
+  await gotoFresh(page)
+  await page.locator('.config-btn').click()
+  await page.getByRole('button', { name: '获取 AI 导入技能', exact: true }).click()
+
+  const dialog = page.locator('.skill-dialog-shell')
+  await expect(dialog).toBeVisible()
+  const promptText = await dialog.locator('textarea.skill-prompt-box').inputValue()
+  expect(promptText).toContain('https://lottery.geeknull.cn/install-skill.md')
+  expect(promptText).toContain('https://lottery.geeknull.cn/lottery-3d-import-skill.zip')
+
+  // 真实点击下载 Skill 压缩包，校验魔数且根目录含 SKILL.md
+  const skillDownload = page.waitForEvent('download')
+  await dialog.locator('a.skill-primary-link').click()
+  const dl = await skillDownload
+  expect(dl.suggestedFilename()).toBe('lottery-3d-import-skill.zip')
+  const zipPath = testInfo.outputPath('lottery-3d-import-skill.zip')
+  await dl.saveAs(zipPath)
+  const zipBuf = await readFile(zipPath)
+  expect(zipBuf[0]).toBe(0x50)
+  expect(zipBuf[1]).toBe(0x4b)
+  expect(zipBuf.toString('utf8')).toContain('SKILL.md')
+
+  // 校验随站提供的 install-skill.md 可访问
+  const docRes = await request.get('/install-skill.md')
+  expect(docRes.status()).toBe(200)
+  expect(await docRes.text()).toContain('lottery-3d-import-skill.zip')
+
+  // Escape 只关闭技能弹窗，保留底层配置面板
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.lottery-config-panel')).toBeVisible()
+})
