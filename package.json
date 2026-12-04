@@ -18,7 +18,8 @@
     "e2e:pwa": "playwright test --config playwright.pwa.config.ts",
     "type-check": "tsc --noEmit",
     "lint": "oxlint . && eslint .",
-    "lint:fix": "oxlint . --fix && eslint . --fix"
+    "lint:fix": "oxlint . --fix && eslint . --fix",
+    "check:docs": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@dicebear/collection": "^9.4.2",
