@@ -2,7 +2,7 @@
 // 语义 Token 负责背景光影、毛砂表面、卡片/中奖荣誉卡材质、主按钮与边框；
 // 同时保留 --accent-*-rgb / --hud-bg-rgb / --prize-mark-rgb 等基础三元组供透明叠加。
 :root {
-  // 深空极光（默认，原赛博青升级版）
+  // 深空极光（默认主题）
   --stage-bg-deep: #040911;
   --stage-bg-mid: #081523;
   --stage-glow-top: rgba(56, 189, 248, 0.16);

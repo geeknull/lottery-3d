@@ -1,5 +1,5 @@
 // 本页内是否打开过公证卡、是否已经提醒过。只存在内存里，不进存档：
-// 刷新后可能再提醒一次（决策 014 #2）。
+// 刷新后可能再提醒一次，见 docs/fairness-and-verification.md「开抽前公证卡与防泄露设计」。
 let shown = false
 let reminded = false
 

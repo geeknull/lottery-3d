@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   verify:
-    # 默认 CI 仅跑最核心的极速校验（lint / 单测 / 类型检查与生产构建）；
+    # 默认 CI 仅跑最核心的极速校验（lint / 文档防回退 / 单测 / 类型检查与生产构建）；
     # E2E 测试拆至 .github/workflows/e2e.yml 按需触发，避免每次推送都被浏览器安装与 3D 用例拖慢。
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,6 +33,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm check:docs
       - run: pnpm test
       # 按本次 push 的提交生成 release-notes.json，随 dist 部署（不 commit 回仓、不打 tag）
       - run: node scripts/gen-release-notes.mjs

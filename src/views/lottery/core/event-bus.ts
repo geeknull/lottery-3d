@@ -1,7 +1,7 @@
 import mitt from 'mitt'
 import type { Card } from './lottery-types'
 
-// 替代 Vue 2 时代挂在 Vue.prototype.$bus 上的事件总线
+// 跨模块事件总线（场景初始化、揭晓、轮播、旋转、倒计时、存储与多窗口过期通知）
 export const bus = mitt<{
   'lottery-3d-init': undefined
   'lottery-win-reveal': { prizeName: string; prizeImg?: string; winners: Card[] } // 中奖卡片飞出定格后触发（彩带庆祝 + 揭晓横幅）

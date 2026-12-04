@@ -4,7 +4,7 @@ import type { RosterEntry } from './config-store'
 
 const hasIdentityKey = (entries: RosterEntry[]) => entries.some(entry => 'employeeId' in entry || 'department' in entry)
 
-// 设计 013“原型结论”列出的 9 种旧格式输入。期望值是基线 4f3b0a9 的 parseRosterEntries 输出。
+// 9 种无表头旧格式输入回归样本，期望值为基线 4f3b0a9 的 parseRosterEntries 输出，见 docs/fairness-and-verification.md「名单解析与参与者身份列」。
 const LEGACY: [string, string, RosterEntry[]][] = [
   ['纯名字', '张三\n李四', [{ name: '张三' }, { name: '李四' }]],
   ['名字,链接', '张三,https://a.com/a.png\n李四', [{ name: '张三', avatar: 'https://a.com/a.png' }, { name: '李四' }]],
