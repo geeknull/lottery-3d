@@ -41,15 +41,15 @@ export default function LotterySkillDialog({ onClose }: Props) {
       className="skill-dialog-backdrop"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="skill-dialog-shell" role="dialog" aria-modal="true" aria-label="获取 AI 导入技能">
+      <div className="skill-dialog-shell" role="dialog" aria-modal="true" aria-label="数据导入 Skill">
         <header className="skill-dialog-header">
           <div>
-            <h3>AI 数据导入技能（lottery-3d-import）</h3>
+            <h3>数据导入 Skill（lottery-3d-import）</h3>
             <p className="skill-dialog-sub">
               让 WorkBuddy、Claude Code、Codex、Cursor 等 AI 助手帮你清洗 Excel / 飞书 / 钉钉 / 企业微信名单并自动生成活动文件夹（自动剥离手机号等敏感列）。
             </p>
           </div>
-          <button type="button" className="skill-dialog-close" aria-label="关闭技能弹窗" onClick={onClose}>
+          <button type="button" className="skill-dialog-close" aria-label="关闭 Skill 弹窗" onClick={onClose}>
             ✖
           </button>
         </header>

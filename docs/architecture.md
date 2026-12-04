@@ -82,7 +82,7 @@ stateDiagram-v2
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。
   - `idleSway`（默认 `true`）：平铺墙待机时通过容器属性 `data-table-sway` 驱动纯 CSS GPU 轻晃动，不改动相机也不触发 `renderer.render`，大名单（≥ 500 人）、拖拽或减少动态效果下自动停稳。
 - **球体待机环绕**（`src/views/lottery/3d/idle-orbit.ts`）：处于 `sphere` 布局且 `phase === 'idle'` 时，镜头约每 3 分钟缓慢环绕一圈；拖拽、滚轮或显式视角复位会暂停环绕，仅在重新完成一次球体布局后才重新允许。
-- **顶栏组织**（`src/views/lottery/components/Lottery.tsx`）：右上角常驻背景音乐、双屏控制、全屏、舞台外观、配置五个高频入口，其余能力（AI 导入技能、现场检查、独立彩排、可验证公平性、抽奖历史、GitHub 源码）收拢于「更多工具」下拉菜单。
+- **顶栏组织**（`src/views/lottery/components/Lottery.tsx`）：右上角常驻背景音乐、双屏控制、全屏、舞台外观、配置五个高频入口，其余能力（数据导入 Skill、现场检查、独立彩排、可验证公平性、抽奖历史、GitHub 源码）收拢于「更多工具」下拉菜单。
 - **动态背景音乐与联动音效**（`src/views/lottery/core/lottery-music.ts`、`src/views/lottery/core/lottery-music-synth.ts`、`src/views/lottery/core/lottery-sound.ts`、`src/views/lottery/core/lottery-audio-core.ts`）：优先循环播放用户上传至 IndexedDB 的自定义音频；无自定义音频时使用纯 Web Audio 动态编曲引擎（零外部音频文件，支持 `game-show` 综艺心跳、`neon-party` 霓虹派对、`neo-chinese` 国风新潮三套曲风，存于 `___lottery_music_preset___`，不参与 `configHash`），并订阅 `lottery-status.ts` 在待机、滚动加速与开奖爆发间自动变奏；开奖高潮约 5.5 秒后平滑回落到暖场氛围。抽奖滚动滴答与开奖揭晓音效随所选曲风自动匹配音色，全部 Web Audio 异常静默降级。
 
 ## 头像生成与防白屏策略

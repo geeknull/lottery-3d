@@ -182,7 +182,7 @@ export default function Lottery() {
               type="button"
               className={'hud-btn more-btn' + (showMore ? ' open' : '')}
               data-label="更多工具"
-              title="更多工具（AI 导入技能、现场检查、彩排、公平性、历史）"
+              title="更多工具（数据导入 Skill、现场检查、彩排、公平性、历史）"
               aria-label="更多工具"
               aria-expanded={showMore}
               aria-haspopup="menu"
@@ -200,7 +200,7 @@ export default function Lottery() {
                   type="button"
                   role="menuitem"
                   className="more-menu-item skill-btn"
-                  aria-label="获取 AI 导入技能"
+                  aria-label="数据导入 Skill"
                   onClick={() => { setShowMore(false); setShowAppearance(false); setShowSkill(true) }}
                 >
                   <span className="more-menu-main">
@@ -208,9 +208,9 @@ export default function Lottery() {
                       <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
                       <path d="M18.5 3.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
                     </svg>
-                    <span>AI 导入技能</span>
+                    <span>数据导入 Skill</span>
                   </span>
-                  <small>WorkBuddy / Agent</small>
+                  <small>WorkBuddy / Claude Code</small>
                 </button>
                 <button
                   type="button"

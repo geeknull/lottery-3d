@@ -1,4 +1,4 @@
-// AI 导入技能（lottery-3d-import）的下载地址、公网分享链接与自动安装 Prompt 构造。
+// 数据导入 Skill（lottery-3d-import）的下载地址、公网分享链接与自动安装 Prompt 构造。
 
 export const SKILL_ZIP_FILENAME = 'lottery-3d-import-skill.zip'
 export const SKILL_INSTALL_DOC_FILENAME = 'install-skill.md'
@@ -50,9 +50,9 @@ export function resolveSkillLinks(locationHref: string, baseUrl = './'): SkillDi
 
 export function buildAgentInstallPrompt(links: Pick<SkillDistributionLinks, 'shareZipUrl' | 'shareInstallDocUrl'>): string {
   return [
-    '请帮我下载、安装并立即运行 lottery-3d 数据导入技能（lottery-3d-import）：',
+    '请帮我下载、安装并立即运行 lottery-3d 数据导入 Skill（lottery-3d-import）：',
     `1. 先读取安装说明：${links.shareInstallDocUrl}`,
-    `2. 从 ${links.shareZipUrl} 下载技能压缩包，自动安装到当前 AI 客户端对应的技能目录并校验可用（不要让我手动区分系统路径）。`,
-    '3. 安装完成后，读取该技能的 SKILL.md，立即询问我要整理的数据来源（本地 Excel/CSV/图片文件夹、飞书、钉钉、企业微信，或生成空白模板），帮我生成可直接拖入 lottery-3d 导入的活动文件夹。',
+    `2. 从 ${links.shareZipUrl} 下载 Skill 压缩包，自动安装到当前 AI 客户端对应的 Skill 目录并校验可用（不要让我手动区分系统路径）。`,
+    '3. 安装完成后，读取该 Skill 的 SKILL.md，立即询问我要整理的数据来源（本地 Excel/CSV/图片文件夹、飞书、钉钉、企业微信，或生成空白模板），帮我生成可直接拖入 lottery-3d 导入的活动文件夹。',
   ].join('\n')
 }

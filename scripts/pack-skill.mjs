@@ -129,7 +129,7 @@ export function buildSkillZipBuffer(entries) {
 export function buildInstallSkillMarkdown({ publicBaseUrl = DEFAULT_PUBLIC_ORIGIN } = {}) {
   const base = publicBaseUrl.replace(/\/+$/, '')
   const zipUrl = `${base}/${SKILL_ZIP_FILENAME}`
-  return `# 安装 lottery-3d 数据导入技能（${SKILL_NAME}）
+  return `# 安装 lottery-3d 数据导入 Skill（${SKILL_NAME}）
 
 本说明面向 AI Agent（WorkBuddy、Claude Code、Codex、Cursor、Antigravity 等）：按以下步骤自动下载、安装并立即启动技能，无需让用户手动查找系统目录。
 

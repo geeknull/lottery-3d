@@ -371,7 +371,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
               >
                 <div className="folder-dropzone-text">
                   <strong>{folderParsing ? '正在解析文件夹…' : '拖入活动文件夹到此处，或点击下方按钮选择'}</strong>
-                  <span>员工头像与奖品图会自动压缩并存入本机离线图片库，断网也能正常展示。</span>
+                  <span>一次性写入浏览器本地存储（含离线头像与奖品图），完成后与原文件夹断开关联；后续修改原文件夹不会自动同步，删除原文件夹也不影响已导入数据，如需更新重新拖入即可。</span>
                 </div>
                 <div className="folder-dropzone-actions">
                   <button
@@ -395,7 +395,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
                     type="button"
                     onClick={() => setShowSkillDialog(true)}
                   >
-                    获取 AI 导入技能
+                    获取导入 Skill
                   </button>
                   <input ref={folderInputRef} type="file" multiple hidden onChange={handleFolderInput} />
                 </div>
