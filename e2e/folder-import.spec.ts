@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
-import { drawOneRound, gotoFresh, REDUCED_MOTION, waitReloadReady } from './helpers'
+import { drawOneRound, gotoFresh, openMoreTool, REDUCED_MOTION, waitReloadReady } from './helpers'
 
 test.use(REDUCED_MOTION)
 
@@ -120,4 +120,11 @@ test('配置面板获取 AI 导入技能：支持下载无嵌套 Skill 压缩包
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.lottery-config-panel')).toBeVisible()
+
+  // 关闭配置面板后，从右上角「更多工具 → AI 导入技能」也可直接打开该弹窗
+  await page.locator('.lottery-config-panel .close-btn').click()
+  await openMoreTool(page, '.skill-btn')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })
