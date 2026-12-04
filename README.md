@@ -6,7 +6,7 @@
 
 **基于 three.js `CSS3DRenderer` 的纯前端 3D 抽奖舞台**
 
-零后端部署 · PWA 离线可用 · 双屏遥控 · 纯 Web Audio 动态编曲 · 离线可验证公平
+零后端部署 · PWA 离线可用 · 双屏遥控 · 动态背景音乐与音效 · 离线可验证公平
 
 [![CI & Deploy](https://github.com/geeknull/lottery-3d/actions/workflows/ci.yml/badge.svg)](https://github.com/geeknull/lottery-3d/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -16,7 +16,7 @@
 ![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Offline_Ready-5a0fc8?logo=pwa&logoColor=white)
 
-[在线体验](#在线体验) · [界面预览](#界面预览) · [核心亮点](#核心亮点) · [现场指南](docs/event-guide.md) · [快速开始](#快速开始) · [文档目录](docs/README.md)
+[在线体验](#在线体验) · [界面预览](#界面预览) · [功能介绍](#功能介绍) · [现场指南](docs/event-guide.md) · [快速开始](#快速开始) · [文档目录](docs/README.md)
 
 </div>
 
@@ -41,13 +41,13 @@
 | 舞台外观实时抽屉（无遮罩即时生效） | 盛典红金 · 3D 螺旋卷形态 |
 | :---: | :---: |
 | <img src="docs/images/appearance-drawer.jpg" alt="舞台外观实时预览抽屉" width="100%" /> | <img src="docs/images/festive-helix.jpg" alt="盛典红金主题与 3D 螺旋卷" width="100%" /> |
-| **多人聚焦揭晓与分组近景** | **活动配置与三套动态 Web Audio 曲风** |
+| **多人聚焦揭晓与分组近景** | **活动配置与内置动态音乐** |
 | <img src="docs/images/winner-reveal.jpg" alt="多人中奖聚焦展示" width="100%" /> | <img src="docs/images/config-music.jpg" alt="活动配置与内置动态背景音乐" width="100%" /> |
 
-## 核心亮点
+## 功能介绍
 
 - **多主题与 3D 舞台自由编排**：内置 `深空极光` / `盛典红金` / `星云紫金` / `经典赛博` 四套主题与 `3D 球体` / `3D 螺旋卷` / `立体网格` / `平铺卡片墙` 四种形态；右侧无遮罩抽屉实时调布局，不清空已抽进度。
-- **纯 Web Audio 动态音乐与联动音效**：零外部音频文件，内置 `综艺心跳` / `霓虹派对` / `国风新潮` 三套实时编曲，随待机、滚动加速与开奖爆发自动变奏并搭配对应音效；也支持上传本地自定义音乐。
+- **动态背景音乐与联动音效**：内置 `综艺心跳` / `霓虹派对` / `国风新潮` 三套音乐，随待机、滚动加速与开奖爆发自动变奏并搭配对应音效，无需准备音频文件即可离线播放；也支持上传本地音乐。
 - **可验证公平与公证卡**：开抽前生成加盐 SHA-256 承诺指纹并导出公证卡 PNG，活动结束后导出验证文件支持跨设备离线复算，也可用于突发换机恢复进度。
 - **双屏遥控与独立彩排**：支持同源双屏控制窗远程控场；内置 `?mode=rehearsal` 独立彩排模式与会前「现场检查」清单，彩排绝不污染正式进度。
 - **完善的名单与防错机制**：支持 UTF-8 / UTF-16 / GBK 导入、`姓名 / 工号 / 部门 / 头像` 身份列与重名区分、单个作废/整轮撤销、多窗口防覆盖保护与 CSV / 喜报 PNG 导出。
