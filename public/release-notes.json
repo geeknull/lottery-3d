@@ -1,5 +1,6 @@
 {
   "version": "dev",
   "build": "local",
+  "breaking": false,
   "notes": []
 }

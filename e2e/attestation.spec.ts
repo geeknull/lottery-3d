@@ -62,29 +62,15 @@ test('彩排页的公证卡带水印', async ({ page }) => {
   expect((await downloaded).suggestedFilename()).toMatch(/^公证卡-彩排-[0-9a-f]{8}\.png$/)
 })
 
-test('第一次开始时提醒还没展示公证卡，不阻塞开始；打开过卡片后不提醒', async ({ page }) => {
-  const reminder = page.locator('.toast-item', { hasText: '本场还没有展示开抽前公证卡' })
+test('首次开始抽奖不主动弹出公证卡提醒，照常完成开奖', async ({ page }) => {
   await gotoFresh(page)
-  // 键盘入口：空格开始，提醒出现，同时照常进入旋转。
   await page.keyboard.press(' ')
-  await expect(reminder).toBeVisible()
   await expect(page.locator('#primaryCta')).toHaveText('停 !', { timeout: 20000 })
+  await expect(page.locator('.toast-item', { hasText: '公证卡' })).toHaveCount(0)
   await page.locator('#primaryCta').click()
   await expect(page.locator('#primaryCta')).toBeEnabled({ timeout: 20000 })
   await closeBanner(page)
-  await expect(reminder).toHaveCount(0, { timeout: 8000 })
-  await drawOneRound(page)
-  await expect(reminder).toHaveCount(0)
-
-  // 新场次先打开公证卡再开始，不提醒。
-  await gotoFresh(page)
-  await openMoreTool(page, '.fairness-btn')
-  await page.getByRole('button', { name: '公证卡', exact: true }).click()
-  await page.getByRole('dialog', { name: '开抽前公证卡' }).getByRole('button', { name: '关闭', exact: true }).click()
-  await page.locator('.lottery-fairness .close-btn').click()
-  await page.locator('#primaryCta').click()
-  await expect(page.locator('#primaryCta')).toHaveText('停 !', { timeout: 20000 })
-  await expect(reminder).toHaveCount(0)
+  await expect(page.locator('.toast-item', { hasText: '公证卡' })).toHaveCount(0)
 })
 
 test('公平性面板默认隐藏种子，点击后才显示', async ({ page }) => {

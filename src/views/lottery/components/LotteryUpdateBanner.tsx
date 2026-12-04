@@ -4,11 +4,9 @@ import lotteryConfig from '../core/lottery-config'
 import { useLotteryVersion } from '../core/lottery-store'
 import './lottery-update-banner.scss'
 
-// 右下角不打扰横幅：发现新版本时提示，由用户在两轮抽奖之间择机点更新。
-// 看场合提示——本场抽奖一旦开始（已抽出中奖人），更新会刷新页面、可能影响进度，
-// 此时改为警告措辞、劝主持人抽完再更新；空闲时则正常鼓励更新。始终由用户点击，不自动刷新。
-// 「看看更新了什么」可展开本次更新内容：拉 release-notes.json（不在 PWA 预缓存里，fetch 即最新版）。
-// 该文件在部署时按本次 push 的提交自动生成，故永远是最新说明，notes 非空即展示。
+// 右下角不打扰横幅：仅在检测到不兼容的破坏性更新（release-notes.json 中 breaking: true）时出现，
+// 普通更新由 pwa-update.ts 在后台静默激活、下次刷新/重开生效，不弹窗打扰。
+// 若本场已抽出中奖人，使用警示措辞劝主持人抽完并备份后再更新；空闲时提醒确认升级。
 type Detail =
   | { kind: 'notes', items: string[] } // 本次发布的新说明
   | { kind: 'none' } // 无说明（notes 为空，罕见）
@@ -24,7 +22,7 @@ export default function LotteryUpdateBanner() {
   useEffect(() => subscribeUpdate(v => {
     setNeedRefresh(v)
     if (v) {
-      setDismissed(false) // 又发现新版，重新提示
+      setDismissed(false) // 又发现破坏性新版，重新提示
     }
   }), [])
 
@@ -56,11 +54,11 @@ export default function LotteryUpdateBanner() {
     setExpanded(e => !e)
   }
 
-  // 已抽出过中奖人 = 本场进行中，更新有打断/丢进度风险
+  // 已抽出过中奖人 = 本场进行中，不兼容更新需提醒抽完并备份后再升
   const inProgress = lotteryConfig.cardListWinAll.length > 0
   const variant = inProgress
-    ? { cls: ' warn', role: 'alert' as const, icon: '⚠', text: '有新版本，但本场抽奖已开始 —— 更新会刷新页面、可能影响当前进度，建议抽完再更新', apply: '仍要更新', dismiss: '稍后' }
-    : { cls: '', role: 'status' as const, icon: '✨', text: '有新版本可用', apply: '立即更新', dismiss: '✕' }
+    ? { cls: ' warn', role: 'alert' as const, icon: '⚠', text: '发现不兼容的新版本，本场抽奖已开始 —— 建议抽完并导出备份后再更新', apply: '仍要更新', dismiss: '稍后' }
+    : { cls: '', role: 'status' as const, icon: '✨', text: '发现不兼容的重要更新，确认后再升级', apply: '立即更新', dismiss: '✕' }
 
   return (
     <div className={'lottery-update-banner' + variant.cls} role={variant.role}>

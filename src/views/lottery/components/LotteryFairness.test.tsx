@@ -8,7 +8,6 @@ import type { VerifyResult } from '../core/fairness-package'
 import { notifyLotteryChange } from '../core/lottery-store'
 import STATUS from '../core/lottery-status'
 import { isRehearsal } from '../core/rehearsal'
-import { resetAttestationReminder, wasAttestationShown } from '../core/attestation-reminder'
 import { planProgressRestore } from '../core/progress-restore'
 import { appConfirm, toast } from './feedback'
 import type { DrawLogEntry } from '../core/lottery-types'
@@ -39,7 +38,6 @@ beforeEach(() => {
   lotteryConfig.seedCommit = ''
   lotteryConfig.seedSalt = ''
   lotteryConfig.drawLog = []
-  resetAttestationReminder()
   act(() => STATUS.setPhase('idle'))
   vi.mocked(ensureSeedCommit).mockResolvedValue()
   vi.mocked(verifyCurrent).mockResolvedValue(success)
@@ -120,7 +118,6 @@ describe('公证卡入口', () => {
     expect(dialog.textContent).not.toContain(salt)
     expect(dialog.textContent).not.toContain('张三')
     expect(dialog.querySelector('.attestation-watermark')).toBeNull()
-    expect(wasAttestationShown()).toBe(true)
   })
 
   it('抽奖进行中按钮不可用，打开后进入抽奖会自动收起卡片', () => {
@@ -144,7 +141,6 @@ describe('公证卡入口', () => {
     render(<LotteryFairness onClose={() => {}} />)
     expect(cardButton().disabled).toBe(true)
     expect(screen.getByText('此环境只有非加密的 8 位指纹，请用 HTTPS 或 localhost 打开')).toBeTruthy()
-    expect(wasAttestationShown()).toBe(false)
   })
 
   it('旧存档无盐指纹出卡并显示限制标签', () => {
