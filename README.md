@@ -99,7 +99,7 @@ node scripts/gen-icons.mjs   # 修改 scripts/icons/*.svg 后重新生成 public
 
 - **WorkBuddy 图形界面导入（最简单，无需找目录）**：
   - 直接下载构建产物压缩包：[lottery-3d-import-skill.zip（国内推荐）](https://lottery.geeknull.cn/lottery-3d-import-skill.zip) · [国际线路](https://lottery.geeknull.com/lottery-3d-import-skill.zip) · [GitHub Pages](https://geeknull.github.io/lottery-3d/lottery-3d-import-skill.zip)
-  - 也可在网页右上角「配置 → 获取 AI 导入技能」一键下载；下载后在 WorkBuddy 左侧「技能 → 导入本地技能包」上传并启用即可。
+  - 也可在网页右上角「更多工具 → AI 导入技能」（或「配置 → 获取 AI 导入技能」）一键下载；下载后在 WorkBuddy 左侧「技能 → 导入本地技能包」上传并启用即可。
 - **一句话发给 AI 自动下载、安装并开始整理（WorkBuddy / Claude Code / Codex / Cursor）**：
   > 请帮我下载、安装并立即运行 lottery-3d 数据导入技能（`lottery-3d-import`）：先读取 `https://lottery.geeknull.cn/install-skill.md`，从 `https://lottery.geeknull.cn/lottery-3d-import-skill.zip` 下载并自动安装到当前客户端的技能目录，安装完成后读取 `SKILL.md` 并帮我准备活动文件夹。
 - **开发者命令行安装（`skills.sh`）**：

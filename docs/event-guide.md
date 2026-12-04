@@ -21,7 +21,7 @@
 - 在右上角「配置」面板顶部点击「下载文件夹模板」，解压后按需修改（不需要覆盖的文件可直接删除）。
 - 支持同时或增量放入 `event.json`、`prizes.csv` / `prizes.xlsx`、`roster.csv` / `roster.xlsx` / `roster.txt`、`prizes/`（奖品图）、`avatars/`（员工头像，优先按工号匹配、无重名时可按姓名匹配）与 `bgm.mp3`（自定义背景音乐）。
 - 直接将文件夹拖入配置面板顶部导入区或点「选择活动文件夹」，系统会先展示完整变更预览（支持按模块取消勾选）并明确标注是否重置已抽进度；确认后，员工头像与奖品图会自动压缩并存入本机 IndexedDB，断网也能离线显示。
-- 如使用 **WorkBuddy / Claude Code / Codex / Cursor** 等 AI 助手整理素材，点击配置面板顶部的「获取 AI 导入技能」，可直接下载最新 `lottery-3d-import-skill.zip`（在 WorkBuddy 图形界面导入即可，无需区分 Windows/macOS 目录），或一键复制自动安装 Prompt 发给 AI 自动下载、安装并生成清洗脱敏后的活动文件夹。
+- 如使用 **WorkBuddy / Claude Code / Codex / Cursor** 等 AI 助手整理素材，点击右上角「更多工具 → AI 导入技能」（或配置面板顶部的「获取 AI 导入技能」），可直接下载最新 `lottery-3d-import-skill.zip`（在 WorkBuddy 图形界面导入即可，无需区分 Windows/macOS 目录），或一键复制自动安装 Prompt 发给 AI 自动下载、安装并生成清洗脱敏后的活动文件夹。
 
 ### 方式二：配置面板手工导入名单
 
