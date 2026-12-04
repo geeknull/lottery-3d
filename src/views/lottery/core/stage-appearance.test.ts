@@ -21,13 +21,13 @@ beforeEach(() => {
 })
 
 describe('stage-appearance', () => {
-  it('默认开场使用 3D 球体、自动轮播、左上标题、底部横排、底部操作栏、开启专注与微晃', () => {
+  it('默认开场使用 3D 球体、自动轮播、居中标题、底部横排、底部操作栏、开启专注与微晃', () => {
     expect(getStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
     expect(IDLE_LAYOUTS.map(item => item.id)).toEqual(['sphere', 'helix', 'grid', 'table'])
     expect(getStageAppearance().autoShowcase).toBe(true)
     expect(document.documentElement.dataset.prizeDock).toBe('bottom')
     expect(document.documentElement.dataset.actionDock).toBe('bottom')
-    expect(document.documentElement.dataset.titleAlign).toBe('left')
+    expect(document.documentElement.dataset.titleAlign).toBe('center')
     expect(document.documentElement.dataset.focusMode).toBe('on')
   })
 
@@ -46,7 +46,7 @@ describe('stage-appearance', () => {
       autoShowcase: false,
       prizeDock: 'left',
       actionDock: 'with-prizes',
-      titleAlign: 'left',
+      titleAlign: 'center',
       focusMode: false,
       idleSway: true,
     })

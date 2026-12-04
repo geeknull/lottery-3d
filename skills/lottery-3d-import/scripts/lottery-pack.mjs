@@ -942,7 +942,7 @@ export function initEventFolder(outDir, { preset = 'standard', title = '2026 年
             autoShowcase: true,
             prizeDock: 'bottom',
             actionDock: 'bottom',
-            titleAlign: 'left',
+            titleAlign: 'center',
             focusMode: true,
             idleSway: true,
           },

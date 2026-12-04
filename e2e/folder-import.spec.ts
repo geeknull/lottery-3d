@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
-import { drawOneRound, gotoFresh, openMoreTool, REDUCED_MOTION, waitReloadReady } from './helpers'
+import { drawOneRound, gotoFresh, REDUCED_MOTION, waitReloadReady } from './helpers'
 
 test.use(REDUCED_MOTION)
 
@@ -48,6 +48,22 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   await expect(modal).toContainText('更新为「文件夹导入盛典」')
   await expect(modal).toContainText('匹配 1 / 2 个奖项')
   await expect(modal).toContainText('匹配 1 / 3 位参与者')
+  // 导入预览弹窗独立于配置面板 DOM，不继承配置面板的 section 底部分割线或溢出
+  const modalLayout = await modal.evaluate(el => {
+    const insideConfig = Boolean(el.closest('.lottery-config-panel'))
+    const sections = Array.from(el.querySelectorAll('.folder-import-section'))
+    const leakedBorder = sections.some(s => parseFloat(getComputedStyle(s).borderBottomWidth) > 0)
+    const heads = Array.from(el.querySelectorAll('.module-head')).map(h => {
+      const label = h.querySelector('.module-label')?.getBoundingClientRect()
+      const badge = h.querySelector('.module-badge')?.getBoundingClientRect()
+      return label && badge ? Math.round(badge.left - label.right) : 999
+    })
+    return { insideConfig, leakedBorder, minHeadGap: Math.min(...heads), overflowX: el.scrollWidth - el.clientWidth }
+  })
+  expect(modalLayout.insideConfig).toBe(false)
+  expect(modalLayout.leakedBorder).toBe(false)
+  expect(modalLayout.minHeadGap).toBeGreaterThanOrEqual(6)
+  expect(modalLayout.overflowX).toBeLessThanOrEqual(1)
 
   await waitReloadReady(page, () => modal.locator('.folder-import-confirm').click())
 
@@ -95,6 +111,26 @@ test('获取数据导入 Skill：支持下载无嵌套 Skill 压缩包、展示�
 
   const dialog = page.locator('.skill-dialog-shell')
   await expect(dialog).toBeVisible()
+  // Skill 弹窗独立于配置面板 DOM，无横向溢出，卡片标题与右侧标签互不重叠
+  const skillLayoutFromConfig = await dialog.evaluate(el => {
+    const insideConfig = Boolean(el.closest('.lottery-config-panel'))
+    const heads = Array.from(el.querySelectorAll('.skill-card-head')).map(h => {
+      const h4 = h.querySelector('h4')?.getBoundingClientRect()
+      const tag = h.querySelector('.skill-tag')?.getBoundingClientRect()
+      if (!h4 || !tag) return { overlaps: false }
+      const overlaps = h4.left < tag.right && h4.right > tag.left && h4.top < tag.bottom && h4.bottom > tag.top
+      return { overlaps }
+    })
+    return {
+      insideConfig,
+      overflowX: el.scrollWidth - el.clientWidth,
+      anyHeadOverlap: heads.some(h => h.overlaps),
+    }
+  })
+  expect(skillLayoutFromConfig.insideConfig).toBe(false)
+  expect(skillLayoutFromConfig.overflowX).toBeLessThanOrEqual(1)
+  expect(skillLayoutFromConfig.anyHeadOverlap).toBe(false)
+
   const promptText = await dialog.locator('textarea.skill-prompt-box').inputValue()
   expect(promptText).toContain('https://lottery.geeknull.cn/install-skill.md')
   expect(promptText).toContain('https://lottery.geeknull.cn/lottery-3d-import-skill.zip')
@@ -121,9 +157,42 @@ test('获取数据导入 Skill：支持下载无嵌套 Skill 压缩包、展示�
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.lottery-config-panel')).toBeVisible()
 
-  // 关闭配置面板后，从右上角「更多工具 → 数据导入 Skill」也可直接打开该弹窗
+  // 关闭配置面板后，先校验「更多工具」下拉菜单中每一项左右文案互不重叠且在视口内
   await page.locator('.lottery-config-panel .close-btn').click()
-  await openMoreTool(page, '.skill-btn')
+  await page.locator('.more-btn').click()
+  const menu = page.locator('.stage-more-menu')
+  await expect(menu).toBeVisible()
+  const menuGeometry = await menu.evaluate(el => {
+    const menuRect = el.getBoundingClientRect()
+    const items = Array.from(el.querySelectorAll('.more-menu-item')).map(item => {
+      const main = item.querySelector('.more-menu-main')
+      const mainText = main?.querySelector('span')
+      const small = item.querySelector('small')
+      const mainTextRect = mainText?.getBoundingClientRect()
+      const smallRect = small?.getBoundingClientRect()
+      return {
+        label: mainText?.textContent?.trim() ?? '',
+        gap: mainTextRect && smallRect ? Math.round(smallRect.left - mainTextRect.right) : 999,
+        mainOverflow: main ? Math.round(main.scrollWidth - main.clientWidth) : 0,
+        itemOverflow: Math.round(item.scrollWidth - item.clientWidth),
+        smallInsideMenu: smallRect ? smallRect.right <= menuRect.right + 1 : true,
+      }
+    })
+    return {
+      inViewport: menuRect.left >= 0 && menuRect.right <= window.innerWidth + 1,
+      items,
+    }
+  })
+  expect(menuGeometry.inViewport).toBe(true)
+  for (const row of menuGeometry.items) {
+    expect(row.gap, `菜单项「${row.label}」左右文案不应重叠`).toBeGreaterThanOrEqual(8)
+    expect(row.mainOverflow, `菜单项「${row.label}」主标题不应被挤出`).toBeLessThanOrEqual(1)
+    expect(row.itemOverflow, `菜单项「${row.label}」不应横向溢出`).toBeLessThanOrEqual(1)
+    expect(row.smallInsideMenu, `菜单项「${row.label}」副标题不应超出菜单右边界`).toBe(true)
+  }
+
+  // 从右上角「更多工具 → 数据导入 Skill」打开弹窗并验证 Escape 关闭
+  await menu.locator('.skill-btn').click()
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

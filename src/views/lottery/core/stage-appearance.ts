@@ -34,7 +34,7 @@ export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
   autoShowcase: true,
   prizeDock: 'bottom',
   actionDock: 'bottom',
-  titleAlign: 'left',
+  titleAlign: 'center',
   focusMode: true,
   idleSway: true,
 }

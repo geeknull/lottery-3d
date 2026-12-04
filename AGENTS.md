@@ -71,6 +71,7 @@
 
 - 每个改动点都要端到端验证后再提交，一项一提交，不要攒成大提交。
 - 改动 UI、选择器或流程时，日常开发先跑 `pnpm e2e:smoke` 秒级反馈，push 前跑全量 `pnpm e2e`（涉及离线/缓存/PWA 再跑 `pnpm e2e:pwa`）。
+- 改动 UI 布局、弹窗或文案长度明显变化后，提交前必须用真实浏览器截屏核对渲染结果（覆盖默认与窄视口），并对易重叠区域补 Playwright 几何防重叠断言。
 - 默认 GitHub Actions CI（`.github/workflows/ci.yml`）只跑基础门禁（`lint` / `check:docs` / `test` / `build`）以保证极速；E2E 放在可选工作流 `.github/workflows/e2e.yml`（支持 Actions 手动 `workflow_dispatch` 选 `smoke | core | pwa | all`，或给 PR 贴 `run-e2e` 标签触发）。
 - 浏览器验收期间不要改源文件，Vite HMR 会重载模块状态。
 - 性能采样不要和 E2E 同时跑。

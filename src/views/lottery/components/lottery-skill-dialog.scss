@@ -14,7 +14,7 @@
 
 .skill-dialog-shell {
   width: min(640px, 100%);
-  max-height: min(86vh, 700px);
+  max-height: min(88vh, 760px);
   display: flex;
   flex-direction: column;
   border-radius: 16px;
@@ -176,7 +176,7 @@
 
 .skill-prompt-box {
   width: 100%;
-  min-height: 112px;
+  min-height: 132px;
   padding: 10px 12px;
   border-radius: 9px;
   border: 1px solid var(--border-subtle);
