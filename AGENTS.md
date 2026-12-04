@@ -2,7 +2,7 @@
 
 纯前端 3D 抽奖程序：React 19、TypeScript（strict）、three.js CSS3DRenderer、Vite 8、vite-plugin-pwa，部署到 GitHub Pages（并经 `dist` 分支同步发布）。
 
-先读这些文档：`README.md`（功能与现场准备）、`docs/README.md`（文档索引）、`docs/architecture.md`（控制流、场景生命周期与外观系统）、`docs/fairness-and-verification.md`（公平验证与身份列）、`docs/storage-and-compatibility.md`（持久化、恢复与浏览器降级）、`GLOSSARY.md`（术语与禁止旧叫法）。
+先读这些文档：`README.md`（项目概览）、`docs/README.md`（文档索引）、`docs/event-guide.md`（现场准备与操作）、`docs/architecture.md`（控制流、场景生命周期与外观系统）、`docs/fairness-and-verification.md`（公平验证与身份列）、`docs/storage-and-compatibility.md`（持久化、恢复与浏览器降级）、`GLOSSARY.md`（术语与禁止旧叫法）。
 
 ## 语言
 
