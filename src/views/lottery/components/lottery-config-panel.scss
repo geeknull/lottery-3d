@@ -282,6 +282,56 @@
     color: var(--text-muted);
   }
 
+  .music-presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px;
+    margin: 8px 0 12px;
+    max-width: 640px;
+  }
+
+  .music-preset-option {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+
+    &:hover {
+      border-color: var(--border-mid);
+      color: var(--text-bright);
+    }
+
+    &.selected {
+      color: var(--text-bright);
+      border-color: var(--accent);
+      background: rgba(var(--accent-glow-rgb), 0.15);
+    }
+
+    .music-preset-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .music-preset-desc {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+  }
+
+  .music-custom-note {
+    margin-top: 8px;
+    margin-bottom: 0;
+  }
+
   .toggle-row {
     display: flex;
     flex-wrap: wrap;
