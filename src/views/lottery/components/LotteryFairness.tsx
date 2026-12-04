@@ -4,7 +4,6 @@ import STATUS from '../core/lottery-status'
 import { isRehearsal } from '../core/rehearsal'
 import { attestationUnavailableReason, buildAttestation, commitKind, readPackageCommit } from '../core/attestation'
 import type { Attestation } from '../core/attestation'
-import { markAttestationShown } from '../core/attestation-reminder'
 import LotteryAttestation, { FingerprintCheck } from './LotteryAttestation'
 import { getLotteryVersion, useLotteryVersion } from '../core/lottery-store'
 import { createVerificationPackage, downloadVerificationFile, ensureSeedCommit, verifyCurrent } from '../core/lottery-fairness'
@@ -86,7 +85,6 @@ export default function LotteryFairness({ onClose, controlConnected = false, onR
       now: new Date(),
     })
     if (!next) return
-    markAttestationShown()
     setCard(next)
   }
 
