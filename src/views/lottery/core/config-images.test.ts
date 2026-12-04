@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { persistConfigImages, inlineConfigImages } from './config-images'
+import { persistConfigImages, inlineConfigImages, collectConfigImageRefs } from './config-images'
 import { getImage, isImageRef, gcImages } from './image-store'
 import type { UserLotteryConfig } from './config-store'
 import { parseConfigJson } from './config-store'
 
 const DATA_IMG = 'data:image/png;base64,AAAA'
+const DATA_AVATAR = 'data:image/jpeg;base64,BBBB'
 
 function baseConfig(imgs: (string | undefined)[]): UserLotteryConfig {
   return {
@@ -68,5 +69,26 @@ describe('persist → inline 往返', () => {
     expect(persisted.prizes[0].presentation).toBe('ceremonial')
     const exported = JSON.stringify(await inlineConfigImages(persisted))
     expect(parseConfigJson(exported)).toEqual(original)
+  })
+
+  it('员工头像 dataURL 同步存入 IndexedDB，collectConfigImageRefs 与自包含导出完整往返', async () => {
+    const original: UserLotteryConfig = {
+      version: 1,
+      headerTitle: 't',
+      prizes: [{ name: '一等奖', count: 1, everyTimeGet: 1, img: DATA_IMG }],
+      roster: [
+        { name: '张伟', employeeId: 'E001', avatar: DATA_AVATAR },
+        { name: '李娜', avatar: 'https://example.com/lina.png' },
+        '王五',
+      ],
+    }
+    const persisted = await persistConfigImages(original)
+    const avatarRef = (persisted.roster[0] as { avatar?: string }).avatar
+    expect(isImageRef(avatarRef)).toBe(true)
+    expect(await getImage(avatarRef!)).toBe(DATA_AVATAR)
+    expect(collectConfigImageRefs(persisted)).toEqual([persisted.prizes[0].img, avatarRef])
+
+    const inlined = await inlineConfigImages(persisted)
+    expect(inlined).toEqual(original)
   })
 })

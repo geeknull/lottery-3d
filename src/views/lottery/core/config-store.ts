@@ -1,6 +1,8 @@
 // 用户自定义抽奖配置的读写、导入导出，以及中奖名单 CSV 导出
 import type { Prize, PrizePresentation } from './lottery-types';
 import { isRehearsal } from './rehearsal';
+import { formatCsvField, parseCsvRecords, stripBom } from './csv';
+import type { CsvRecord } from './csv';
 
 export interface PrizeConfig {
   name: string;
@@ -102,8 +104,8 @@ export function clearUserConfig(): void {
   localStorage.removeItem(CONFIG_KEY);
 }
 
-// 第二列形如 http(s):// 或 data:image/ 才认作头像，避免误吞 Excel 粘贴的部门列
-const AVATAR_PATTERN = /^(https?:\/\/|data:image\/)/;
+// 第二列形如 http(s)://、data:image/ 或 idb: 才认作头像，避免误吞 Excel 粘贴的部门列
+const AVATAR_PATTERN = /^(https?:\/\/|data:image\/|idb:)/;
 
 // 解码导入的文本文件。Excel 按系统编码保存 CSV，不能假定是 UTF-8：
 // 先看 BOM，再严格按 UTF-8 解码，失败时按 GB18030（GBK 的超集）解码。
@@ -148,41 +150,35 @@ const COLUMN_HEADERS: Record<string, Exclude<RosterColumn, 'name'>> = {
   头像: 'avatar', avatar: 'avatar',
 };
 
-// 按分隔符切开一行，同时记下每格在原文里的起点（头像列要取到行尾）
-function splitCells(line: string): { text: string; start: number }[] {
-  const cells: { text: string; start: number }[] = [];
-  let start = 0;
-  for (let i = 0; i <= line.length; i++) {
-    if (i === line.length || SEPARATOR.test(line[i])) {
-      cells.push({ text: line.slice(start, i), start });
-      start = i + 1;
-    }
-  }
-  return cells;
-}
-
 // 首个非空行第一格是姓名类关键字、后面至少一格是已知列名时，返回各列含义；否则返回 null。
-function detectHeader(lines: string[]): { index: number; columns: (RosterColumn | null)[] } | null {
-  const index = lines.findIndex(line => line.trim().length > 0);
+function detectHeader(records: CsvRecord[]): { index: number; columns: (RosterColumn | null)[] } | null {
+  const index = records.findIndex(record => record.cells.some(cell => cell.value.trim().length > 0));
   if (index === -1) return null;
-  const cells = splitCells(lines[index]).map(cell => cell.text.trim().toLowerCase());
+  const cells = records[index].cells.map(cell => cell.value.trim().toLowerCase());
   if (!NAME_HEADERS.has(cells[0])) return null;
   const columns: (RosterColumn | null)[] = cells.map((cell, i) => (i === 0 ? 'name' : COLUMN_HEADERS[cell] ?? null));
   return columns.slice(1).some(Boolean) ? { index, columns } : null;
 }
 
-// 表头模式：列按表头对应，不认识的列忽略。头像列放最后时取到行尾（data URL 含逗号）。
-function parseHeaderRoster(lines: string[], header: { index: number; columns: (RosterColumn | null)[] }): RosterEntry[] {
+// 表头模式：支持 RFC 4180 带双引号的 CSV 单元格，列按表头对应，不认识的列忽略。
+// 未加引号的头像列放最后时取到行尾，兼容含逗号的 data URL。
+function parseHeaderRoster(
+  cleanText: string,
+  records: CsvRecord[],
+  header: { index: number; columns: (RosterColumn | null)[] },
+): RosterEntry[] {
   const { columns } = header;
   const lastColumn = columns.length - 1;
   const entries: RosterEntry[] = [];
-  for (const line of lines.slice(header.index + 1)) {
-    const cells = splitCells(line);
+  for (const record of records.slice(header.index + 1)) {
     const entry: RosterEntry = { name: '' };
     columns.forEach((column, i) => {
-      const cell = cells[i];
+      const cell = record.cells[i];
       if (!column || !cell) return;
-      const value = (column === 'avatar' && i === lastColumn ? line.slice(cell.start) : cell.text).trim();
+      const rawValue = (column === 'avatar' && i === lastColumn && !cell.quoted)
+        ? cleanText.slice(cell.start, record.end)
+        : cell.value;
+      const value = rawValue.trim();
       if (!value) return;
       if (column === 'name') entry.name = value;
       else if (column === 'avatar') { if (AVATAR_PATTERN.test(value)) entry.avatar = value; }
@@ -195,9 +191,10 @@ function parseHeaderRoster(lines: string[], header: { index: number; columns: (R
 
 // 解析粘贴/文件的名单文本。首行是身份表头（如「姓名,工号,部门」）时按列解析，否则按旧格式解析。
 export function parseRosterEntries(text: string): RosterEntry[] {
-  const lines = text.split(/\r?\n/);
-  const header = detectHeader(lines);
-  return header ? parseHeaderRoster(lines, header) : parseLegacyRoster(text);
+  const cleanText = stripBom(text);
+  const records = parseCsvRecords(cleanText);
+  const header = detectHeader(records);
+  return header ? parseHeaderRoster(cleanText, records, header) : parseLegacyRoster(text);
 }
 
 export interface RosterTextHints {
@@ -208,8 +205,10 @@ export interface RosterTextHints {
 
 // 配置面板用的提示：多列无表头、重复工号。只读文本，不改变解析结果。
 export function rosterTextHints(text: string): RosterTextHints {
+  const cleanText = stripBom(text);
+  const records = parseCsvRecords(cleanText);
+  const header = detectHeader(records);
   const lines = text.split(/\r?\n/);
-  const header = detectHeader(lines);
   const ignoredColumns = !header && lines.some(line => {
     const sep = line.search(SEPARATOR);
     if (sep === -1 || !line.slice(0, sep).trim()) return false;
@@ -218,7 +217,7 @@ export function rosterTextHints(text: string): RosterTextHints {
   });
   const counts = new Map<string, number>();
   if (header) {
-    for (const entry of parseHeaderRoster(lines, header)) {
+    for (const entry of parseHeaderRoster(cleanText, records, header)) {
       if (entry.employeeId) counts.set(entry.employeeId, (counts.get(entry.employeeId) ?? 0) + 1);
     }
   }
@@ -253,8 +252,15 @@ export function rosterEntriesToText(roster: (string | RosterEntry)[]): string {
   const withAvatar = entries.some(entry => entry.avatar);
   const header = withAvatar ? '姓名,工号,部门,头像' : '姓名,工号,部门';
   const rows = entries.map(entry => {
-    const cells = [entry.name, entry.employeeId ?? '', entry.department ?? ''];
-    if (withAvatar) cells.push(entry.avatar ?? '');
+    const cells = [
+      formatCsvField(entry.name),
+      formatCsvField(entry.employeeId ?? ''),
+      formatCsvField(entry.department ?? ''),
+    ];
+    if (withAvatar) {
+      const avatar = entry.avatar ?? '';
+      cells.push(/["\r\n]/.test(avatar) ? formatCsvField(avatar) : avatar);
+    }
     return cells.join(',');
   });
   return [header, ...rows].join('\n');
