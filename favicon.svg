@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 标签栏图标（16/32px）：同一张奖券的横放粗线条版。倾斜版缩到 16px 会糊成一团。 -->
+  <defs>
+    <linearGradient id="bg-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#062a36"/>
+      <stop offset="1" stop-color="#021620"/>
+    </linearGradient>
+  </defs>
+  <rect id="bg" width="512" height="512" rx="112" fill="url(#bg-fill)"/>
+  <g id="art">
+    <path d="M92 136 h328 a36 36 0 0 1 36 36 v32 a52 52 0 0 0 0 104 v32 a36 36 0 0 1 -36 36 h-328 a36 36 0 0 1 -36 -36 v-32 a52 52 0 0 0 0 -104 v-32 a36 36 0 0 1 36 -36 z" fill="none" stroke="#7fffff" stroke-width="44" stroke-linejoin="round"/>
+    <polygon points="256.0,170.0 279.5,229.6 343.5,233.6 294.0,274.4 310.1,336.4 256.0,302.0 201.9,336.4 218.0,274.4 168.5,233.6 232.5,229.6" fill="#ffd166" stroke="#ffd166" stroke-width="18" stroke-linejoin="round"/>
+  </g>
+</svg>
