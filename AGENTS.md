@@ -1,18 +1,19 @@
 # lottery-3d 开发说明
 
-纯前端 3D 抽奖程序：React 19、TypeScript（strict）、three.js CSS3DRenderer、Vite 8、vite-plugin-pwa，部署到 GitHub Pages。
+纯前端 3D 抽奖程序：React 19、TypeScript（strict）、three.js CSS3DRenderer、Vite 8、vite-plugin-pwa，部署到 GitHub Pages（并经 `dist` 分支同步发布）。
 
-先读这些文档：`README.md`（功能与现场准备）、`docs/3d-stage-upgrade.md`（控制流与场景生命周期）、`docs/compatibility.md`（浏览器目标与降级）。
+先读这些文档：`README.md`（功能与现场准备）、`docs/README.md`（文档索引）、`docs/architecture.md`（控制流、场景生命周期与外观系统）、`docs/fairness-and-verification.md`（公平验证与身份列）、`docs/storage-and-compatibility.md`（持久化、恢复与浏览器降级）、`GLOSSARY.md`（术语与禁止旧叫法）。
 
 ## 语言
 
-注释、提交信息、PR 和仓库文档使用中文。提交信息带 `fix:`、`feat:`、`docs:`、`test:` 前缀。
+注释、提交信息、PR 和仓库文档使用中文。提交信息带 `fix:`、`feat:`、`docs:`、`test:`、`refactor:`、`chore:` 前缀。
 
 ## 命令
 
     pnpm dev          # 开发服务器，端口 8080
     pnpm type-check   # 类型检查
     pnpm lint         # oxlint + eslint
+    pnpm check:docs   # 文档术语、路径与链接防回退检查
     pnpm test         # 单元测试
     pnpm build        # 类型检查 + 生产构建
     pnpm e2e:smoke    # 极速冒烟 E2E（6 条核心链路），约 10–15 秒
@@ -32,9 +33,10 @@
 
 ## 目录
 
-- `src/views/lottery/core/`：业务逻辑、持久化、公平验证、双屏通信。
+- `src/views/lottery/core/`：业务逻辑、持久化、公平验证、外观与主题、双屏通信。
 - `src/views/lottery/3d/`：CSS3D 场景与动画，通过 `SceneData` 注入数据，不反向 import `lottery-config`。
-- `src/views/lottery/components/`：React 组件。
+- `src/views/lottery/components/`：React 组件与抽屉/弹窗面板。
+- `docs/`：现行架构、公平验证、存储兼容与性能基准文档。
 - `e2e/`：Playwright，`e2e/production/` 是真实生产构建的 PWA 测试。
 
 ## 必须守住的规则
@@ -54,8 +56,9 @@
 持久化：
 
 - 进度只存 ID，图片和音乐存 IndexedDB，不要把图片写进 localStorage。
+- 正式进度写入必须经过 `writeProgress()` / `setLocalStorage()`，遵守多窗口 `revision` 版本检查。
 - 配额写入失败要提示主持人，不能静默丢结果。
-- `configHash` 只包含标题、奖项规则和名单姓名。图片、头像和揭晓节奏不参与，改它们不能清进度。
+- `configHash` 只包含标题、奖项规则、名单姓名与工号（如有）。图片、头像、部门、揭晓节奏和内置音乐曲风不参与，改它们不能清进度。
 - 彩排（`?mode=rehearsal`）不读写正式进度。
 
 安全与兼容：
@@ -68,7 +71,7 @@
 
 - 每个改动点都要端到端验证后再提交，一项一提交，不要攒成大提交。
 - 改动 UI、选择器或流程时，日常开发先跑 `pnpm e2e:smoke` 秒级反馈，push 前跑全量 `pnpm e2e`（涉及离线/缓存/PWA 再跑 `pnpm e2e:pwa`）。
-- 默认 GitHub Actions CI（`.github/workflows/ci.yml`）只跑基础门禁（`lint` / `test` / `build`）以保证极速；E2E 放在可选工作流 `.github/workflows/e2e.yml`（支持 Actions 手动 `workflow_dispatch` 选 `smoke | core | pwa | all`，或给 PR 贴 `run-e2e` 标签触发）。
+- 默认 GitHub Actions CI（`.github/workflows/ci.yml`）只跑基础门禁（`lint` / `check:docs` / `test` / `build`）以保证极速；E2E 放在可选工作流 `.github/workflows/e2e.yml`（支持 Actions 手动 `workflow_dispatch` 选 `smoke | core | pwa | all`，或给 PR 贴 `run-e2e` 标签触发）。
 - 浏览器验收期间不要改源文件，Vite HMR 会重载模块状态。
 - 性能采样不要和 E2E 同时跑。
 - 隐藏的浏览器窗格里 `requestAnimationFrame` 会暂停，抽奖动画不推进。这种情况用无头 Playwright 验证。
