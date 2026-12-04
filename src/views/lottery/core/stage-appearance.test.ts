@@ -17,6 +17,7 @@ beforeEach(() => {
   delete document.documentElement.dataset.actionDock
   delete document.documentElement.dataset.titleAlign
   delete document.documentElement.dataset.focusMode
+  delete document.documentElement.dataset.backdropStars
   initStageAppearance()
 })
 
@@ -29,16 +30,18 @@ describe('stage-appearance', () => {
     expect(document.documentElement.dataset.actionDock).toBe('bottom')
     expect(document.documentElement.dataset.titleAlign).toBe('center')
     expect(document.documentElement.dataset.focusMode).toBe('on')
+    expect(document.documentElement.dataset.backdropStars).toBe('auto')
   })
 
   it('更新单个外观参数会即时写入 DOM、持久化并通知订阅者', () => {
     const listener = vi.fn()
     const unsub = subscribeStageAppearance(listener)
-    updateStageAppearance({ idleLayout: 'helix', autoShowcase: false, prizeDock: 'left', actionDock: 'with-prizes', focusMode: false })
+    updateStageAppearance({ idleLayout: 'helix', autoShowcase: false, prizeDock: 'left', actionDock: 'with-prizes', focusMode: false, backdropStars: 'off' })
     expect(listener).toHaveBeenCalledTimes(1)
     expect(document.documentElement.dataset.prizeDock).toBe('left')
     expect(document.documentElement.dataset.actionDock).toBe('with-prizes')
     expect(document.documentElement.dataset.focusMode).toBe('off')
+    expect(document.documentElement.dataset.backdropStars).toBe('off')
 
     initStageAppearance()
     expect(getStageAppearance()).toEqual({
@@ -49,8 +52,17 @@ describe('stage-appearance', () => {
       titleAlign: 'center',
       focusMode: false,
       idleSway: true,
+      backdropStars: 'off',
     })
     unsub()
+  })
+
+  it('背景星空支持跟随主题 / 开启 / 关闭，非法值回退 auto', () => {
+    updateStageAppearance({ backdropStars: 'on' })
+    expect(document.documentElement.dataset.backdropStars).toBe('on')
+    localStorage.setItem('___lottery_appearance___', JSON.stringify({ backdropStars: 'invalid' }))
+    expect(initStageAppearance().backdropStars).toBe('auto')
+    expect(document.documentElement.dataset.backdropStars).toBe('auto')
   })
 
   it('仅在奖项居左时允许操作栏随左侧栏，否则固定在底部', () => {

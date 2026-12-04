@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-bright);
-  background: rgba(3, 6, 11, 0.74);
+  background: var(--backdrop-scrim);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 
@@ -19,7 +19,7 @@
     border-radius: 18px;
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
-    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    box-shadow: var(--shadow-panel), inset 0 1px 0 var(--surface-highlight);
     overflow: hidden;
   }
 
@@ -42,7 +42,7 @@
     font-size: 18px;
     cursor: pointer;
     color: var(--text-secondary);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
 
     &:hover {
@@ -97,20 +97,20 @@
       align-items: baseline;
       gap: 12px;
       padding: 11px 14px;
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--surface-subtle);
       border: 1px solid var(--border-subtle);
       border-radius: 11px;
 
       &.type-void .history-type {
-        color: #ffb8b8;
-        background: rgba(210, 64, 64, 0.22);
-        border-color: rgba(255, 110, 110, 0.45);
+        color: var(--status-danger-text);
+        background: var(--status-danger-bg);
+        border-color: var(--status-danger-border);
       }
 
       &.type-undo .history-type {
-        color: #ffe0a3;
-        background: rgba(217, 155, 40, 0.22);
-        border-color: rgba(244, 201, 107, 0.45);
+        color: var(--status-warn-text);
+        background: var(--status-warn-bg);
+        border-color: var(--status-warn-border);
       }
     }
 

@@ -59,7 +59,7 @@ function renderPoster(title: string, prizes: Prize[], labelOf: (card: Card) => s
   ctx.fillStyle = palette.posterTitle
   ctx.font = 'bold 30px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText('中奖喜报', W / 2, 96)
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = palette.posterHeaderText
   ctx.font = 'bold 46px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText(title, W / 2, 162)
   // 分隔线

@@ -141,6 +141,7 @@ test.describe('快捷键与主题', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await gotoFresh(page)
     await page.locator('.appearance-btn').click()
+    await page.locator('.drawer-style-btn.style-stage').click()
     await page.locator('.drawer-theme-btn.theme-festive').click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
 

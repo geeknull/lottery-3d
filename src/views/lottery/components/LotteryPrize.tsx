@@ -1,11 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import lotteryConfig from '../core/lottery-config'
 import { useLotteryVersion, notifyLotteryChange } from '../core/lottery-store'
+import { getThemeMeta, loadTheme, subscribeTheme } from '../core/lottery-theme'
 import { selectPrize } from '../core/lottery-controller'
 import './lottery-prize.scss'
 
 export default function LotteryPrize() {
   useLotteryVersion() // 抽奖/切换奖项后剩余数量、进度条、选中态自动刷新
+  const theme = useSyncExternalStore(subscribeTheme, loadTheme)
+  const isCyberTheme = getThemeMeta(theme).group === 'cyber'
   const prizeList = lotteryConfig.prizeList
   // 选中态直接从全局配置派生：沿用已选奖项，否则默认最后一个（等级最低的奖项）
   const currentPrize = lotteryConfig.getCurrentPrize()
@@ -29,12 +32,13 @@ export default function LotteryPrize() {
           const progress = Math.max(0, Math.min(drawn, item.count))
           const pct = item.count > 0 ? (progress / item.count) * 100 : 0
           const emblem = Array.from(item.name.trim())[0] ?? '奖'
+          const isCurrent = index === currentPrizeIndex
           return (
             <li
               key={item.id}
               className={
                 'prize-item'
-                + (index === currentPrizeIndex ? ' shine' : '')
+                + (isCurrent ? ' shine' : '')
                 + (item.countRemain <= 0 ? ' done' : '')
               }
               onClick={() => selectPrize(item.id)}
@@ -69,6 +73,14 @@ export default function LotteryPrize() {
                   </div>
                 </div>
               </div>
+              {isCyberTheme && isCurrent && (
+                <>
+                  <span className="classic-line line-1" aria-hidden="true" />
+                  <span className="classic-line line-2" aria-hidden="true" />
+                  <span className="classic-line line-3" aria-hidden="true" />
+                  <span className="classic-line line-4" aria-hidden="true" />
+                </>
+              )}
             </li>
           )
         })}

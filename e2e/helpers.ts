@@ -44,6 +44,7 @@ export async function gotoFresh(page: Page, options: GotoFreshOptions = {}) {
       localStorage.removeItem('___lottery___')
       localStorage.removeItem('___lottery_config___')
       localStorage.removeItem('___lottery_theme___')
+      localStorage.removeItem('___lottery_custom_colors___')
       if (!keepAppearance) localStorage.removeItem('___lottery_appearance___')
       for (const [k, v] of Object.entries(items)) {
         localStorage.setItem(k, v)
@@ -55,6 +56,7 @@ export async function gotoFresh(page: Page, options: GotoFreshOptions = {}) {
       localStorage.removeItem('___lottery___')
       localStorage.removeItem('___lottery_config___')
       localStorage.removeItem('___lottery_theme___')
+      localStorage.removeItem('___lottery_custom_colors___')
       if (!keepAppearance) localStorage.removeItem('___lottery_appearance___')
       for (const [k, v] of Object.entries(items)) {
         localStorage.setItem(k, v)

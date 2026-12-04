@@ -1,7 +1,9 @@
-// 轻量 Canvas 星空景深：跟随主题色温与底色渐变，旋转时带轻微星轨，定格时静止以突出中奖卡。
+// 舞台画布背景：默认按主题决定是否绘制星空粒子（简约实体纯净无星、剧场光影克制星点、霓虹赛博经典点状星空），
+// 同时支持通过外观抽屉「背景星空」独立设为「跟随主题 / 开启 / 关闭」。
 import { useEffect } from 'react'
 import { prefersReducedMotion } from '../core/reduced-motion'
 import { getThemePalette, subscribeTheme } from '../core/lottery-theme'
+import { getStageAppearance, subscribeStageAppearance } from '../core/stage-appearance'
 import STATUS from '../core/lottery-status'
 
 interface Star { x: number; y: number; z: number; r: number }
@@ -29,7 +31,7 @@ function startStarfield(): () => void {
       bgGrad.addColorStop(1, palette.bgBottom)
       cachedGradKey = key
     }
-    return { bgGrad, starRgb: palette.starRgb }
+    return { bgGrad, palette }
   }
 
   function resize() {
@@ -40,22 +42,55 @@ function startStarfield(): () => void {
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       z: 80 + Math.random() * canvas.width,
-      r: 0.65 + Math.random() * 1.15,
+      r: 0.6 + Math.random() * 1.0,
     }))
     draw(0)
   }
 
+  function resolveBackdropMode(paletteBackdrop: 'solid' | 'stars' | 'classic-stars'): 'solid' | 'stars' | 'classic-stars' {
+    const domAttr = document.documentElement.dataset.backdropStars
+    const override = domAttr === 'auto' || domAttr === 'on' || domAttr === 'off'
+      ? domAttr
+      : getStageAppearance().backdropStars
+    if (override === 'off') return 'solid'
+    if (override === 'on') return paletteBackdrop === 'classic-stars' ? 'classic-stars' : 'stars'
+    return paletteBackdrop
+  }
+
   function draw(delta: number) {
+    const { bgGrad: backdrop, palette } = getBackdrop(canvas.width, canvas.height)
+    context.fillStyle = backdrop
+    context.fillRect(0, 0, canvas.width, canvas.height)
+
+    const mode = resolveBackdropMode(palette.backdrop)
+    if (mode === 'solid') return
+
     const centerX = canvas.width / 2
     const centerY = canvas.height / 2
     const phase = STATUS.getPhase()
     const spinning = phase === 'spinning'
     const presenting = phase === 'presenting'
-    const speed = spinning ? 0.022 : 0.003
-    const { bgGrad: backdrop, starRgb } = getBackdrop(canvas.width, canvas.height)
+    const isClassic = mode === 'classic-stars'
+    const speed = spinning ? (isClassic ? 0.018 : 0.02) : 0.003
 
-    context.fillStyle = backdrop
-    context.fillRect(0, 0, canvas.width, canvas.height)
+    if (isClassic) {
+      // 忠实还原原版纯黑底 + 简洁圆形点状星野
+      context.fillStyle = presenting
+        ? `rgba(${palette.starRgb}, 0.18)`
+        : `rgba(${palette.starRgb}, 0.42)`
+      for (const star of stars) {
+        star.z -= delta * speed
+        if (star.z < 60) star.z = canvas.width
+        const perspective = canvas.width / star.z
+        const x = (star.x - centerX) * perspective + centerX
+        const y = (star.y - centerY) * perspective + centerY
+        if (x < 0 || y < 0 || x > canvas.width || y > canvas.height) continue
+        context.beginPath()
+        context.arc(x, y, Math.min(1.5, perspective * 0.55), 0, Math.PI * 2)
+        context.fill()
+      }
+      return
+    }
 
     for (const star of stars) {
       star.z -= delta * speed
@@ -64,20 +99,20 @@ function startStarfield(): () => void {
       const x = (star.x - centerX) * perspective + centerX
       const y = (star.y - centerY) * perspective + centerY
       if (x < 0 || y < 0 || x > canvas.width || y > canvas.height) continue
-      const alpha = presenting ? 0.2 : Math.min(0.62, 0.16 + perspective * 0.15)
-      if (spinning && perspective > 1.35) {
-        const px = (star.x - centerX) * (perspective * 0.94) + centerX
-        const py = (star.y - centerY) * (perspective * 0.94) + centerY
-        context.strokeStyle = `rgba(${starRgb}, ${(alpha * 0.72).toFixed(2)})`
-        context.lineWidth = Math.min(1.6, star.r)
+      const alpha = presenting ? 0.14 : Math.min(0.42, 0.12 + perspective * 0.11)
+      if (spinning && perspective > 1.45) {
+        const px = (star.x - centerX) * (perspective * 0.95) + centerX
+        const py = (star.y - centerY) * (perspective * 0.95) + centerY
+        context.strokeStyle = `rgba(${palette.starRgb}, ${(alpha * 0.65).toFixed(2)})`
+        context.lineWidth = Math.min(1.3, star.r)
         context.beginPath()
         context.moveTo(px, py)
         context.lineTo(x, y)
         context.stroke()
       } else {
-        context.fillStyle = `rgba(${starRgb}, ${alpha.toFixed(2)})`
+        context.fillStyle = `rgba(${palette.starRgb}, ${alpha.toFixed(2)})`
         context.beginPath()
-        context.arc(x, y, Math.min(1.7, star.r * (0.45 + perspective * 0.25)), 0, Math.PI * 2)
+        context.arc(x, y, Math.min(1.45, star.r * (0.4 + perspective * 0.22)), 0, Math.PI * 2)
         context.fill()
       }
     }
@@ -96,22 +131,25 @@ function startStarfield(): () => void {
   function syncMotion() {
     cancelAnimationFrame(rafId)
     draw(0)
+    const palette = getThemePalette()
+    if (resolveBackdropMode(palette.backdrop) === 'solid') return
     if (!prefersReducedMotion() && STATUS.getPhase() !== 'presenting') {
       last = performance.now()
       rafId = requestAnimationFrame(frame)
     }
   }
 
-  // 直接改 documentElement.dataset.theme（如外部切换或测试）也能立即刷新画布色温
+  // 直接改 documentElement.dataset.theme（如外部切换或测试）也能立即刷新画布与动画循环
   const themeObserver = typeof MutationObserver !== 'undefined'
-    ? new MutationObserver(() => draw(0))
+    ? new MutationObserver(() => syncMotion())
     : null
-  themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-backdrop-stars'] })
 
   resize()
   syncMotion()
   const unsubscribeStatus = STATUS.subscribe(syncMotion)
-  const unsubscribeTheme = subscribeTheme(() => draw(0))
+  const unsubscribeTheme = subscribeTheme(() => syncMotion())
+  const unsubscribeAppearance = subscribeStageAppearance(() => syncMotion())
   media?.addEventListener('change', syncMotion)
   window.addEventListener('resize', resize)
   return () => {
@@ -120,6 +158,7 @@ function startStarfield(): () => void {
     themeObserver?.disconnect()
     unsubscribeStatus()
     unsubscribeTheme()
+    unsubscribeAppearance()
     media?.removeEventListener('change', syncMotion)
     window.removeEventListener('resize', resize)
     canvas.remove()

@@ -5,6 +5,7 @@ export type IdleLayout = 'sphere' | 'helix' | 'grid' | 'table'
 export type PrizeDock = 'bottom' | 'left' | 'top'
 export type ActionDock = 'bottom' | 'with-prizes'
 export type TitleAlign = 'center' | 'left' | 'hidden'
+export type BackdropStarsMode = 'auto' | 'on' | 'off'
 
 export interface StageAppearance {
   idleLayout: IdleLayout
@@ -14,6 +15,7 @@ export interface StageAppearance {
   titleAlign: TitleAlign
   focusMode: boolean
   idleSway: boolean
+  backdropStars: BackdropStarsMode
 }
 
 export interface IdleLayoutOption {
@@ -37,6 +39,7 @@ export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
   titleAlign: 'center',
   focusMode: true,
   idleSway: true,
+  backdropStars: 'auto',
 }
 
 const STORAGE_KEY = '___lottery_appearance___'
@@ -44,6 +47,7 @@ const LAYOUTS = new Set<IdleLayout>(['sphere', 'helix', 'grid', 'table'])
 const DOCKS = new Set<PrizeDock>(['bottom', 'left', 'top'])
 const ACTION_DOCKS = new Set<ActionDock>(['bottom', 'with-prizes'])
 const ALIGNS = new Set<TitleAlign>(['center', 'left', 'hidden'])
+const STARS_MODES = new Set<BackdropStarsMode>(['auto', 'on', 'off'])
 
 const listeners = new Set<() => void>()
 let current: StageAppearance = { ...DEFAULT_STAGE_APPEARANCE }
@@ -72,6 +76,9 @@ function normalize(raw: unknown): StageAppearance {
     titleAlign: ALIGNS.has(obj.titleAlign as TitleAlign) ? (obj.titleAlign as TitleAlign) : DEFAULT_STAGE_APPEARANCE.titleAlign,
     focusMode: typeof obj.focusMode === 'boolean' ? obj.focusMode : DEFAULT_STAGE_APPEARANCE.focusMode,
     idleSway: typeof obj.idleSway === 'boolean' ? obj.idleSway : DEFAULT_STAGE_APPEARANCE.idleSway,
+    backdropStars: STARS_MODES.has(obj.backdropStars as BackdropStarsMode)
+      ? (obj.backdropStars as BackdropStarsMode)
+      : DEFAULT_STAGE_APPEARANCE.backdropStars,
   }
 }
 
@@ -91,6 +98,7 @@ function applyToDom(appearance: StageAppearance): void {
     document.documentElement.dataset.actionDock = resolveEffectiveActionDock(appearance)
     document.documentElement.dataset.titleAlign = resolveEffectiveTitleAlign(appearance)
     document.documentElement.dataset.focusMode = appearance.focusMode ? 'on' : 'off'
+    document.documentElement.dataset.backdropStars = appearance.backdropStars
   }
   setTableSwayEnabled(appearance.idleSway)
 }

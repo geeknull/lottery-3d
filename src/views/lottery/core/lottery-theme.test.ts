@@ -1,44 +1,171 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { THEMES, loadTheme, getActiveTheme, getThemePalette, applyTheme, initTheme, subscribeTheme } from './lottery-theme'
+import {
+  THEMES,
+  THEME_GROUPS,
+  loadTheme,
+  loadCustomColors,
+  getCustomColors,
+  getActiveTheme,
+  getThemeMeta,
+  getThemePalette,
+  pickThemeForStyle,
+  applyTheme,
+  applyCustomColors,
+  resetCustomColors,
+  initTheme,
+  subscribeTheme,
+} from './lottery-theme'
+import { CUSTOM_COLOR_CSS_VAR_KEYS } from './custom-colors'
 
 beforeEach(() => {
   localStorage.clear()
   delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.themeStyle
+  delete document.documentElement.dataset.colorScheme
+  delete document.documentElement.dataset.customColors
+  document.documentElement.style.colorScheme = ''
+  for (const key of CUSTOM_COLOR_CSS_VAR_KEYS) {
+    document.documentElement.style.removeProperty(key)
+  }
+  initTheme()
 })
 
 describe('lottery-theme', () => {
-  it('内置 4 套主题（含经典赛博），默认深空极光 cyan', () => {
-    expect(THEMES.map(t => t.id)).toEqual(['cyan', 'festive', 'violet', 'classic'])
-    expect(loadTheme()).toBe('cyan')
+  it('内置 12 套主题（每组 4 套：简约实体 / 剧场光影 / 霓虹赛博），默认经典赛博 classic', () => {
+    expect(THEMES.map(t => t.id)).toEqual([
+      'paper', 'slate', 'crimson', 'obsidian',
+      'cyan', 'festive', 'violet', 'emerald',
+      'classic', 'amber', 'synthwave', 'matrix',
+    ])
+    expect(THEME_GROUPS.map(g => g.id)).toEqual(['matte', 'stage', 'cyber'])
+    for (const g of THEME_GROUPS) {
+      expect(THEMES.filter(t => t.group === g.id)).toHaveLength(4)
+    }
+    expect(loadTheme()).toBe('classic')
   })
 
-  it('applyTheme 设置 data-theme、持久化并通知订阅者', () => {
+  it('applyTheme 设置 data-theme、data-theme-style、colorScheme、持久化并通知订阅者', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeTheme(listener)
-    applyTheme('festive')
-    expect(document.documentElement.dataset.theme).toBe('festive')
-    expect(loadTheme()).toBe('festive')
-    expect(getActiveTheme()).toBe('festive')
+    applyTheme('paper')
+    expect(document.documentElement.dataset.theme).toBe('paper')
+    expect(document.documentElement.dataset.themeStyle).toBe('matte')
+    expect(document.documentElement.dataset.colorScheme).toBe('light')
+    expect(loadTheme()).toBe('paper')
+    expect(getActiveTheme()).toBe('paper')
+    expect(getThemeMeta('paper').colorScheme).toBe('light')
     expect(listener).toHaveBeenCalledTimes(1)
     unsubscribe()
   })
 
   it('存储里是非法值时回退默认主题', () => {
     localStorage.setItem('___lottery_theme___', '不存在的主题')
-    expect(loadTheme()).toBe('cyan')
+    expect(loadTheme()).toBe('classic')
   })
 
-  it('initTheme 启动时应用持久化的主题', () => {
-    applyTheme('violet')
+  it('initTheme 启动时应用持久化的主题、分组样式、明暗色彩模式与三色槽自定义颜色', () => {
+    applyTheme('amber')
+    applyCustomColors({ stageBg: '#F8FAFC', accent: '#2563EB', winnerBg: '#991B1B' })
     delete document.documentElement.dataset.theme
+    delete document.documentElement.dataset.themeStyle
+    delete document.documentElement.dataset.colorScheme
+    delete document.documentElement.dataset.customColors
+    for (const key of CUSTOM_COLOR_CSS_VAR_KEYS) {
+      document.documentElement.style.removeProperty(key)
+    }
     initTheme()
-    expect(document.documentElement.dataset.theme).toBe('violet')
+    expect(document.documentElement.dataset.theme).toBe('amber')
+    expect(document.documentElement.dataset.themeStyle).toBe('cyber')
+    // 纯白自定义底色自动切为 light 模式
+    expect(document.documentElement.dataset.colorScheme).toBe('light')
+    expect(document.documentElement.dataset.customColors).toBe('on')
+    expect(loadCustomColors()).toEqual({ stageBg: '#f8fafc', accent: '#2563eb', winnerBg: '#991b1b' })
+    expect(getCustomColors()).toEqual({ stageBg: '#f8fafc', accent: '#2563eb', winnerBg: '#991b1b' })
+    expect(document.documentElement.style.getPropertyValue('--winner-bg-1')).toBe('#991b1b')
   })
 
-  it('每套主题都有独立的画布色板，盛典红金不再使用冷青黑底', () => {
+  it('pickThemeForStyle 在跨风格切换时按相近色系自然衔接', () => {
+    expect(pickThemeForStyle('festive', 'matte')).toBe('crimson')
+    expect(pickThemeForStyle('festive', 'cyber')).toBe('amber')
+    expect(pickThemeForStyle('emerald', 'cyber')).toBe('matrix')
+    expect(pickThemeForStyle('cyan', 'cyber')).toBe('classic')
+    expect(pickThemeForStyle('obsidian', 'stage')).toBe('violet')
+  })
+
+  it('applyCustomColors 独立更新三色槽、持久化、同步画布/喜报色板，resetCustomColors 完整清理', () => {
+    applyTheme('paper')
+    const basePalette = getThemePalette('paper')
+    const listener = vi.fn()
+    const unsubscribe = subscribeTheme(listener)
+
+    applyCustomColors({ accent: '#EA580C', winnerBg: '#991B1B' })
+    expect(getCustomColors()).toEqual({ accent: '#ea580c', winnerBg: '#991b1b' })
+    expect(document.documentElement.dataset.customColors).toBe('on')
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBeTruthy()
+    expect(document.documentElement.style.getPropertyValue('--winner-bg-1')).toBe('#991b1b')
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    // 增量修改舞台底色为深蓝，自动切为 dark 并保留另外两个色槽
+    applyCustomColors({ stageBg: '#0b192c' })
+    expect(getCustomColors()).toEqual({ stageBg: '#0b192c', accent: '#ea580c', winnerBg: '#991b1b' })
+    expect(document.documentElement.dataset.colorScheme).toBe('dark')
+    const customPalette = getThemePalette('paper')
+    expect(customPalette.bgTop).toBe('#0b192c')
+    expect(customPalette.posterHeaderText).toBe('#f8fafc')
+    expect(customPalette.confetti[0]).toBe('#ea580c')
+
+    // 单独恢复舞台底色后回到 light 模式
+    applyCustomColors({ stageBg: null })
+    expect(document.documentElement.dataset.colorScheme).toBe('light')
+    expect(getCustomColors()).toEqual({ accent: '#ea580c', winnerBg: '#991b1b' })
+
+    // 切到其他预设主题时自动覆盖清空自定义颜色，避免调乱后回不去
+    applyTheme('festive')
+    expect(getCustomColors()).toEqual({})
+    expect(loadCustomColors()).toEqual({})
+    expect(document.documentElement.dataset.customColors).toBeUndefined()
+    for (const key of CUSTOM_COLOR_CSS_VAR_KEYS) {
+      expect(document.documentElement.style.getPropertyValue(key)).toBe('')
+    }
+
+    // 再次叠加自定义颜色后，resetCustomColors 或重选当前主题均可完整清理
+    applyTheme('paper')
+    applyCustomColors({ accent: '#ea580c' })
+    expect(document.documentElement.dataset.customColors).toBe('on')
+    resetCustomColors()
+    expect(getCustomColors()).toEqual({})
+    expect(document.documentElement.dataset.customColors).toBeUndefined()
+    for (const key of CUSTOM_COLOR_CSS_VAR_KEYS) {
+      expect(document.documentElement.style.getPropertyValue(key)).toBe('')
+    }
+    expect(getThemePalette('paper')).toEqual(basePalette)
+    unsubscribe()
+  })
+
+  it('每套主题画布色板与背景模式配置正确', () => {
+    for (const id of ['paper', 'slate', 'crimson', 'obsidian'] as const) {
+      const palette = getThemePalette(id)
+      expect(palette.backdrop).toBe('solid')
+      expect(palette.confetti.length).toBeGreaterThanOrEqual(4)
+      expect(palette.posterHeaderText).toBeTruthy()
+    }
+    expect(getThemePalette('paper').posterHeaderText).not.toBe('#ffffff')
+    expect(getThemePalette('slate').posterHeaderText).not.toBe('#ffffff')
+
+    for (const id of ['classic', 'amber', 'synthwave', 'matrix'] as const) {
+      const palette = getThemePalette(id)
+      expect(palette.backdrop).toBe('classic-stars')
+      expect(palette.confetti.length).toBeGreaterThanOrEqual(4)
+    }
+
+    const emerald = getThemePalette('emerald')
+    expect(emerald.backdrop).toBe('stars')
+    expect(emerald.confetti.length).toBeGreaterThanOrEqual(4)
+
     const cyan = getThemePalette('cyan')
     const festive = getThemePalette('festive')
     const classic = getThemePalette('classic')
+    expect(cyan.backdrop).toBe('stars')
     expect(festive.bgBottom).not.toBe(cyan.bgBottom)
     expect(festive.bgBottom).not.toBe('#000a14')
     expect(classic.bgBottom).toBe('#000a14')

@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(3, 6, 11, 0.74);
+  background: var(--backdrop-scrim);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   color: var(--text-bright);
@@ -19,7 +19,7 @@
     border-radius: 18px;
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
-    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    box-shadow: var(--shadow-panel), inset 0 1px 0 var(--surface-highlight);
     overflow: hidden;
   }
 
@@ -44,7 +44,7 @@
     font-size: 18px;
     cursor: pointer;
     color: var(--text-secondary);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
 
     &:hover {
@@ -85,7 +85,7 @@
     justify-content: center;
     background:
       radial-gradient(circle at 50% 42%, var(--stage-glow-core), transparent 70%),
-      rgba(0, 0, 0, 0.20);
+      var(--surface-footer);
 
     .preview-stage-card {
       display: flex;
@@ -109,7 +109,7 @@
       background-color: var(--winner-bg-1);
       background-image: linear-gradient(160deg, var(--winner-bg-1) 0%, var(--winner-bg-2) 100%);
       border: 1.5px solid var(--winner-border);
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.54), 0 0 26px var(--winner-aura), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      box-shadow: var(--shadow-winner), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 
       &::before {
         content: '';
@@ -160,6 +160,15 @@
     }
   }
 
+  :root[data-theme-style='cyber'] & .preview-honor-card {
+    border-radius: 5px;
+    background-image: none;
+
+    &::before {
+      display: none;
+    }
+  }
+
   .config-main > section {
     margin-bottom: 24px;
     padding-bottom: 22px;
@@ -184,7 +193,7 @@
       padding: 1px 5px;
       border-radius: 5px;
       font-size: 11px;
-      background: rgba(255, 255, 255, 0.07);
+      background: var(--surface-subtle);
       border: 1px solid var(--border-subtle);
       color: var(--text-bright);
     }
@@ -250,21 +259,21 @@
   }
 
   .perf-warning {
-    color: #ffd08a;
+    color: var(--status-warn-text);
     font-size: 12px;
     line-height: 1.6;
     margin: 0 0 10px;
     padding: 8px 12px;
     border-radius: 9px;
-    background: rgba(217, 155, 40, 0.14);
-    border: 1px solid rgba(244, 201, 107, 0.35);
+    background: var(--status-warn-bg);
+    border: 1px solid var(--status-warn-border);
     max-width: 640px;
   }
 
   input,
   textarea,
   select {
-    background: rgba(0, 0, 0, 0.28);
+    background: var(--surface-input);
     border: 1px solid var(--border-mid);
     color: var(--text-bright);
     border-radius: 9px;
@@ -299,7 +308,7 @@
       padding: 0;
       flex: none;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
+      background: var(--toggle-track);
       border: 1px solid var(--border-mid);
       cursor: pointer;
       transition: background-color 0.18s ease, border-color 0.18s ease;
@@ -353,7 +362,7 @@
   }
 
   .music-preset-option {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
     padding: 10px 12px;
@@ -421,7 +430,7 @@
 
     td {
       padding: 6px 6px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     input {
@@ -439,8 +448,8 @@
       min-width: 84px;
       padding: 7px 30px 7px 12px;
       cursor: pointer;
-      background-color: var(--stage-bg-mid);
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23b6ced8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-color: var(--surface-elevated);
+      background-image: var(--select-chevron);
       background-repeat: no-repeat;
       background-position: right 10px center;
       background-size: 12px 12px;
@@ -451,7 +460,7 @@
       }
 
       option {
-        background-color: var(--stage-bg-mid);
+        background-color: var(--surface-elevated);
         color: var(--text-bright);
       }
     }
@@ -501,7 +510,7 @@
   }
 
   .avatar-style-option {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
     padding: 8px 12px;
@@ -517,7 +526,7 @@
       height: 46px;
       border-radius: 50%;
       object-fit: cover;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid var(--border-subtle);
     }
 
     span {
@@ -535,7 +544,7 @@
     flex: none;
     padding: 14px 24px 16px;
     border-top: 1px solid var(--border-subtle);
-    background: rgba(0, 0, 0, 0.24);
+    background: var(--surface-footer);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -571,13 +580,12 @@
     }
 
     .danger {
-      border-color: rgba(255, 110, 110, 0.55);
-      color: #ffd4d4;
-      background: rgba(180, 44, 44, 0.16);
+      border-color: var(--status-danger-border);
+      color: var(--status-danger-text);
+      background: var(--status-danger-bg);
 
       &:hover {
-        background-color: rgba(180, 44, 44, 0.34);
-        border-color: rgba(255, 110, 110, 0.82);
+        border-color: var(--status-danger-text);
       }
     }
   }

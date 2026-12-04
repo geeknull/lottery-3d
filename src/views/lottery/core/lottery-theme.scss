@@ -1,172 +1,624 @@
 // 主题 CSS 变量。
-// 语义 Token 负责背景光影、毛砂表面、卡片/中奖荣誉卡材质、主按钮与边框；
-// 同时保留 --accent-*-rgb / --hud-bg-rgb / --prize-mark-rgb 等基础三元组供透明叠加。
+// 覆盖 3 大风格分组（每组 4 套）：
+// 1. 简约实体（paper 宣纸素白 / slate 晴空雾灰 / crimson 朱红纸金 / obsidian 曜石素黑）
+// 2. 剧场光影（cyan 深空极光 / festive 盛典红金 / violet 星云紫金 / emerald 翡翠鎏金）
+// 3. 霓虹赛博（classic 经典赛博[默认] / amber 琥珀终端 / synthwave 霓虹品红 / matrix 矩阵翠绿）
 :root {
-  // 深空极光（默认主题）
-  --stage-bg-deep: #040911;
-  --stage-bg-mid: #081523;
-  --stage-glow-top: rgba(56, 189, 248, 0.16);
-  --stage-glow-core: rgba(20, 184, 166, 0.22);
-  --stage-glow-bottom: rgba(14, 116, 144, 0.12);
+  // 深空极光（双色极光冰蓝剧场基线，兼作暗色语义兜底）
+  --stage-lights-opacity: 1;
+  --stage-bg-deep: #030a15;
+  --stage-bg-mid: #08192e;
+  --stage-glow-top: rgba(56, 189, 248, 0.13);
+  --stage-glow-core: rgba(45, 212, 191, 0.12);
+  --stage-glow-bottom: rgba(14, 116, 144, 0.07);
 
-  --accent-dark-rgb: 12, 74, 92;
-  --accent-light-rgb: 153, 238, 242;
-  --accent-glow-rgb: 56, 217, 220;
-  --accent: #38d9dc;
-  --accent-soft: #99eef2;
+  --accent-dark-rgb: 10, 72, 110;
+  --accent-light-rgb: 186, 230, 253;
+  --accent-glow-rgb: 56, 189, 248;
+  --accent: #38bdf8;
+  --accent-soft: #bae6fd;
   --gold: #f4c96b;
   --gold-rgb: 244, 201, 107;
-  --shine-color: #38d9dc;
-  --header-color: #e6f9fc;
-  --text-bright: #f2f9fc;
-  --text-secondary: rgba(198, 234, 242, 0.74);
-  --text-muted: rgba(164, 212, 224, 0.50);
-  --hud-bg-rgb: 8, 18, 30;
-  --card-rgb: 12, 36, 52;
-  --prize-mark-rgb: 14, 48, 66;
+  --shine-color: #38bdf8;
+  --header-color: #e8f6ff;
+  --text-bright: #f2f9ff;
+  --text-secondary: rgba(206, 232, 248, 0.80);
+  --text-muted: rgba(168, 206, 230, 0.58);
+  --hud-bg-rgb: 8, 20, 36;
+  --card-rgb: 14, 42, 68;
+  --prize-mark-rgb: 12, 51, 84;
 
-  --surface-glass: rgba(9, 20, 32, 0.74);
-  --surface-strong: rgba(8, 18, 30, 0.92);
-  --surface-elevated: rgba(15, 33, 50, 0.86);
-  --border-subtle: rgba(153, 238, 242, 0.14);
-  --border-mid: rgba(153, 238, 242, 0.28);
-  --border-bright: rgba(153, 238, 242, 0.58);
+  --backdrop-scrim: rgba(3, 8, 16, 0.72);
+  --surface-glass: rgba(9, 23, 40, 0.78);
+  --surface-strong: rgba(7, 19, 34, 0.94);
+  --surface-elevated: rgba(15, 38, 62, 0.90);
+  --surface-subtle: rgba(255, 255, 255, 0.035);
+  --surface-hover: rgba(255, 255, 255, 0.075);
+  --surface-input: rgba(0, 0, 0, 0.28);
+  --surface-footer: rgba(0, 0, 0, 0.24);
+  --surface-highlight: rgba(255, 255, 255, 0.10);
+  --progress-track: rgba(255, 255, 255, 0.11);
+  --toggle-track: rgba(255, 255, 255, 0.14);
 
-  --card-bg-1: rgba(14, 38, 54, 0.78);
-  --card-bg-2: rgba(7, 21, 33, 0.90);
-  --card-border: rgba(120, 224, 234, 0.22);
+  --border-subtle: rgba(186, 230, 253, 0.15);
+  --border-mid: rgba(186, 230, 253, 0.28);
+  --border-bright: rgba(186, 230, 253, 0.58);
 
-  --winner-bg-1: #0c2c3c;
-  --winner-bg-2: #061824;
-  --winner-border: rgba(244, 201, 107, 0.86);
-  --winner-inner-border: rgba(244, 201, 107, 0.30);
-  --winner-aura: rgba(56, 217, 220, 0.36);
+  --shadow-panel: 0 24px 64px rgba(0, 0, 0, 0.62);
+  --shadow-dock: 0 16px 40px rgba(0, 0, 0, 0.44);
+  --shadow-card: 0 6px 14px rgba(0, 0, 0, 0.30);
+  --shadow-winner: 0 10px 22px rgba(0, 0, 0, 0.46), 0 0 12px var(--winner-aura);
+  --countdown-shadow: 0 12px 36px rgba(0, 0, 0, 0.52), 0 0 24px var(--winner-aura);
+
+  --card-bg-1: rgba(16, 44, 72, 0.84);
+  --card-bg-2: rgba(7, 22, 38, 0.92);
+  --card-border: rgba(147, 213, 250, 0.22);
+  --card-text: var(--text-bright);
+  --card-sub: var(--text-secondary);
+  --card-avatar-bg: rgba(255, 255, 255, 0.08);
+  --card-avatar-border: rgba(255, 255, 255, 0.18);
+
+  --winner-bg-1: #0c3354;
+  --winner-bg-2: #05192e;
+  --winner-border: rgba(244, 201, 107, 0.88);
+  --winner-inner-border: rgba(244, 201, 107, 0.36);
+  --winner-aura: rgba(56, 189, 248, 0.20);
   --winner-accent: #f4c96b;
   --winner-text: #ffffff;
-  --winner-sub: rgba(218, 242, 248, 0.84);
+  --winner-sub: rgba(224, 242, 254, 0.86);
 
-  --cta-bg: linear-gradient(135deg, #1698a6 0%, #0d6a7c 100%);
-  --cta-bg-hover: linear-gradient(135deg, #1db4c2 0%, #117f94 100%);
+  --cta-bg: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+  --cta-bg-hover: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
   --cta-text: #ffffff;
-  --cta-border: rgba(160, 244, 248, 0.52);
-  --cta-shadow: 0 12px 32px rgba(6, 130, 148, 0.42);
-  --cta-spin-bg: linear-gradient(135deg, #d94646 0%, #9f222a 100%);
-  --cta-spin-shadow: 0 12px 34px rgba(217, 70, 70, 0.45);
+  --cta-dot-color: #fde68a;
+  --cta-border: rgba(186, 230, 253, 0.46);
+  --cta-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  --cta-spin-bg: linear-gradient(135deg, #cf3f42 0%, #9b222a 100%);
+  --cta-spin-text: #ffffff;
+  --cta-spin-shadow: 0 10px 26px rgba(155, 34, 42, 0.40);
+
+  --status-ok-text: #8ee8b5;
+  --status-ok-bg: rgba(46, 184, 108, 0.16);
+  --status-ok-border: rgba(80, 200, 120, 0.50);
+  --status-warn-text: #ffd08a;
+  --status-warn-bg: rgba(217, 155, 40, 0.16);
+  --status-warn-border: rgba(244, 201, 107, 0.40);
+  --status-danger-text: #ffb8b8;
+  --status-danger-bg: rgba(185, 42, 42, 0.20);
+  --status-danger-border: rgba(255, 110, 110, 0.55);
+  --attestation-drawn-color: #ff5a5a;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23b6ced8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
+// =============================================================================
+// 无荧光 · 实体质感（零星空、零舞台光雾、零霓虹外发光）
+// =============================================================================
+
+:root[data-theme='paper'] {
+  // 宣纸素白：暖白哑光纸底 + 纯白实体卡片 + 墨黑烫金中奖卡
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #ebe6dc;
+  --stage-bg-mid: #f6f3ec;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 28, 25, 23;
+  --accent-light-rgb: 120, 113, 108;
+  --accent-glow-rgb: 140, 98, 32;
+  --accent: #8c6220;
+  --accent-soft: #734f18;
+  --gold: #8c6220;
+  --gold-rgb: 140, 98, 32;
+  --shine-color: #8c6220;
+  --header-color: #1c1917;
+  --text-bright: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+  --hud-bg-rgb: 255, 255, 255;
+  --card-rgb: 255, 255, 255;
+  --prize-mark-rgb: 28, 25, 23;
+
+  --backdrop-scrim: rgba(28, 25, 23, 0.36);
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-strong: rgba(255, 255, 255, 0.96);
+  --surface-elevated: #ffffff;
+  --surface-subtle: rgba(28, 25, 23, 0.04);
+  --surface-hover: rgba(28, 25, 23, 0.07);
+  --surface-input: rgba(28, 25, 23, 0.045);
+  --surface-footer: rgba(28, 25, 23, 0.035);
+  --surface-highlight: rgba(255, 255, 255, 0.90);
+  --progress-track: rgba(28, 25, 23, 0.10);
+  --toggle-track: rgba(28, 25, 23, 0.16);
+
+  --border-subtle: rgba(28, 25, 23, 0.11);
+  --border-mid: rgba(28, 25, 23, 0.18);
+  --border-bright: rgba(28, 25, 23, 0.44);
+
+  --shadow-panel: 0 20px 52px rgba(28, 25, 23, 0.15);
+  --shadow-dock: 0 12px 32px rgba(28, 25, 23, 0.10);
+  --shadow-card: 0 6px 14px rgba(28, 25, 23, 0.09);
+  --shadow-winner: 0 8px 16px rgba(28, 25, 23, 0.22);
+  --countdown-shadow: 0 10px 28px rgba(28, 25, 23, 0.18);
+
+  --card-bg-1: #ffffff;
+  --card-bg-2: #faf8f4;
+  --card-border: rgba(28, 25, 23, 0.14);
+  --card-text: #1c1917;
+  --card-sub: #57534e;
+  --card-avatar-bg: #f1ede5;
+  --card-avatar-border: rgba(28, 25, 23, 0.12);
+
+  --winner-bg-1: #1f1d1a;
+  --winner-bg-2: #12110f;
+  --winner-border: #d6aa54;
+  --winner-inner-border: rgba(214, 170, 84, 0.44);
+  --winner-aura: transparent;
+  --winner-accent: #8c6220;
+  --winner-text: #fafaf9;
+  --winner-sub: rgba(231, 229, 228, 0.82);
+
+  --cta-bg: #1c1917;
+  --cta-bg-hover: #302b28;
+  --cta-text: #ffffff;
+  --cta-dot-color: #e2b866;
+  --cta-border: #1c1917;
+  --cta-shadow: 0 8px 20px rgba(28, 25, 23, 0.20);
+  --cta-spin-bg: #b91c1c;
+  --cta-spin-text: #ffffff;
+  --cta-spin-shadow: 0 8px 20px rgba(185, 28, 28, 0.26);
+
+  --status-ok-text: #166534;
+  --status-ok-bg: rgba(22, 163, 74, 0.11);
+  --status-ok-border: rgba(22, 163, 74, 0.36);
+  --status-warn-text: #92400e;
+  --status-warn-bg: rgba(217, 119, 6, 0.11);
+  --status-warn-border: rgba(217, 119, 6, 0.38);
+  --status-danger-text: #b91c1c;
+  --status-danger-bg: rgba(220, 38, 38, 0.10);
+  --status-danger-border: rgba(220, 38, 38, 0.38);
+  --attestation-drawn-color: #b91c1c;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2357534e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='slate'] {
+  // 晴空雾灰：冷灰商务底 + 纯白实体卡片 + 钴蓝中奖卡
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #e1e9f2;
+  --stage-bg-mid: #eef3f8;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 15, 23, 42;
+  --accent-light-rgb: 71, 85, 105;
+  --accent-glow-rgb: 37, 99, 235;
+  --accent: #2563eb;
+  --accent-soft: #1d4ed8;
+  --gold: #b45309;
+  --gold-rgb: 180, 83, 9;
+  --shine-color: #2563eb;
+  --header-color: #0f172a;
+  --text-bright: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --hud-bg-rgb: 255, 255, 255;
+  --card-rgb: 255, 255, 255;
+  --prize-mark-rgb: 29, 78, 216;
+
+  --backdrop-scrim: rgba(15, 23, 42, 0.36);
+  --surface-glass: rgba(255, 255, 255, 0.88);
+  --surface-strong: rgba(255, 255, 255, 0.97);
+  --surface-elevated: #ffffff;
+  --surface-subtle: rgba(15, 23, 42, 0.035);
+  --surface-hover: rgba(15, 23, 42, 0.065);
+  --surface-input: rgba(15, 23, 42, 0.045);
+  --surface-footer: rgba(15, 23, 42, 0.035);
+  --surface-highlight: rgba(255, 255, 255, 0.92);
+  --progress-track: rgba(15, 23, 42, 0.10);
+  --toggle-track: rgba(15, 23, 42, 0.16);
+
+  --border-subtle: rgba(15, 23, 42, 0.10);
+  --border-mid: rgba(15, 23, 42, 0.17);
+  --border-bright: rgba(29, 78, 216, 0.52);
+
+  --shadow-panel: 0 20px 52px rgba(15, 23, 42, 0.15);
+  --shadow-dock: 0 12px 32px rgba(15, 23, 42, 0.10);
+  --shadow-card: 0 6px 14px rgba(15, 23, 42, 0.09);
+  --shadow-winner: 0 8px 16px rgba(15, 23, 42, 0.22);
+  --countdown-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+
+  --card-bg-1: #ffffff;
+  --card-bg-2: #f8fafc;
+  --card-border: rgba(15, 23, 42, 0.12);
+  --card-text: #0f172a;
+  --card-sub: #475569;
+  --card-avatar-bg: #edf2f7;
+  --card-avatar-border: rgba(15, 23, 42, 0.11);
+
+  --winner-bg-1: #163063;
+  --winner-bg-2: #0d1e42;
+  --winner-border: rgba(147, 197, 253, 0.88);
+  --winner-inner-border: rgba(147, 197, 253, 0.34);
+  --winner-aura: transparent;
+  --winner-accent: #2563eb;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(219, 234, 254, 0.90);
+
+  --cta-bg: #2563eb;
+  --cta-bg-hover: #1d4ed8;
+  --cta-text: #ffffff;
+  --cta-dot-color: #ffffff;
+  --cta-border: #2563eb;
+  --cta-shadow: 0 8px 20px rgba(29, 78, 216, 0.24);
+  --cta-spin-bg: #dc2626;
+  --cta-spin-text: #ffffff;
+  --cta-spin-shadow: 0 8px 20px rgba(220, 38, 38, 0.26);
+
+  --status-ok-text: #166534;
+  --status-ok-bg: rgba(22, 163, 74, 0.11);
+  --status-ok-border: rgba(22, 163, 74, 0.36);
+  --status-warn-text: #92400e;
+  --status-warn-bg: rgba(217, 119, 6, 0.11);
+  --status-warn-border: rgba(217, 119, 6, 0.38);
+  --status-danger-text: #b91c1c;
+  --status-danger-bg: rgba(220, 38, 38, 0.10);
+  --status-danger-border: rgba(220, 38, 38, 0.38);
+  --attestation-drawn-color: #b91c1c;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='crimson'] {
+  // 朱红纸金：故宫朱砂丝绒哑光舞台 + 象牙宣纸请柬卡 + 深漆红烫金中奖卡（无霓虹雾、无星空）
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #560810;
+  --stage-bg-mid: #8c121e;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 112, 14, 24;
+  --accent-light-rgb: 248, 220, 162;
+  --accent-glow-rgb: 234, 185, 87;
+  --accent: #eab957;
+  --accent-soft: #fae0a8;
+  --gold: #f6cf78;
+  --gold-rgb: 246, 207, 120;
+  --shine-color: #f6cf78;
+  --header-color: #fff6e6;
+  --text-bright: #fff9ef;
+  --text-secondary: rgba(255, 236, 206, 0.86);
+  --text-muted: rgba(246, 212, 168, 0.66);
+  --hud-bg-rgb: 56, 6, 12;
+  --card-rgb: 255, 250, 240;
+  --prize-mark-rgb: 116, 10, 20;
+
+  --backdrop-scrim: rgba(42, 4, 8, 0.72);
+  --surface-glass: rgba(64, 7, 13, 0.84);
+  --surface-strong: rgba(56, 6, 12, 0.96);
+  --surface-elevated: rgba(84, 11, 20, 0.94);
+  --surface-subtle: rgba(255, 244, 224, 0.055);
+  --surface-hover: rgba(255, 244, 224, 0.10);
+  --surface-input: rgba(36, 3, 7, 0.42);
+  --surface-footer: rgba(36, 3, 7, 0.34);
+  --surface-highlight: rgba(255, 236, 194, 0.12);
+  --progress-track: rgba(255, 240, 210, 0.14);
+  --toggle-track: rgba(255, 240, 210, 0.20);
+
+  --border-subtle: rgba(240, 198, 116, 0.22);
+  --border-mid: rgba(240, 198, 116, 0.38);
+  --border-bright: rgba(246, 207, 120, 0.76);
+
+  --shadow-panel: 0 24px 64px rgba(38, 3, 7, 0.56);
+  --shadow-dock: 0 16px 38px rgba(38, 3, 7, 0.42);
+  --shadow-card: 0 6px 14px rgba(48, 4, 10, 0.26);
+  --shadow-winner: 0 8px 18px rgba(42, 3, 8, 0.44);
+  --countdown-shadow: 0 12px 32px rgba(42, 3, 8, 0.52);
+
+  --card-bg-1: #fffaf0;
+  --card-bg-2: #f4e5c8;
+  --card-border: rgba(196, 146, 68, 0.46);
+  --card-text: #2e0c10;
+  --card-sub: #743934;
+  --card-avatar-bg: #ecd9b9;
+  --card-avatar-border: rgba(164, 106, 46, 0.30);
+
+  --winner-bg-1: #740a14;
+  --winner-bg-2: #45040a;
+  --winner-border: #f6cf78;
+  --winner-inner-border: rgba(246, 207, 120, 0.52);
+  --winner-aura: transparent;
+  --winner-accent: #f6cf78;
+  --winner-text: #fffaf0;
+  --winner-sub: rgba(255, 234, 194, 0.90);
+
+  --cta-bg: #eab957;
+  --cta-bg-hover: #f2c66d;
+  --cta-text: #38070c;
+  --cta-dot-color: #560810;
+  --cta-border: #fae0a0;
+  --cta-shadow: 0 8px 20px rgba(48, 3, 8, 0.36);
+  --cta-spin-bg: #4f060d;
+  --cta-spin-text: #fff8eb;
+  --cta-spin-shadow: 0 8px 22px rgba(48, 3, 8, 0.46);
+
+  --status-ok-text: #a7f3c8;
+  --status-ok-bg: rgba(46, 184, 108, 0.20);
+  --status-ok-border: rgba(110, 224, 152, 0.52);
+  --status-warn-text: #ffe2a4;
+  --status-warn-bg: rgba(229, 185, 92, 0.20);
+  --status-warn-border: rgba(240, 201, 117, 0.48);
+  --status-danger-text: #ffd6d6;
+  --status-danger-bg: rgba(235, 86, 86, 0.24);
+  --status-danger-border: rgba(255, 160, 160, 0.55);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23f6dba0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='obsidian'] {
+  // 曜石素黑：纯中性石墨炭黑 + 哑光白字 + 克制香槟金中奖卡（无青/紫荧光、无光雾）
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #0e0f12;
+  --stage-bg-mid: #16171b;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 54, 56, 64;
+  --accent-light-rgb: 212, 212, 218;
+  --accent-glow-rgb: 207, 168, 92;
+  --accent: #cfa85c;
+  --accent-soft: #e6cb8e;
+  --gold: #cfa85c;
+  --gold-rgb: 207, 168, 92;
+  --shine-color: #cfa85c;
+  --header-color: #f4f4f5;
+  --text-bright: #f4f4f5;
+  --text-secondary: #b4b4bc;
+  --text-muted: #84848f;
+  --hud-bg-rgb: 20, 21, 25;
+  --card-rgb: 32, 34, 40;
+  --prize-mark-rgb: 38, 34, 27;
+
+  --backdrop-scrim: rgba(6, 7, 9, 0.74);
+  --surface-glass: rgba(24, 25, 30, 0.86);
+  --surface-strong: rgba(20, 21, 25, 0.96);
+  --surface-elevated: rgba(34, 36, 42, 0.95);
+  --surface-subtle: rgba(255, 255, 255, 0.035);
+  --surface-hover: rgba(255, 255, 255, 0.075);
+  --surface-input: rgba(0, 0, 0, 0.30);
+  --surface-footer: rgba(0, 0, 0, 0.24);
+  --surface-highlight: rgba(255, 255, 255, 0.08);
+  --progress-track: rgba(255, 255, 255, 0.11);
+  --toggle-track: rgba(255, 255, 255, 0.16);
+
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-mid: rgba(255, 255, 255, 0.18);
+  --border-bright: rgba(255, 255, 255, 0.42);
+
+  --shadow-panel: 0 24px 64px rgba(0, 0, 0, 0.64);
+  --shadow-dock: 0 16px 40px rgba(0, 0, 0, 0.48);
+  --shadow-card: 0 6px 14px rgba(0, 0, 0, 0.36);
+  --shadow-winner: 0 10px 20px rgba(0, 0, 0, 0.50);
+  --countdown-shadow: 0 12px 34px rgba(0, 0, 0, 0.56);
+
+  --card-bg-1: #24262c;
+  --card-bg-2: #191a1f;
+  --card-border: rgba(255, 255, 255, 0.11);
+  --card-text: #f4f4f5;
+  --card-sub: #a1a1aa;
+  --card-avatar-bg: rgba(255, 255, 255, 0.07);
+  --card-avatar-border: rgba(255, 255, 255, 0.14);
+
+  --winner-bg-1: #1f1e1a;
+  --winner-bg-2: #121210;
+  --winner-border: #e2bc6b;
+  --winner-inner-border: rgba(226, 188, 107, 0.42);
+  --winner-aura: transparent;
+  --winner-accent: #e8cb86;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(244, 244, 245, 0.78);
+
+  --cta-bg: #f4f4f5;
+  --cta-bg-hover: #ffffff;
+  --cta-text: #111214;
+  --cta-dot-color: #111214;
+  --cta-border: #f4f4f5;
+  --cta-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+  --cta-spin-bg: #c9333a;
+  --cta-spin-text: #ffffff;
+  --cta-spin-shadow: 0 8px 22px rgba(0, 0, 0, 0.44);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23b4b4bc' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+// =============================================================================
+// 柔和光影 · 舞台（收敛过度光雾后的暗色舞台系列）
+// =============================================================================
+
 :root[data-theme='festive'] {
-  // 盛典红金：深绯红丝绒底 + 暖金舞台光 + 高对比深酒红鎏金中奖卡
-  --stage-bg-deep: #140407;
-  --stage-bg-mid: #2c080e;
-  --stage-glow-top: rgba(245, 185, 84, 0.20);
-  --stage-glow-core: rgba(196, 36, 48, 0.32);
-  --stage-glow-bottom: rgba(154, 26, 32, 0.18);
+  // 盛典红金：酒红丝绒舞台 + 暖香槟金顶光 + 绯红鎏金中奖卡
+  --stage-lights-opacity: 1;
+  --stage-bg-deep: #1b0408;
+  --stage-bg-mid: #4a0b16;
+  --stage-glow-top: rgba(251, 191, 36, 0.14);
+  --stage-glow-core: rgba(225, 29, 72, 0.17);
+  --stage-glow-bottom: rgba(159, 18, 57, 0.09);
 
-  --accent-dark-rgb: 128, 22, 32;
-  --accent-light-rgb: 255, 226, 164;
-  --accent-glow-rgb: 243, 196, 107;
-  --accent: #f3c46b;
-  --accent-soft: #ffe2a4;
-  --gold: #fad276;
-  --gold-rgb: 250, 210, 118;
-  --shine-color: #fad276;
-  --header-color: #ffe2a4;
-  --text-bright: #fff8ee;
-  --text-secondary: rgba(255, 228, 186, 0.78);
-  --text-muted: rgba(242, 198, 148, 0.52);
-  --hud-bg-rgb: 30, 7, 11;
-  --card-rgb: 88, 17, 25;
-  --prize-mark-rgb: 107, 16, 27;
+  --accent-dark-rgb: 140, 20, 36;
+  --accent-light-rgb: 255, 228, 170;
+  --accent-glow-rgb: 252, 211, 125;
+  --accent: #f6c967;
+  --accent-soft: #ffe5ad;
+  --gold: #fcd37d;
+  --gold-rgb: 252, 211, 125;
+  --shine-color: #fcd37d;
+  --header-color: #ffe6b3;
+  --text-bright: #fff9f0;
+  --text-secondary: rgba(255, 232, 194, 0.82);
+  --text-muted: rgba(245, 202, 152, 0.60);
+  --hud-bg-rgb: 40, 8, 14;
+  --card-rgb: 104, 18, 32;
+  --prize-mark-rgb: 124, 14, 30;
 
-  --surface-glass: rgba(36, 9, 14, 0.76);
-  --surface-strong: rgba(30, 7, 11, 0.92);
-  --surface-elevated: rgba(54, 14, 20, 0.88);
-  --border-subtle: rgba(248, 210, 124, 0.16);
-  --border-mid: rgba(248, 210, 124, 0.32);
-  --border-bright: rgba(248, 210, 124, 0.68);
+  --surface-glass: rgba(46, 9, 16, 0.80);
+  --surface-strong: rgba(38, 7, 13, 0.94);
+  --surface-elevated: rgba(68, 14, 24, 0.90);
+  --border-subtle: rgba(252, 211, 125, 0.18);
+  --border-mid: rgba(252, 211, 125, 0.34);
+  --border-bright: rgba(252, 211, 125, 0.68);
 
-  --card-bg-1: rgba(92, 18, 26, 0.80);
-  --card-bg-2: rgba(46, 8, 13, 0.92);
-  --card-border: rgba(245, 198, 112, 0.26);
+  --card-bg-1: rgba(108, 18, 32, 0.84);
+  --card-bg-2: rgba(54, 8, 16, 0.94);
+  --card-border: rgba(252, 211, 125, 0.28);
 
-  --winner-bg-1: #6b101b;
-  --winner-bg-2: #36070d;
-  --winner-border: rgba(250, 210, 118, 0.92);
-  --winner-inner-border: rgba(250, 210, 118, 0.36);
-  --winner-aura: rgba(245, 176, 66, 0.38);
-  --winner-accent: #fad276;
-  --winner-text: #fffcf5;
-  --winner-sub: rgba(255, 232, 184, 0.88);
+  --winner-bg-1: #7c0e1e;
+  --winner-bg-2: #42060f;
+  --winner-border: rgba(252, 211, 125, 0.92);
+  --winner-inner-border: rgba(252, 211, 125, 0.50);
+  --winner-aura: rgba(251, 191, 36, 0.22);
+  --winner-accent: #fcd37d;
+  --winner-text: #fffdf8;
+  --winner-sub: rgba(255, 236, 192, 0.90);
 
-  --cta-bg: linear-gradient(135deg, #c92434 0%, #8f1220 100%);
-  --cta-bg-hover: linear-gradient(135deg, #df2d3e 0%, #a81728 100%);
-  --cta-text: #fff8e6;
-  --cta-border: rgba(250, 212, 126, 0.68);
-  --cta-shadow: 0 12px 34px rgba(180, 24, 42, 0.52);
-  --cta-spin-bg: linear-gradient(135deg, #d89b28 0%, #9f6710 100%);
-  --cta-spin-shadow: 0 12px 34px rgba(216, 155, 40, 0.45);
+  --cta-bg: linear-gradient(135deg, #dc263c 0%, #9b1126 100%);
+  --cta-bg-hover: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+  --cta-text: #fffaf0;
+  --cta-dot-color: #fde68a;
+  --cta-border: rgba(252, 211, 125, 0.62);
+  --cta-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  --cta-spin-bg: linear-gradient(135deg, #d99b26 0%, #a1670d 100%);
+  --cta-spin-text: #fffaf0;
+  --cta-spin-shadow: 0 10px 26px rgba(161, 103, 13, 0.40);
 }
 
 :root[data-theme='violet'] {
-  // 星云紫金：黑曜深紫 + 紫罗兰光束 + 香槟金高光
-  --stage-bg-deep: #090613;
-  --stage-bg-mid: #170e2e;
-  --stage-glow-top: rgba(167, 139, 250, 0.18);
-  --stage-glow-core: rgba(124, 58, 237, 0.25);
-  --stage-glow-bottom: rgba(192, 132, 252, 0.12);
+  // 星云紫金：午夜靛蓝紫 × 玫瑰霞光双色星云 + 暖玫瑰香槟金中奖卡
+  --stage-lights-opacity: 1;
+  --stage-bg-deep: #070618;
+  --stage-bg-mid: #151136;
+  --stage-glow-top: rgba(139, 92, 246, 0.15);
+  --stage-glow-core: rgba(236, 72, 153, 0.10);
+  --stage-glow-bottom: rgba(99, 102, 241, 0.08);
 
-  --accent-dark-rgb: 76, 40, 142;
-  --accent-light-rgb: 223, 208, 255;
-  --accent-glow-rgb: 183, 148, 244;
-  --accent: #b794f4;
-  --accent-soft: #dfd0ff;
-  --gold: #f2cfa0;
-  --gold-rgb: 242, 207, 160;
-  --shine-color: #b794f4;
-  --header-color: #efe8ff;
-  --text-bright: #f7f4ff;
-  --text-secondary: rgba(226, 212, 255, 0.76);
-  --text-muted: rgba(196, 178, 236, 0.50);
-  --hud-bg-rgb: 16, 10, 32;
-  --card-rgb: 48, 28, 92;
-  --prize-mark-rgb: 52, 27, 102;
+  --accent-dark-rgb: 76, 42, 156;
+  --accent-light-rgb: 221, 214, 254;
+  --accent-glow-rgb: 167, 139, 250;
+  --accent: #a78bfa;
+  --accent-soft: #ddd6fe;
+  --gold: #f5cba0;
+  --gold-rgb: 245, 203, 160;
+  --shine-color: #a78bfa;
+  --header-color: #f2edff;
+  --text-bright: #f8f5ff;
+  --text-secondary: rgba(226, 216, 255, 0.80);
+  --text-muted: rgba(196, 182, 240, 0.58);
+  --hud-bg-rgb: 16, 12, 38;
+  --card-rgb: 36, 26, 76;
+  --prize-mark-rgb: 49, 26, 110;
 
-  --surface-glass: rgba(21, 13, 40, 0.76);
-  --surface-strong: rgba(16, 10, 32, 0.92);
-  --surface-elevated: rgba(34, 21, 64, 0.88);
-  --border-subtle: rgba(215, 194, 255, 0.15);
-  --border-mid: rgba(215, 194, 255, 0.30);
-  --border-bright: rgba(215, 194, 255, 0.62);
+  --surface-glass: rgba(20, 15, 46, 0.80);
+  --surface-strong: rgba(15, 11, 36, 0.94);
+  --surface-elevated: rgba(32, 23, 68, 0.90);
+  --border-subtle: rgba(216, 198, 255, 0.16);
+  --border-mid: rgba(216, 198, 255, 0.30);
+  --border-bright: rgba(216, 198, 255, 0.62);
 
-  --card-bg-1: rgba(50, 29, 96, 0.78);
-  --card-bg-2: rgba(24, 14, 48, 0.90);
-  --card-border: rgba(196, 168, 255, 0.24);
+  --card-bg-1: rgba(40, 28, 84, 0.84);
+  --card-bg-2: rgba(19, 13, 44, 0.94);
+  --card-border: rgba(216, 198, 255, 0.24);
 
-  --winner-bg-1: #341b66;
-  --winner-bg-2: #190c36;
-  --winner-border: rgba(242, 207, 160, 0.88);
-  --winner-inner-border: rgba(212, 182, 255, 0.32);
-  --winner-aura: rgba(167, 114, 255, 0.40);
-  --winner-accent: #f2cfa0;
+  --winner-bg-1: #311a6e;
+  --winner-bg-2: #170b3a;
+  --winner-border: rgba(245, 203, 160, 0.90);
+  --winner-inner-border: rgba(245, 203, 160, 0.38);
+  --winner-aura: rgba(167, 139, 250, 0.22);
+  --winner-accent: #f5cba0;
   --winner-text: #ffffff;
-  --winner-sub: rgba(235, 224, 255, 0.86);
+  --winner-sub: rgba(238, 228, 255, 0.88);
 
-  --cta-bg: linear-gradient(135deg, #7c4dff 0%, #5528c8 100%);
-  --cta-bg-hover: linear-gradient(135deg, #8e63ff 0%, #6535de 100%);
+  --cta-bg: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+  --cta-bg-hover: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
   --cta-text: #ffffff;
-  --cta-border: rgba(224, 206, 255, 0.56);
-  --cta-shadow: 0 12px 34px rgba(110, 62, 220, 0.48);
-  --cta-spin-bg: linear-gradient(135deg, #d9466a 0%, #9b2248 100%);
-  --cta-spin-shadow: 0 12px 34px rgba(217, 70, 106, 0.45);
+  --cta-dot-color: #fbcfe8;
+  --cta-border: rgba(221, 214, 254, 0.50);
+  --cta-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  --cta-spin-bg: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+  --cta-spin-text: #ffffff;
+  --cta-spin-shadow: 0 10px 26px rgba(159, 18, 57, 0.40);
 }
 
+:root[data-theme='emerald'] {
+  // 翡翠鎏金：午夜祖母绿丝绒晚宴 + 暖金香槟顶光 + 绿金高奢中奖卡
+  --stage-lights-opacity: 1;
+  --stage-bg-deep: #02110d;
+  --stage-bg-mid: #062920;
+  --stage-glow-top: rgba(245, 196, 103, 0.10);
+  --stage-glow-core: rgba(16, 185, 129, 0.13);
+  --stage-glow-bottom: rgba(5, 122, 85, 0.07);
+
+  --accent-dark-rgb: 8, 78, 58;
+  --accent-light-rgb: 167, 243, 208;
+  --accent-glow-rgb: 52, 211, 153;
+  --accent: #34d399;
+  --accent-soft: #a7f3d0;
+  --gold: #f0ca72;
+  --gold-rgb: 240, 202, 114;
+  --shine-color: #f0ca72;
+  --header-color: #ecfdf5;
+  --text-bright: #f2fcf7;
+  --text-secondary: rgba(202, 238, 222, 0.80);
+  --text-muted: rgba(158, 212, 188, 0.58);
+  --hud-bg-rgb: 5, 26, 20;
+  --card-rgb: 10, 56, 44;
+  --prize-mark-rgb: 8, 74, 55;
+
+  --surface-glass: rgba(6, 28, 22, 0.80);
+  --surface-strong: rgba(4, 21, 16, 0.94);
+  --surface-elevated: rgba(10, 48, 38, 0.90);
+  --border-subtle: rgba(240, 202, 114, 0.16);
+  --border-mid: rgba(240, 202, 114, 0.30);
+  --border-bright: rgba(240, 202, 114, 0.64);
+
+  --card-bg-1: rgba(11, 58, 45, 0.84);
+  --card-bg-2: rgba(5, 30, 24, 0.94);
+  --card-border: rgba(240, 202, 114, 0.24);
+
+  --winner-bg-1: #084a37;
+  --winner-bg-2: #03241a;
+  --winner-border: rgba(240, 202, 114, 0.92);
+  --winner-inner-border: rgba(240, 202, 114, 0.42);
+  --winner-aura: rgba(52, 211, 153, 0.20);
+  --winner-accent: #f0ca72;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(214, 248, 232, 0.88);
+
+  --cta-bg: linear-gradient(135deg, #059669 0%, #047857 100%);
+  --cta-bg-hover: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --cta-text: #ffffff;
+  --cta-dot-color: #fde68a;
+  --cta-border: rgba(240, 202, 114, 0.56);
+  --cta-shadow: 0 10px 24px rgba(0, 0, 0, 0.40);
+  --cta-spin-bg: linear-gradient(135deg, #cf4042 0%, #992228 100%);
+  --cta-spin-text: #ffffff;
+  --cta-spin-shadow: 0 10px 26px rgba(153, 34, 40, 0.40);
+}
+
+// =============================================================================
+// 霓虹赛博（纯黑虚空 + 锐利单色/撞色霓虹线 + 四边跑马灯流光）
+// =============================================================================
+
 :root[data-theme='classic'] {
-  // 经典赛博（原版配色留念与对比）
+  // 经典赛博：青黑霓虹 + 纯橙中奖卡
+  --stage-lights-opacity: 0;
   --stage-bg-deep: #000a14;
   --stage-bg-mid: #000a14;
-  --stage-glow-top: rgba(0, 255, 255, 0.05);
-  --stage-glow-core: rgba(0, 127, 127, 0.08);
-  --stage-glow-bottom: rgba(0, 0, 0, 0);
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
 
   --accent-dark-rgb: 0, 127, 127;
   --accent-light-rgb: 127, 255, 255;
@@ -179,36 +631,230 @@
   --header-color: #20b2aa;
   --text-bright: #d4ffff;
   --text-secondary: rgba(127, 255, 255, 0.78);
-  --text-muted: rgba(127, 255, 255, 0.50);
+  --text-muted: rgba(127, 255, 255, 0.54);
   --hud-bg-rgb: 2, 22, 30;
   --card-rgb: 0, 127, 127;
   --prize-mark-rgb: 253, 105, 0;
 
-  --surface-glass: rgba(2, 22, 30, 0.68);
-  --surface-strong: rgba(0, 10, 20, 0.94);
+  --backdrop-scrim: rgba(0, 5, 10, 0.84);
+  --surface-glass: rgba(2, 22, 30, 0.62);
+  --surface-strong: rgba(0, 10, 20, 0.95);
   --surface-elevated: rgba(0, 84, 84, 0.55);
-  --border-subtle: rgba(127, 255, 255, 0.24);
-  --border-mid: rgba(127, 255, 255, 0.42);
-  --border-bright: rgba(127, 255, 255, 0.80);
+  --border-subtle: rgba(127, 255, 255, 0.25);
+  --border-mid: rgba(127, 255, 255, 0.45);
+  --border-bright: rgba(127, 255, 255, 0.82);
+
+  --shadow-winner: 0 0 18px rgba(253, 105, 0, 0.92);
+  --countdown-shadow: 0 0 18px rgba(0, 255, 255, 0.85);
 
   --card-bg-1: rgba(0, 127, 127, 0.62);
   --card-bg-2: rgba(0, 96, 96, 0.45);
-  --card-border: rgba(127, 255, 255, 0.30);
+  --card-border: rgba(127, 255, 255, 0.28);
+  --card-avatar-bg: #ffffff;
+  --card-avatar-border: rgba(127, 255, 255, 0.35);
 
   --winner-bg-1: #fd6900;
-  --winner-bg-2: #d95200;
+  --winner-bg-2: #fd6900;
   --winner-border: rgba(255, 255, 255, 0.82);
   --winner-inner-border: rgba(255, 255, 255, 0.25);
-  --winner-aura: rgba(253, 105, 0, 0.42);
+  --winner-aura: rgba(253, 105, 0, 0.45);
   --winner-accent: #7fffff;
   --winner-text: #ffffff;
-  --winner-sub: rgba(255, 255, 255, 0.88);
+  --winner-sub: rgba(255, 255, 255, 0.92);
 
-  --cta-bg: linear-gradient(135deg, rgba(0, 127, 127, 0.78) 0%, rgba(0, 88, 96, 0.86) 100%);
-  --cta-bg-hover: linear-gradient(135deg, rgba(0, 158, 158, 0.85) 0%, rgba(0, 110, 120, 0.92) 100%);
+  --cta-bg: rgba(0, 127, 127, 0.5);
+  --cta-bg-hover: rgba(0, 127, 127, 0.72);
   --cta-text: #d4ffff;
+  --cta-dot-color: #00ffff;
   --cta-border: rgba(127, 255, 255, 0.85);
-  --cta-shadow: 0 8px 24px rgba(0, 255, 255, 0.32);
-  --cta-spin-bg: linear-gradient(135deg, rgba(0, 158, 158, 0.88) 0%, rgba(0, 108, 118, 0.94) 100%);
-  --cta-spin-shadow: 0 10px 30px rgba(0, 255, 255, 0.55);
+  --cta-shadow: 0 0 18px rgba(0, 255, 255, 0.40), inset 0 0 14px rgba(0, 255, 255, 0.15);
+  --cta-spin-bg: rgba(0, 127, 127, 0.66);
+  --cta-spin-text: #d4ffff;
+  --cta-spin-shadow: 0 0 28px rgba(0, 255, 255, 0.70), inset 0 0 18px rgba(0, 255, 255, 0.30);
+}
+
+:root[data-theme='amber'] {
+  // 琥珀终端：曜黑虚空 + 锐利暖琥珀金霓虹 + 熔岩炽橙中奖卡
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #080502;
+  --stage-bg-mid: #080502;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 126, 76, 6;
+  --accent-light-rgb: 255, 220, 128;
+  --accent-glow-rgb: 255, 187, 28;
+  --accent: #ffbb1c;
+  --accent-soft: #ffdf8a;
+  --gold: #ff5722;
+  --gold-rgb: 255, 87, 34;
+  --shine-color: #ffbb1c;
+  --header-color: #ffbd2e;
+  --text-bright: #fff4d6;
+  --text-secondary: rgba(255, 220, 128, 0.82);
+  --text-muted: rgba(255, 204, 108, 0.56);
+  --hud-bg-rgb: 20, 12, 3;
+  --card-rgb: 112, 68, 6;
+  --prize-mark-rgb: 232, 66, 20;
+
+  --backdrop-scrim: rgba(8, 5, 2, 0.86);
+  --surface-glass: rgba(20, 12, 3, 0.66);
+  --surface-strong: rgba(12, 7, 2, 0.96);
+  --surface-elevated: rgba(82, 48, 5, 0.56);
+  --border-subtle: rgba(255, 220, 128, 0.24);
+  --border-mid: rgba(255, 220, 128, 0.44);
+  --border-bright: rgba(255, 220, 128, 0.84);
+
+  --shadow-winner: 0 0 18px rgba(232, 66, 20, 0.90);
+  --countdown-shadow: 0 0 18px rgba(255, 187, 28, 0.84);
+
+  --card-bg-1: rgba(112, 68, 6, 0.56);
+  --card-bg-2: rgba(82, 48, 5, 0.44);
+  --card-border: rgba(255, 220, 128, 0.28);
+  --card-avatar-bg: #fff8ea;
+  --card-avatar-border: rgba(255, 220, 128, 0.40);
+
+  --winner-bg-1: #e84214;
+  --winner-bg-2: #e84214;
+  --winner-border: rgba(255, 248, 224, 0.88);
+  --winner-inner-border: rgba(255, 248, 224, 0.26);
+  --winner-aura: rgba(232, 66, 20, 0.46);
+  --winner-accent: #ffdf8a;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(255, 246, 224, 0.92);
+
+  --cta-bg: rgba(126, 76, 6, 0.52);
+  --cta-bg-hover: rgba(160, 98, 10, 0.72);
+  --cta-text: #fff4d6;
+  --cta-dot-color: #ffbb1c;
+  --cta-border: rgba(255, 220, 128, 0.86);
+  --cta-shadow: 0 0 18px rgba(255, 187, 28, 0.38), inset 0 0 14px rgba(255, 187, 28, 0.14);
+  --cta-spin-bg: rgba(160, 98, 10, 0.68);
+  --cta-spin-text: #fff4d6;
+  --cta-spin-shadow: 0 0 28px rgba(255, 187, 28, 0.68), inset 0 0 18px rgba(255, 187, 28, 0.28);
+}
+
+:root[data-theme='synthwave'] {
+  // 霓虹品红：午夜紫黑虚空 + 电光品红霓虹 + 极电冰青中奖卡
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #080312;
+  --stage-bg-mid: #080312;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 132, 18, 84;
+  --accent-light-rgb: 255, 168, 222;
+  --accent-glow-rgb: 255, 42, 138;
+  --accent: #ff2a8a;
+  --accent-soft: #ffa8de;
+  --gold: #00e5ff;
+  --gold-rgb: 0, 229, 255;
+  --shine-color: #ff2a8a;
+  --header-color: #ff66b8;
+  --text-bright: #ffeaf7;
+  --text-secondary: rgba(255, 182, 226, 0.82);
+  --text-muted: rgba(235, 152, 208, 0.56);
+  --hud-bg-rgb: 20, 5, 32;
+  --card-rgb: 108, 16, 74;
+  --prize-mark-rgb: 0, 168, 232;
+
+  --backdrop-scrim: rgba(7, 2, 14, 0.86);
+  --surface-glass: rgba(20, 5, 32, 0.66);
+  --surface-strong: rgba(12, 3, 22, 0.96);
+  --surface-elevated: rgba(86, 14, 62, 0.56);
+  --border-subtle: rgba(255, 168, 222, 0.25);
+  --border-mid: rgba(255, 168, 222, 0.45);
+  --border-bright: rgba(255, 168, 222, 0.84);
+
+  --shadow-winner: 0 0 18px rgba(0, 229, 255, 0.88);
+  --countdown-shadow: 0 0 18px rgba(255, 42, 138, 0.84);
+
+  --card-bg-1: rgba(108, 16, 74, 0.56);
+  --card-bg-2: rgba(82, 12, 56, 0.44);
+  --card-border: rgba(255, 168, 222, 0.28);
+  --card-avatar-bg: #fff5fc;
+  --card-avatar-border: rgba(255, 168, 222, 0.38);
+
+  --winner-bg-1: #009bd6;
+  --winner-bg-2: #0077b6;
+  --winner-border: rgba(255, 255, 255, 0.88);
+  --winner-inner-border: rgba(255, 255, 255, 0.26);
+  --winner-aura: rgba(0, 229, 255, 0.46);
+  --winner-accent: #6ef3ff;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(235, 252, 255, 0.92);
+
+  --cta-bg: rgba(132, 18, 84, 0.52);
+  --cta-bg-hover: rgba(168, 24, 108, 0.72);
+  --cta-text: #ffeaf7;
+  --cta-dot-color: #ff4da6;
+  --cta-border: rgba(255, 168, 222, 0.86);
+  --cta-shadow: 0 0 18px rgba(255, 42, 138, 0.40), inset 0 0 14px rgba(255, 42, 138, 0.16);
+  --cta-spin-bg: rgba(168, 24, 108, 0.68);
+  --cta-spin-text: #ffeaf7;
+  --cta-spin-shadow: 0 0 28px rgba(255, 42, 138, 0.70), inset 0 0 18px rgba(255, 42, 138, 0.30);
+}
+
+:root[data-theme='matrix'] {
+  // 矩阵翠绿：纯黑黑客终端 + 通透暗翠绿玻璃卡 + 电光翡翠中奖卡
+  --stage-lights-opacity: 0;
+  --stage-bg-deep: #010904;
+  --stage-bg-mid: #010904;
+  --stage-glow-top: transparent;
+  --stage-glow-core: transparent;
+  --stage-glow-bottom: transparent;
+
+  --accent-dark-rgb: 0, 104, 42;
+  --accent-light-rgb: 134, 255, 178;
+  --accent-glow-rgb: 0, 240, 104;
+  --accent: #00f068;
+  --accent-soft: #86ffb2;
+  --gold: #4ade80;
+  --gold-rgb: 74, 222, 128;
+  --shine-color: #00f068;
+  --header-color: #24e070;
+  --text-bright: #e0ffeb;
+  --text-secondary: rgba(134, 255, 178, 0.82);
+  --text-muted: rgba(110, 220, 152, 0.56);
+  --hud-bg-rgb: 3, 20, 9;
+  --card-rgb: 0, 88, 38;
+  --prize-mark-rgb: 5, 150, 74;
+
+  --backdrop-scrim: rgba(1, 8, 3, 0.86);
+  --surface-glass: rgba(3, 20, 9, 0.66);
+  --surface-strong: rgba(2, 12, 5, 0.96);
+  --surface-elevated: rgba(0, 72, 30, 0.56);
+  --border-subtle: rgba(134, 255, 178, 0.24);
+  --border-mid: rgba(134, 255, 178, 0.44);
+  --border-bright: rgba(134, 255, 178, 0.84);
+
+  --shadow-winner: 0 0 18px rgba(0, 240, 104, 0.86);
+  --countdown-shadow: 0 0 18px rgba(0, 240, 104, 0.85);
+
+  --card-bg-1: rgba(0, 88, 38, 0.56);
+  --card-bg-2: rgba(0, 64, 28, 0.44);
+  --card-border: rgba(134, 255, 178, 0.28);
+  --card-avatar-bg: #f0fff5;
+  --card-avatar-border: rgba(134, 255, 178, 0.40);
+
+  --winner-bg-1: #05964a;
+  --winner-bg-2: #05964a;
+  --winner-border: rgba(255, 255, 255, 0.88);
+  --winner-inner-border: rgba(255, 255, 255, 0.26);
+  --winner-aura: rgba(0, 240, 104, 0.46);
+  --winner-accent: #86ffb2;
+  --winner-text: #ffffff;
+  --winner-sub: rgba(232, 255, 240, 0.92);
+
+  --cta-bg: rgba(0, 104, 42, 0.52);
+  --cta-bg-hover: rgba(0, 138, 56, 0.72);
+  --cta-text: #e0ffeb;
+  --cta-dot-color: #00ff6e;
+  --cta-border: rgba(134, 255, 178, 0.86);
+  --cta-shadow: 0 0 18px rgba(0, 240, 104, 0.38), inset 0 0 14px rgba(0, 240, 104, 0.14);
+  --cta-spin-bg: rgba(0, 138, 56, 0.68);
+  --cta-spin-text: #e0ffeb;
+  --cta-spin-shadow: 0 0 28px rgba(0, 240, 104, 0.70), inset 0 0 18px rgba(0, 240, 104, 0.28);
 }

@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-bright);
-  background: rgba(3, 6, 11, 0.74);
+  background: var(--backdrop-scrim);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 
@@ -20,7 +20,7 @@
     border-radius: 18px;
     background: var(--surface-strong);
     border: 1px solid var(--border-mid);
-    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    box-shadow: var(--shadow-panel), inset 0 1px 0 var(--surface-highlight);
   }
 
   .preflight-head {
@@ -41,7 +41,7 @@
     justify-content: center;
     font-size: 18px;
     color: var(--text-secondary);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
 
     &:hover {
@@ -75,7 +75,7 @@
     padding: 16px 18px;
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--surface-subtle);
   }
 
   section header {
@@ -97,23 +97,23 @@
     padding: 2px 9px;
     border-radius: 999px;
     white-space: nowrap;
-    color: #f4c96b;
-    background: rgba(244, 201, 107, 0.14);
+    color: var(--status-warn-text);
+    background: var(--status-warn-bg);
   }
 
   .is-ready header span {
-    color: #8ee8b5;
-    background: rgba(46, 184, 108, 0.16);
+    color: var(--status-ok-text);
+    background: var(--status-ok-bg);
   }
 
   .is-failed header span {
-    color: #ffaaaa;
-    background: rgba(210, 64, 64, 0.22);
+    color: var(--status-danger-text);
+    background: var(--status-danger-bg);
   }
 
   .is-checking header span {
     color: var(--text-secondary);
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface-hover);
   }
 
   section p {
