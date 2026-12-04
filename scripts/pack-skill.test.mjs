@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildSkillZipBuffer, collectSkillEntries } from './pack-skill.mjs'
+import { buildSkillDistributionAssets, buildSkillZipBuffer, collectSkillEntries } from './pack-skill.mjs'
 
 function listZipEntryNames(buf) {
   const names = []
@@ -30,5 +30,13 @@ describe('pack-skill (WorkBuddy / OpenClaw 技能包打包)', () => {
     expect(names).toContain('references/channel-wecom.md')
     expect(names.some(n => n.startsWith('lottery-3d-import/'))).toBe(false)
     expect(names.some(n => n.includes('.test.'))).toBe(false)
+  })
+
+  it('同时生成含直链与跨平台安装说明的 install-skill.md', () => {
+    const { zip, installMd } = buildSkillDistributionAssets()
+    expect(zip.length).toBeGreaterThan(1000)
+    expect(installMd).toContain('https://lottery.geeknull.cn/lottery-3d-import-skill.zip')
+    expect(installMd).toContain('npx skills add geeknull/lottery-3d --skill lottery-3d-import')
+    expect(installMd).toContain('SKILL.md')
   })
 })
