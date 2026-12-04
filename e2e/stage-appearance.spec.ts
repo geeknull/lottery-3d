@@ -33,14 +33,19 @@ async function getCurrent3dLayout(page: Page): Promise<string> {
   })
 }
 
-test('全新页面默认：深空极光、3D 球体并自动轮播、标题左上、奖项居底、操作底部居中', async ({ page }) => {
+test('全新页面默认：深空极光、3D 球体并自动轮播、标题居中、奖项居底、操作底部居中', async ({ page }) => {
   await page.goto('/')
   await waitStageReady(page)
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'cyan')
-  await expect(page.locator('html')).toHaveAttribute('data-title-align', 'left')
+  await expect(page.locator('html')).toHaveAttribute('data-title-align', 'center')
   await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'bottom')
   await expect(page.locator('html')).toHaveAttribute('data-action-dock', 'bottom')
+  const header = await getRect(page, '.lottery-header')
+  const tools = await getRect(page, '.stage-topbar-right')
+  const vpWidth = page.viewportSize()?.width ?? 1280
+  expect(Math.abs((header.left + header.right) / 2 - vpWidth / 2)).toBeLessThanOrEqual(4)
+  expect(overlaps(header, tools)).toBe(false)
   await expect.poll(() => getCurrent3dLayout(page)).toBe('sphere')
   // 默认已开启自动轮播，主按钮不阻塞且 6 秒后会自动切往 3D 螺旋卷
   await expect(page.locator('#primaryCta')).toBeEnabled()
@@ -174,6 +179,9 @@ test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面�
       const stage = await getRect(page, '.lottery-3d-wrap')
       const prizeWrap = await getRect(page, '.prize-wrap')
       const actionWrap = await getRect(page, '.lottery-action')
+      const header = await getRect(page, '.lottery-header')
+      const tools = await getRect(page, '.stage-topbar-right')
+      expect(overlaps(header, tools)).toBe(false)
 
       if (combo.dock === 'bottom') {
         expect(stage.width).toBeGreaterThanOrEqual(vp.width - 4)
@@ -191,8 +199,6 @@ test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面�
         expect(overlaps(actionWrap, stage)).toBe(false)
         expect(overlaps(prizeWrap, actionWrap)).toBe(false)
       } else {
-        const header = await getRect(page, '.lottery-header')
-        const tools = await getRect(page, '.stage-topbar-right')
         expect(overlaps(header, prizeWrap)).toBe(false)
         expect(overlaps(prizeWrap, tools)).toBe(false)
         expect(cta.top).toBeGreaterThanOrEqual(stage.bottom - 2)

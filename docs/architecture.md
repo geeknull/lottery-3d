@@ -78,7 +78,7 @@ stateDiagram-v2
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
   - `idleLayout`：开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
   - `autoShowcase`：是否开启开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
-  - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`left` 默认 / `center` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
+  - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`center` 默认 / `left` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。
   - `idleSway`（默认 `true`）：平铺墙待机时通过容器属性 `data-table-sway` 驱动纯 CSS GPU 轻晃动，不改动相机也不触发 `renderer.render`，大名单（≥ 500 人）、拖拽或减少动态效果下自动停稳。
 - **球体待机环绕**（`src/views/lottery/3d/idle-orbit.ts`）：处于 `sphere` 布局且 `phase === 'idle'` 时，镜头约每 3 分钟缓慢环绕一圈；拖拽、滚轮或显式视角复位会暂停环绕，仅在重新完成一次球体布局后才重新允许。

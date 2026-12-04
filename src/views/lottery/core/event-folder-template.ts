@@ -41,7 +41,7 @@ const EVENT_JSON_CONTENT = JSON.stringify({
     autoShowcase: true,
     prizeDock: 'bottom',
     actionDock: 'bottom',
-    titleAlign: 'left',
+    titleAlign: 'center',
     focusMode: true,
     idleSway: true,
   },
