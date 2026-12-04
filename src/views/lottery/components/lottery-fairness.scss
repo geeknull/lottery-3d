@@ -158,7 +158,7 @@
     }
   }
 
-  // 决策 014 #1：种子公开后可预测的警告须醒目，采用全边框红底提示卡（避免侧边条）
+  // 种子公开后可预测的警告须醒目，采用全边框红底提示卡（避免侧边条），见 docs/fairness-and-verification.md「开抽前公证卡与防泄露设计」
   .fairness-warning {
     max-width: 680px;
     margin-top: 10px;

@@ -18,7 +18,7 @@ import './lottery-fairness.scss'
 
 interface Props {
   onClose: () => void
-  controlConnected?: boolean // 双屏控制窗已连接时不能恢复进度（决策 012 #2）
+  controlConnected?: boolean // 双屏控制窗已连接时不能恢复进度，见 docs/storage-and-compatibility.md「旧进度留底与验证文件恢复」
   onRestored?: () => void // 恢复写入成功后的动作，默认刷新页面
 }
 

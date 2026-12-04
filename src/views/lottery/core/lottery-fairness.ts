@@ -92,7 +92,7 @@ export function createVerificationPackage(): VerificationPackage {
   }
 }
 
-// 下载当前场次的验证文件。公平性面板和“奖项抽完”提醒共用，失败时抛出由调用方提示。
+// 下载当前场次的验证文件，失败时抛出由调用方提示。
 export async function downloadVerificationFile(): Promise<void> {
   await ensureSeedCommit()
   const blob = new Blob([JSON.stringify(createVerificationPackage(), null, 2)], { type: 'application/json' })

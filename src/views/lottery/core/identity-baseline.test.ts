@@ -1,4 +1,4 @@
-// 基线回归：夹具由 4f3b0a9（加身份列之前）的生产构建导出，见 plans/018。
+// 基线回归：夹具由 4f3b0a9（引入身份列之前）的生产构建导出，见 docs/fairness-and-verification.md「名单解析与参与者身份列」。
 // 没有身份列的名单，旧存档必须照常恢复，指纹、验证文件和两种 CSV 必须逐字节不变。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { configHash, normalizeRoster, parseConfigJson } from './config-store'

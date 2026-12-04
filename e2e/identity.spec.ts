@@ -4,7 +4,7 @@ import { gotoFresh, drawOneRound, openMoreTool, waitReloadReady, REDUCED_MOTION 
 
 test.use(REDUCED_MOTION)
 
-// 名单身份列（工号、部门），见 plans/018。
+// 名单身份列（工号、部门），见 docs/fairness-and-verification.md「名单解析与参与者身份列」。
 const ROSTER = '姓名,工号,部门\n张伟,A001,研发部\n张伟,A002,市场部\n李娜,A003,行政部'
 
 // 通过配置面板粘贴带表头的名单并保存：一个奖项 3 个名额，一轮全部抽出。

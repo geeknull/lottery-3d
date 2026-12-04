@@ -294,7 +294,7 @@ const lotteryConfig: LotteryConfig = {
     } catch {
       return { ok: false, reason: '无法读取本地存储，进度没有改变' };
     }
-    // 当前场次已有结果时先留底；留不下就不覆盖（决策 012 #3），让主持人先导出。
+    // 当前场次已有结果时先留底；留不下就不覆盖，让主持人先导出，见 docs/storage-and-compatibility.md「旧进度留底与验证文件恢复」。
     if (previousRaw && lotteryConfig.drawLog.length > 0 && !keepRejectedProgress(previousRaw, 'replaced-by-restore')) {
       return { ok: false, reason: '当前进度无法留底（本地存储可能已满）。请先在公平性面板下载当前验证文件，再清理存储后重试' };
     }
