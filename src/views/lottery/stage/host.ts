@@ -8,7 +8,7 @@ import STATUS from '../core/lottery-status'
 import { isShowcaseActive, startShowcase, stopShowcase } from '../core/lottery-showcase'
 import { getStageAppearance, sceneForPrize, subscribeStageAppearance, updateStageAppearance } from '../core/stage-appearance'
 import { toast } from '../components/feedback'
-import type { SceneId } from './catalog'
+import { isCardScene, type SceneId } from './catalog'
 import { createCanvasStage } from './canvas'
 import { stageData } from './data'
 import { bindStage, currentStage, original, registerStageLoader } from './driver'
@@ -17,7 +17,7 @@ import { loadPainter } from './registry'
 const themes: Record<SceneId, ThemeId> = {
   corona: 'obsidian', mobius: 'slate', lantern: 'obsidian', landscape: 'paper', corridor: 'classic',
   newspaper: 'paper', 'photo-wall': 'slate', fireworks: 'cyan', 'double-helix': 'violet',
-  'golden-fan': 'crimson', original: 'classic',
+  'golden-fan': 'crimson', original: 'classic', evolution: 'classic',
 }
 
 export function preferredScene(config: LotteryConfig) {
@@ -29,6 +29,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
   const data = stageData(config.cardList)
   let disposed = false
   let release: (() => void) | undefined
+  let releaseLighting: (() => void) | undefined
   let active: SceneId | undefined
   let requested = preferredScene(config)
   let generation = 0
@@ -36,25 +37,38 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
   let initial = true
   let prefs = getStageAppearance()
 
-  function mountOriginal() {
+  function stopLighting() {
+    const cleanup = releaseLighting
+    releaseLighting = undefined
+    cleanup?.()
+  }
+
+  function mountCards() {
     const { cardList, cardListWinAll, colCount, rowCount } = config
     const lease = createLotteryScene({ cardList, cardListWinAll, colCount, rowCount })
     release = lease.dispose
     bindStage(original)
+    // 光效初始化失败时保留可用的原版和卡片清理回调。
     active = 'original'
   }
 
   async function load() {
     const id = requested = preferredScene(config)
-    if (disposed || id === active) return
     const version = ++generation
+    if (disposed || id === active) return
     try {
-      const painter = id === 'original' ? null : await loadPainter(id)
+      const painter = isCardScene(id) ? null : await loadPainter(id)
+      const lighting = id === 'evolution' ? await import('../3d/evolution-lighting') : null
       if (disposed || generation !== version) return
-      release?.()
-      release = undefined
-      delete host.dataset.stagePhase
-      delete host.dataset.revealPresentation
+      // 分块加载成功后才清理旧光效，清理与 CSS3D 租约相互独立。
+      stopLighting()
+      // 两套姓名卡舞台间切换只更新外观，保留现有 DOM、相机和动画循环。
+      if (painter || !isCardScene(active)) {
+        release?.()
+        release = undefined
+        delete host.dataset.stagePhase
+        delete host.dataset.revealPresentation
+      }
       if (painter) {
         const stage = createCanvasStage(host, painter, {
           event: config.headerTitle,
@@ -63,13 +77,16 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
         })
         release = stage.dispose
         bindStage(stage.driver)
-        active = id
-      } else mountOriginal()
+      } else {
+        if (!release) mountCards()
+        if (lighting) releaseLighting = lighting.mountEvolutionLighting(host)
+      }
+      active = id
     } catch {
       if (disposed || generation !== version) return
       if (!release) {
         host.replaceChildren()
-        mountOriginal()
+        mountCards()
       }
       // 选择器与实际舞台一致，避免显示尚未加载的场景，也允许再次主动选择。
       if (active && requested === preferredScene(config)) {
@@ -89,7 +106,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
   }
 
   function autoPlay() {
-    if (!disposed && active === 'original' && STATUS.getPhase() === 'idle'
+    if (!disposed && isCardScene(active) && STATUS.getPhase() === 'idle'
       && prefs.autoShowcase && !prefersReducedMotion()) {
       void startShowcase(undefined, { startAfter: prefs.idleLayout })
     }
@@ -110,7 +127,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
     if (prefs.prizeDock === previous.prizeDock && prefs.actionDock === previous.actionDock) return
     cancelAnimationFrame(refit)
     refit = requestAnimationFrame(() => {
-      if (active === 'original') syncSceneLayout(STATUS.isWait())
+      if (isCardScene(active)) syncSceneLayout(STATUS.isWait())
     })
   })
   const offStatus = STATUS.subscribe(() => {
@@ -130,6 +147,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
     queueMicrotask(autoPlay)
   })
   return () => {
+    if (disposed) return
     disposed = true
     unsubscribe()
     offStatus()
@@ -138,6 +156,10 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
     host.removeEventListener('wheel', interrupt, true)
     disposeControllerFlow()
     unregister()
-    release?.()
+    try {
+      stopLighting()
+    } finally {
+      release?.()
+    }
   }
 }

@@ -42,7 +42,7 @@ import ScenePicker from './ScenePicker'
 import './lottery-appearance-drawer.scss'
 
 interface Props {
-  original?: boolean
+  cardScene?: boolean
   onClose: () => void
 }
 
@@ -53,7 +53,7 @@ interface ColorSlotConfig {
   fallbackHex: string
 }
 
-export default function LotteryAppearanceDrawer({ original = true, onClose }: Props) {
+export default function LotteryAppearanceDrawer({ cardScene = true, onClose }: Props) {
   const theme = useSyncExternalStore(subscribeTheme, loadTheme)
   const customColors = useSyncExternalStore(subscribeTheme, getCustomColors)
   const appearance = useSyncExternalStore(subscribeStageAppearance, getStageAppearance)
@@ -272,7 +272,7 @@ export default function LotteryAppearanceDrawer({ original = true, onClose }: Pr
           )}
         </section>
 
-        {original && <section className="drawer-group">
+        {cardScene && <section className="drawer-group">
           <h3>3D 舞台形态</h3>
           <p className="drawer-hint">切换立即变形，并作为下次开场的默认形态。</p>
           <div className="drawer-layout-grid" role="group" aria-label="3D 舞台形态">
@@ -371,7 +371,7 @@ export default function LotteryAppearanceDrawer({ original = true, onClose }: Pr
 
         <section className="drawer-group">
           <h3>演出与动效</h3>
-          {original && <div className="drawer-row">
+          {cardScene && <div className="drawer-row">
             <span className="drawer-label">背景星空</span>
             <div className="drawer-seg" role="group" aria-label="背景星空">
               {([
@@ -399,7 +399,7 @@ export default function LotteryAppearanceDrawer({ original = true, onClose }: Pr
             />
             <span>演出专注模式（抽奖/揭晓时淡隐外围控件）</span>
           </label>
-          {original && <label className="drawer-toggle">
+          {cardScene && <label className="drawer-toggle">
             <input
               type="checkbox"
               checked={appearance.idleSway}

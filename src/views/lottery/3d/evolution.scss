@@ -1,0 +1,236 @@
+// 两个静态画布夹住 CSS3D 视图，保留右键平移、滚轮缩放和拖拽命中区域。
+#container[data-scene='evolution'] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #020912;
+
+  .evolution-backdrop, .evolution-rim, .evolution-motion {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .evolution-backdrop, .evolution-motion { z-index: -1; }
+  .evolution-backdrop {
+    mask-image: linear-gradient(transparent, #000 9%, #000 94%, transparent);
+  }
+  .evolution-rim { z-index: 1; }
+  &[data-custom-stage] {
+    background: var(--stage-bg-deep);
+    .evolution-backdrop { opacity: .26; }
+  }
+
+  .element:not(.prize) {
+    width: 134px;
+    height: 165px;
+    border-radius: 10px;
+    border: 2px solid #66dae0b0;
+    background: linear-gradient(150deg, #206174ed, #0b343ff5 41%, #03232ff5 84%, #144653);
+    box-shadow: inset 1px 2px #e2ffff4d, inset 0 0 20px #009cb230;
+    .symbol { color: #f4feff; text-shadow: none; font-size: var(--winner-name-size); }
+    .details { color: #bde7f2; }
+  }
+  .card-avatar {
+    width: 78px;
+    height: 78px;
+    border: 1.5px solid #a3e6f2a6;
+    box-shadow: none;
+  }
+  // 仅收敛生成的首字头像，保留上传照片的肤色。
+  &:not(.is-large-roster) .element:not(.prize) .card-avatar[src^='data:image/svg+xml;utf8,'] {
+    filter: saturate(.64) brightness(1.13);
+  }
+  &.is-large-roster .element:not(.winner-current) {
+    box-shadow: none;
+    transition: none;
+    background-image: none;
+    background-color: #0a3442;
+  }
+  &[data-stage-phase='spinning']:not(.is-large-roster) .element:not(.prize) {
+    border-color: #8ffffe;
+    box-shadow: inset 0 0 18px #58ffff45;
+  }
+  &[data-sphere-batches] .off-sphere:not(.winner-current) { display: none !important; }
+  .winner-background { opacity: .055; }
+  &:not([data-custom-winner]) .element.prize {
+    --winner-bg-1: #0c3040;
+    --winner-text: #fff9e8;
+    --winner-sub: #e6ded3;
+    border: 2px solid #fbd18ec9;
+    border-radius: 12px;
+    background-image: linear-gradient(135deg, #cca36640, transparent 31%), linear-gradient(345deg, #061726, #0a303f 60%, #173e47);
+    box-shadow: inset 0 0 2px #fff5b5, 0 12px 25px #00050e80;
+
+    .card-avatar { border: 2px solid #f5c880; box-shadow: 0 0 0 4px #ffcf7917; }
+    &.winner-current::after {
+      display: block;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #ffe2a3, #fff9cb, #ffd584, transparent);
+      box-shadow: 0 1px 16px #ffc978;
+    }
+  }
+  .winner-current {
+    .card-avatar { width: 69px; height: 69px; }
+    .symbol { font-size: calc(var(--winner-name-size) * 1.12); }
+  }
+}
+
+// 光束只做合成层变换。揭晓、减少动态效果和大名单时停在静帧。
+@media (prefers-reduced-motion: no-preference) {
+  #container[data-scene='evolution']:not(.is-large-roster):is([data-stage-phase='idle'], [data-stage-phase='spinning']) {
+    .evolution-motion::before, .evolution-motion::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    [data-layout='sphere'] + .evolution-motion {
+      &::before, &::after {
+        background: radial-gradient(ellipse 26% 11% at 20% 54%, #47dafe55, transparent);
+        animation: evolution-tide 6s ease-in-out infinite alternate;
+      }
+      &::after { rotate: 180deg; animation-delay: -2s; }
+    }
+    &[data-stage-phase='spinning'] .evolution-motion {
+      &::before, &::after { animation-duration: 1.25s; }
+    }
+    [data-layout='helix'] + .evolution-motion {
+      &::before, &::after {
+        background: radial-gradient(ellipse 12% 7% at center, #66faff7a, transparent);
+        animation: evolution-rise 5s ease-in-out infinite;
+      }
+      &::after { scale: -1 1; animation-delay: -2.5s; }
+    }
+    [data-layout='grid'] + .evolution-motion {
+      &::before, &::after {
+        inset: 16%;
+        border: 1px solid #75ecff94;
+        box-shadow: 0 0 18px #31dfff54;
+        animation: evolution-depth 6s linear infinite;
+      }
+      &::after { animation-delay: -3s; }
+    }
+    [data-layout='table'] + .evolution-motion {
+      z-index: 1;
+      &::before {
+        background: linear-gradient(112deg, transparent 37%, #c3fcff24 50%, transparent 58%);
+        animation: evolution-sweep 8s ease-in-out infinite;
+      }
+    }
+  }
+}
+@keyframes evolution-tide {
+  from { transform: translate(-12%, -8%); opacity: .2; }
+  to { transform: translate(18%, 8%); opacity: .9; }
+}
+@keyframes evolution-rise {
+  0% { transform: translate(0, 52%); opacity: 0; }
+  25% { transform: translate(-18%, 27%); opacity: 1; }
+  50% { transform: translate(18%, 0); }
+  75% { transform: translate(-18%, -27%); opacity: 1; }
+  100% { transform: translate(0, -52%); opacity: 0; }
+}
+@keyframes evolution-depth {
+  0% { transform: scale(.12); opacity: 0; }
+  70% { opacity: 1; }
+  100% { transform: scale(1.62); opacity: 0; }
+}
+@keyframes evolution-sweep {
+  from { transform: translateX(-100%); }
+  80%, 100% { transform: translateX(100%); }
+}
+
+.lottery-wrap[data-evolution] {
+  .stage-lights { display: none; }
+  .evolution-prize {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 720px);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    color: var(--text-bright);
+    white-space: nowrap;
+    strong {
+      font-size: clamp(22px, 2.25vw, 34px);
+      line-height: 1.2;
+      letter-spacing: .1em;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    span {
+      padding-left: 18px;
+      border-left: 1px solid var(--border-mid);
+      color: var(--text-secondary);
+      font-size: clamp(14px, 1.3vw, 20px);
+    }
+  }
+  .lottery-win-banner {
+    background: #071a25eb;
+    border-color: #e5c37a55;
+    .banner-prize-name { color: #fff0c7; }
+    .banner-congrats { color: #ffe2ad; border: none; background: none; font-size: 15px; }
+  }
+}
+
+// 宽屏左右留给活动标题和工具。顶部奖项栏或窄屏单独留一行，切换阶段不挤动舞台。
+@media (min-width: 1100px) {
+  :root:not([data-prize-dock='top']) .lottery-wrap[data-evolution] .lottery-header {
+    position: static;
+    transform: none;
+    max-width: 314px;
+    color: var(--text-secondary);
+    font-size: 19px;
+    &::before, &::after { display: none; }
+  }
+}
+@mixin separate-prize {
+  .stage-topbar { margin-bottom: 34px; }
+  .evolution-prize {
+    top: 100%;
+    height: 34px;
+    max-width: 94%;
+    strong { font-size: 21px; }
+  }
+}
+@media (max-width: 1099px) {
+  .lottery-wrap[data-evolution] { @include separate-prize; }
+}
+:root[data-prize-dock='top'] .lottery-wrap[data-evolution] { @include separate-prize; }
+
+// 分组和复位沿用中奖标题。轮播布局过渡则保持当前奖项可见。
+.lottery-wrap[data-evolution]:has(.lottery-win-banner) .evolution-prize { display: none; }
+
+:root[data-theme='classic']:not([data-custom-colors]) .lottery-wrap[data-evolution] {
+  --cta-bg: linear-gradient(130deg, #e2fffa, #80efe8);
+  --cta-text: #003042;
+  --cta-dot-color: #003042;
+  --cta-bg-hover: #defefd;
+  --cta-border: #a4fff7;
+  --cta-shadow: 0 0 20px #45dfdd30;
+  --cta-spin-bg: #b82639;
+  --cta-spin-text: #fff;
+  --cta-spin-shadow: 0 0 20px #ef526136;
+  --surface-strong: #04121ef5;
+  --border-mid: #9dcada45;
+
+  background: #020912;
+  .stage-topbar { background: none; border: none; }
+  .hud-btn:not(:hover):not(.open) { background: none; box-shadow: none; border-color: transparent; color: #99bdcc; }
+  .lottery-header { color: #bad5df; }
+  .primary-cta {
+    &.is-spinning { animation: none; border-color: #ef6e7d; }
+    .cta-dot { background: currentColor; box-shadow: none; }
+  }
+  .prize-item:not(:hover) {
+    background: transparent;
+    border-color: transparent;
+    border-radius: 8px;
+    box-shadow: none;
+    &.shine { background: #0d303c; border-color: #47e1efab; }
+  }
+  .prize-item.shine .classic-line { display: none; }
+}

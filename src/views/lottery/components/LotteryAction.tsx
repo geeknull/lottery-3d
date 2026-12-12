@@ -55,7 +55,7 @@ interface VoidTarget {
   card: Card
 }
 
-export default function LotteryAction({ original = true, openScenes }: { original?: boolean; openScenes?: () => void }) {
+export default function LotteryAction({ cardScene = true, openScenes }: { cardScene?: boolean; openScenes?: () => void }) {
   const [showAllWinUserPanel, setShowAllWinUserPanel] = useState(false)
   const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null)
   const [winSearch, setWinSearch] = useState('')
@@ -114,12 +114,12 @@ export default function LotteryAction({ original = true, openScenes }: { origina
           {spinning ? '停 !' : phase === 'preparing' ? '准备中…' : phase === 'revealing' ? '揭晓中…' : phase === 'transitioning' ? '调整中…' : phase === 'init' ? '舞台加载中…' : '开始抽奖'}
         </button>
         <div className="secondary-actions">
-          {(original || phase === 'presenting') && <button className="icon-action" title={original ? '平铺展示全部卡片' : '回到待机舞台'} onClick={tableShow}>
+          {(cardScene || phase === 'presenting') && <button className="icon-action" title={cardScene ? '平铺展示全部卡片' : '回到待机舞台'} onClick={tableShow}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
               <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
             </svg>
-            <span>{original ? '展示全部' : '回到待机'}</span>
+            <span>{cardScene ? '展示全部' : '回到待机'}</span>
           </button>}
           <button className="icon-action" title="查看中奖名单（可作废补抽）" onClick={() => setShowAllWinUserPanel(true)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -128,7 +128,7 @@ export default function LotteryAction({ original = true, openScenes }: { origina
             </svg>
             <span>展示中奖</span>
           </button>
-          {original ? <button className={'icon-action' + (showcaseOn ? ' active' : '')} title="待机时自动循环球体/螺旋/网格/平铺布局" onClick={toggleShowcase}>
+          {cardScene ? <button className={'icon-action' + (showcaseOn ? ' active' : '')} title="待机时自动循环球体/螺旋/网格/平铺布局" onClick={toggleShowcase}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
             </svg>

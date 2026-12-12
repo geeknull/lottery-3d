@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLotteryScene, dispose, init } from './3d'
 import { animate, stopAnimation } from './3d-animate'
 import { controls, flushRender, getRenderStats, objects, render, renderer, targets } from './3d-core'
+import { mountSphereBatches } from './evolution-sphere'
 import { tweenGroup } from './tween-group'
 import type { SceneData } from './3d-scene-data'
 
@@ -52,6 +53,32 @@ describe('owned CSS3D scene lifecycle', () => {
     expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
     stopAnimation()
     expect(cancelAnimationFrame).toHaveBeenCalledWith(1)
+  })
+
+  it.each([500, 601, 901])('球面轮换覆盖 %i 人且释放时还原全员坐标', count => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const cardList = Array.from({ length: count }, (_, index) => ({ ...data.cardList[0], id: String(index), index }))
+    init({ ...data, cardList })
+    const host = document.getElementById('container')!
+    const full = targets.sphere
+    const batches = mountSphereBatches(host)
+    const seen = new Set<number>()
+    for (let time = 0; time <= 12000; time += 1000) {
+      batches.update(time, true, 'idle')
+      const seats = new Set()
+      objects.forEach(({ element }, index) => {
+        if (element.classList.contains('off-sphere')) return
+        seen.add(index)
+        seats.add(targets.sphere[index])
+      })
+      expect(seats.size).toBe(Math.ceil(count / Math.ceil(count / 300)))
+    }
+    expect(seen.size).toBe(count)
+    batches.update(13000, false, 'idle')
+    expect(host.hasAttribute('data-sphere-batches')).toBe(false)
+    batches.dispose()
+    expect(targets.sphere).toBe(full)
+    expect(objects.every(o => !o.element.classList.contains('off-sphere'))).toBe(true)
   })
 
   it('settles pending transitions and removes all owned resources before remount', async () => {

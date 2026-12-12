@@ -1,5 +1,7 @@
 import type { ScenePainter } from './art'
-import type { SceneId } from './catalog'
+import type { CardSceneId, SceneId } from './catalog'
+
+type PaintedSceneId = Exclude<SceneId, CardSceneId>
 
 // 只加载选中的舞台。生产离线包仍预缓存所有分块。
 const painters = {
@@ -13,8 +15,8 @@ const painters = {
   fireworks: () => import('../scenes/fireworks'),
   'double-helix': () => import('../scenes/double-helix'),
   'golden-fan': () => import('../scenes/golden-fan'),
-} satisfies Record<Exclude<SceneId, 'original'>, () => Promise<{ default: ScenePainter }>>
+} satisfies Record<PaintedSceneId, () => Promise<{ default: ScenePainter }>>
 
-export async function loadPainter(id: Exclude<SceneId, 'original'>): Promise<ScenePainter> {
+export async function loadPainter(id: PaintedSceneId): Promise<ScenePainter> {
   return (await painters[id]()).default
 }
