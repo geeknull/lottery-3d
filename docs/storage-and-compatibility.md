@@ -15,7 +15,7 @@
 | `___lottery_rejected___` | `src/views/lottery/core/lottery-config.ts` | 最近一份无法恢复或恢复覆盖前的旧进度留底 JSON（`{ at, reason, raw }`） | 否 |
 | `___lottery_theme___` | `src/views/lottery/core/lottery-theme.ts` | 当前主题配色 ID（`paper` / `slate` / `crimson` / `obsidian` / `cyan` / `festive` / `violet` / `emerald` / `classic` / `amber` / `synthwave` / `matrix`） | 否 |
 | `___lottery_custom_colors___` | `src/views/lottery/core/lottery-theme.ts` | 可选的三色槽自定义颜色 JSON（`{ stageBg?, accent?, winnerBg? }`），未设置时跟随主题默认 | 否 |
-| `___lottery_appearance___` | `src/views/lottery/core/stage-appearance.ts` | 舞台外观偏好 JSON（默认形态、自动轮播、控件位置、背景星空、专注模式、轻晃动） | 否 |
+| `___lottery_appearance___` | `src/views/lottery/core/stage-appearance.ts` | 舞台外观偏好 JSON（全场场景、按奖项 ID 覆盖、原版默认形态、自动轮播、控件位置、背景星空、专注模式、轻晃动） | 否 |
 | `___lottery_sound___` / `___lottery_countdown___` | `src/views/lottery/core/lottery-sound.ts` / `src/views/lottery/core/lottery-countdown.ts` | 合成音效与 3-2-1 倒计时开关 | 否 |
 | `___lottery_music_preset___` | `src/views/lottery/core/lottery-music.ts` | 内置动态背景音乐曲风 ID（`game-show` / `neon-party` / `neo-chinese`，默认 `game-show`） | 否 |
 | `___lottery_music_custom___` | `src/views/lottery/core/lottery-music-store.ts` | 是否有自定义背景音乐的同步布尔标记（`'1'`） | 否 |
