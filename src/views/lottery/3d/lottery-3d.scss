@@ -391,3 +391,28 @@
     text-shadow: none;
   }
 }
+
+@media (max-width: 640px) {
+  .lottery-3d-wrap:not(.is-painted) {
+    .presentation-controls {
+      left: calc(50% - 21px);
+      max-width: calc(100% - 58px);
+      width: max-content;
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 16px;
+      bottom: 6px;
+      button { padding: 4px; }
+    }
+    &:has(.presentation-controls) .lottery-view-controls {
+      right: 6px;
+      bottom: 6px;
+      .lottery-view-reset {
+        width: 36px;
+        padding: 0;
+        justify-content: center;
+        span, kbd { display: none; }
+      }
+    }
+  }
+}
