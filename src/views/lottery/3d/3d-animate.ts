@@ -9,6 +9,13 @@ import { setIdleLayout, updateIdleOrbit } from './idle-orbit';
 
 let frameId: number | null = null;
 let animating = false;
+let afterFrame: FrameRequestCallback | undefined;
+
+// 灯光跟随同一帧的镜头，避免额外调度渲染循环。
+export function attachFrameEffect(effect: FrameRequestCallback) {
+  afterFrame = effect;
+  return () => { if (afterFrame === effect) afterFrame = undefined; };
+}
 
 function animate() {
   if (animating) return;
@@ -23,10 +30,12 @@ function loop(time: number) {
   if (controls.enabled) controls.update();
   updateIdleOrbit(time);
   flushRender();
+  afterFrame?.(time);
   frameId = requestAnimationFrame(loop);
 }
 
 export function stopAnimation() {
+  afterFrame = undefined;
   animating = false;
   if (frameId !== null) cancelAnimationFrame(frameId);
   frameId = null;

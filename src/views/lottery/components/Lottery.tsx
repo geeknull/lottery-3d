@@ -25,6 +25,8 @@ import { isDualScreenSupported, openControlWindow } from '../core/lottery-sync'
 import LotteryPreflight from './LotteryPreflight'
 import STATUS from '../core/lottery-status'
 import { isRehearsal, createRehearsalUrl, createFormalUrl } from '../core/rehearsal'
+import { isCardScene } from '../stage/catalog'
+import EvolutionPrize from './EvolutionPrize'
 import { preferredScene } from '../stage/host'
 import './lottery.scss'
 
@@ -39,7 +41,7 @@ function handleOpenControl() {
 export default function Lottery() {
   const phase = useSyncExternalStore(STATUS.subscribe, STATUS.getPhase)
   const [scene, setScene] = useState(() => preferredScene(lotteryConfig))
-  const original = scene === 'original'
+  const cardScene = isCardScene(scene)
   const rehearsal = isRehearsal()
   const [showPreflight, setShowPreflight] = useState(false)
   const [showAppearance, setShowAppearance] = useState(false)
@@ -86,9 +88,9 @@ export default function Lottery() {
   }, [])
 
   return (
-    <div className={'lottery-wrap' + (controlConnected ? ' control-active' : '') + (rehearsal ? ' is-rehearsal' : '')} data-stage-phase={phase}>
-      {original && <LotteryStarfield />}
-      {original && <LotteryConfetti />}
+    <div className={'lottery-wrap' + (controlConnected ? ' control-active' : '') + (rehearsal ? ' is-rehearsal' : '')} data-stage-phase={phase} data-evolution={scene === 'evolution' || undefined}>
+      {scene === 'original' && <LotteryStarfield />}
+      {cardScene && <LotteryConfetti />}
       <LotteryCountdown />
       <FeedbackHost />
       <LotteryUpdateBanner />
@@ -113,6 +115,7 @@ export default function Lottery() {
           <span>{lotteryConfig.headerTitle}</span>
         </header>
 
+        {scene === 'evolution' && <EvolutionPrize phase={phase} />}
         <div className="stage-topbar-right">
           <LotteryMusic />
           <LotterySound />
@@ -307,7 +310,7 @@ export default function Lottery() {
         </div>
       </div>
 
-      {showAppearance && <LotteryAppearanceDrawer original={original} onClose={() => setShowAppearance(false)} />}
+      {showAppearance && <LotteryAppearanceDrawer cardScene={cardScene} onClose={() => setShowAppearance(false)} />}
       {showPreflight && <LotteryPreflight onClose={() => setShowPreflight(false)} controlConnected={controlConnected} />}
       {showConfig && <LotteryConfigPanel onClose={() => setShowConfig(false)} />}
       {showFairness && <LotteryFairness onClose={() => setShowFairness(false)} controlConnected={controlConnected} />}
@@ -316,8 +319,8 @@ export default function Lottery() {
 
       <div className="lottery-content">
         <LotteryPrize />
-        <Lottery3d original={original} onScene={setScene} />
-        <LotteryAction original={original} openScenes={() => setShowAppearance(v => !v)} />
+        <Lottery3d cardScene={cardScene} onScene={setScene} />
+        <LotteryAction cardScene={cardScene} openScenes={() => setShowAppearance(v => !v)} />
       </div>
     </div>
   )

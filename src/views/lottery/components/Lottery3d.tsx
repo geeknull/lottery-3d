@@ -14,17 +14,17 @@ import LotteryWinBanner from './LotteryWinBanner'
 import LotteryPresentationControls from './LotteryPresentationControls'
 
 interface Props {
-  original: boolean
+  cardScene: boolean
   onScene: (id: SceneId) => void
 }
 
-export default function Lottery3d({ original, onScene }: Props) {
+export default function Lottery3d({ cardScene, onScene }: Props) {
   const [resetting, setResetting] = useState(false)
   const status = useSyncExternalStore(STATUS.subscribe, STATUS.getStatus)
   const phase = useSyncExternalStore(STATUS.subscribe, STATUS.getPhase)
 
   useEffect(() => mountStage(document.getElementById('container')!, lotteryConfig, onScene), [onScene])
-  useEffect(() => { if (original) setIdleAllowed(phase === 'idle') }, [original, phase])
+  useEffect(() => { if (cardScene) setIdleAllowed(phase === 'idle') }, [cardScene, phase])
 
   async function handleResetView() {
     if (resetting || status !== STATUS.WAIT_LOTTERY) return
@@ -37,18 +37,21 @@ export default function Lottery3d({ original, onScene }: Props) {
   }
 
   return (
-    <div className={'lottery-3d-wrap' + (original ? '' : ' is-painted')}>
-      {original && <div className="stage-lights" aria-hidden="true">
+    <div className={'lottery-3d-wrap' + (cardScene ? '' : ' is-painted')}>
+      {cardScene && <div className="stage-lights" aria-hidden="true">
         <div className="stage-light-cone" />
         <div className="stage-light-halo" />
         <div className="stage-ceremonial-ring" />
         <div className="stage-vignette" />
       </div>}
-      <LotteryWinBanner visible={original} />
+      <LotteryWinBanner visible={cardScene} />
       <div id="container"></div>
       <LotteryPresentationControls />
-      {original && <div className="lottery-view-controls">
-        <span className="lottery-view-hint">拖拽旋转 · 滚轮缩放</span>
+      {cardScene && <div className="lottery-view-controls">
+        <span className="lottery-view-hint">
+          <span className="sphere-batch-hint">共 {lotteryConfig.cardList.length} 人，球面分批展示 · </span>
+          拖拽旋转 · 滚轮缩放
+        </span>
         <button
           id="resetView"
           type="button"

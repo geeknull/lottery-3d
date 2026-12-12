@@ -45,7 +45,7 @@ stateDiagram-v2
 - **唯一命令入口**：本地按钮、键盘快捷键（`src/views/lottery/core/lottery-shortcuts.ts`）与双屏控制窗全部通过 `dispatchLotteryCommand`（`src/views/lottery/core/lottery-controller.ts`）派发 `LotteryCommand`（`src/views/lottery/core/lottery-commands.ts`），接线层不自行判断阶段或直接调用算法与 3D 接口。
 - **停止先落盘后演出**：`stop()` 在第一个 `await` 前同步将阶段切为 `revealing` 以挡住任何来源的并发重复停止；随后只调用一次 `getRandomCard()` 抽取结果并立即持久化，再播放减速与飞卡演出。
 - **跳过与重放不碰随机流**：`skipReveal` 与 `replayReveal` 只使用已保存的 `RevealResult`，不接触随机数发生器。跳过时先撤销当前 `presentation` 所有权再 `abort()`，避免旧 Promise 随后完成时二次公布结果或覆盖新阶段。
-- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版回到平铺）并清除无效的中奖聚焦状态。
+- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版和经典进化版回到平铺）并清除无效的中奖聚焦状态。
 - **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令调用 `stopShowcase()` 后，旧布局 Tween 即使随后 settle 也无权改动阶段。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
 
 ### 全局快捷键边界
@@ -60,11 +60,17 @@ stateDiagram-v2
 
 `src/views/lottery/stage/host.ts` 持有当前舞台。待机或定格时改外观走 `applyScene`，选奖走 `selectPrize`，两者都先进入 `transitioning`。加载选中的分块后释放旧舞台，异步回调按挂载版本失效。只有宿主卸载才销毁抽奖流程。定格时换场复用仍有效的 `RevealResult` 和组号，不写流水、不重复播放中奖音效。分块不可用时优先保留已有舞台，首次加载失败则回到原版并提示。
 
-新舞台经 `src/views/lottery/stage/data.ts` 取得只读显示字段。开抽时固定候选名单，重名按完整名单加工号或部门。画面可以循环显示部分候选人，实际抽取仍使用完整有序奖池。`src/views/lottery/stage/canvas.ts` 管理画布、缩放、帧时钟和取消信号。待机限速，持续慢帧时降低分辨率和装饰密度，定格后停止连续绘制。系统减少动态效果时直接定格。超过 12 人用文字总榜，分组后继续使用场景专属构图。
+十套画布舞台经 `src/views/lottery/stage/data.ts` 取得只读显示字段。开抽时固定候选名单，重名按完整名单加工号或部门。画面可以循环显示部分候选人，实际抽取仍使用完整有序奖池。`src/views/lottery/stage/canvas.ts` 管理画布、缩放、帧时钟和取消信号。待机限速，持续慢帧时降低分辨率和装饰密度，定格后停止连续绘制。系统减少动态效果时直接定格。超过 12 人用文字总榜，分组后继续使用场景专属构图。
 
-新增场景时在 `src/views/lottery/stage/catalog.ts` 登记稳定 ID 与名称，在 `src/views/lottery/stage/registry.ts` 注册动态加载器，在宿主选择默认控件配色，并同步导入工具的允许列表。外观抽屉的缩略图只绘制一次示例数据。
+新增画布场景时在 `src/views/lottery/stage/catalog.ts` 登记稳定 ID 与名称，在 `src/views/lottery/stage/registry.ts` 注册动态加载器，在宿主选择默认控件配色，并同步导入工具的允许列表。外观抽屉的缩略图只绘制一次示例数据。
 
-## 原版 3D 场景生命周期与渲染管线
+## 原版和经典进化版的 3D 场景生命周期与渲染管线
+
+两套姓名卡舞台由 `isCardScene` 识别。彼此切换时宿主保留 CSS3D 实例、卡片和相机，只挂载或释放经典进化版的光效。离开姓名卡舞台时先清理光效及订阅，再释放场景租约。
+
+`src/views/lottery/3d/evolution-lighting.ts` 在原有动画循环中读取相机投影，拖拽和缩放只更新高光层的变换。形态、演出状态、尺寸或偏好变化时才调用 `src/views/lottery/3d/evolution-art.ts` 重绘装饰。名单达到 500 人时减少装饰并停用背景动效。
+
+大名单在经典进化版球面上由 `src/views/lottery/3d/evolution-sphere.ts` 轮换显示，每次最多 300 张。球面坐标可以复用，卡片 ID、索引和奖池顺序不变。刹停后冻结背景，中奖卡不受批次限制。切回原版时恢复全员球面坐标。
 
 `Lottery3d`（`src/views/lottery/components/Lottery3d.tsx`）通过宿主调用 `createLotteryScene(sceneData)`（`src/views/lottery/3d/3d.ts`）并持有租约对象：
 
@@ -84,11 +90,11 @@ stateDiagram-v2
 
 视觉外观与抽奖进度解耦，全部改动即时生效且不清空进度：
 
-- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，外观抽屉采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博，原版默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
+- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，外观抽屉采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博，两套姓名卡舞台默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
   - `sceneId` 控制全场，`sceneByPrize` 按奖项 ID 覆盖。无外观记录默认 `corona`，旧记录缺少场景字段则保留 `original`。两者均不参与配置指纹。
-  - `idleLayout` 控制原版开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
-  - `autoShowcase` 控制原版开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
+  - `idleLayout` 控制两套姓名卡舞台的开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
+  - `autoShowcase` 控制两套姓名卡舞台的开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
   - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`center` 默认 / `left` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
   - `backdropStars`（默认 `auto`）：背景星空独立开关，支持 `auto`（跟随主题）、`on`（强制开启）与 `off`（强制关闭），可在任意风格下按场地需求叠加或关闭 Canvas 星空粒子。
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。

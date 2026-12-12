@@ -24,6 +24,7 @@ vi.mock('./3d-core', () => {
     }),
     objects: [],
     targets: { table: [], sphere: [], helix: [], grid: [] },
+    sphereRadius: 800,
     cardSize: { width: 140, height: 180, padding: 20 },
     getContainerWidth: () => camera.aspect * 800,
     getContainerHeight: () => 800,

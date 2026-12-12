@@ -1,8 +1,20 @@
 import { Object3D, Vector3 } from 'three';
 import {
-  objects, targets, cardSize, // 3d 变量
+  objects, targets, cardSize, sphereRadius, // 3d 变量
 } from './3d-core'
 import { getSceneData } from './3d-scene-data';
+
+export function spherePoints(count: number) {
+  const vector = new Vector3();
+  return Array.from({ length: count }, (_, i) => {
+    const phi = Math.acos(-1 + 2 * i / count);
+    const theta = Math.sqrt(count * Math.PI) * phi;
+    const object = new Object3D();
+    object.position.setFromSphericalCoords(sphereRadius, phi, theta);
+    object.lookAt(vector.copy(object.position).multiplyScalar(2));
+    return object;
+  });
+}
 
 const defaultObj = {targets, objects, cardSize};
 const targetsCoord = function ({targets, objects, cardSize} = defaultObj) {
@@ -18,25 +30,9 @@ const targetsCoord = function ({targets, objects, cardSize} = defaultObj) {
     targets.table.push( object );
   }
 
-  // sphere 球体
+  for (const point of spherePoints(objects.length)) targets.sphere.push(point);
+
   const vector = new Vector3();
-
-  for ( let i = 0, l = objects.length; i < l; i ++ ) {
-    const phi = Math.acos( - 1 + ( 2 * i ) / l );
-    const theta = Math.sqrt( l * Math.PI ) * phi;
-
-    const object = new Object3D();
-
-    object.position.setFromSphericalCoords( 800, phi, theta );
-
-    vector.copy( object.position ).multiplyScalar( 2 );
-
-    object.lookAt( vector );
-
-    targets.sphere.push( object );
-
-  }
-
   // helix 螺旋
   for ( let i = 0, l = objects.length; i < l; i ++ ) {
 

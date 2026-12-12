@@ -27,6 +27,11 @@
   white-space: nowrap;
 }
 
+.sphere-batch-hint { display: none; }
+#container[data-sphere-batches]:is([data-stage-phase='idle'], [data-stage-phase='spinning']) ~ .lottery-view-controls .sphere-batch-hint {
+  display: inline;
+}
+
 .lottery-view-reset {
   display: inline-flex;
   align-items: center;

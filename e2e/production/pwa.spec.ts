@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { isCardScene, SCENES } from '../../src/views/lottery/stage/catalog'
 import { drawOneRound, closeBanner, waitStageReady } from '../helpers'
 import { test, expect } from './fixtures'
 
@@ -164,15 +165,14 @@ test('破坏性更新（breaking: true）不自动升级，弹出横幅等待确
   expect(await savedData(page)).toEqual(saved)
 })
 
-test('断网首次切换所有新场景、抽奖与重开均使用本地预缓存', async ({ page, context }) => {
+test('断网首次切换所有舞台，绘制场景与经典进化版均能开抽并重开', async ({ page, context }) => {
   await context.setOffline(true)
   await page.locator('.appearance-btn').click()
-  const options = page.locator('[data-scene-id]:not([data-scene-id="original"])')
-  await expect(options).toHaveCount(10)
-  for (const option of await options.all()) {
-    const id = await option.getAttribute('data-scene-id')
-    await option.click()
-    await expect(page.locator('#container')).toHaveAttribute('data-scene', id!)
+  await expect(page.locator('[data-scene-id]')).toHaveCount(SCENES.length)
+  for (const { id } of SCENES) {
+    if (isCardScene(id)) continue
+    await page.locator('[data-scene-id="' + id + '"]').click()
+    await expect(page.locator('#container')).toHaveAttribute('data-scene', id)
     await expect(page.locator('.scene-art')).toBeVisible()
     await expect(page.locator('#primaryCta')).toBeEnabled()
   }
@@ -184,4 +184,19 @@ test('断网首次切换所有新场景、抽奖与重开均使用本地预缓�
   await waitStageReady(page)
   await expect(page.locator('#container')).toHaveAttribute('data-scene', 'golden-fan')
   expect(await savedData(page)).toEqual(data)
+
+  await page.locator('.appearance-btn').click()
+  await page.locator('[data-scene-id="evolution"]').click()
+  await page.locator('.drawer-close').click()
+  await waitStageReady(page)
+  await expect(page.locator('.evolution-backdrop')).toBeVisible()
+  await drawOneRound(page)
+  const final = await savedData(page)
+  expect(final.progress.drawLog).toHaveLength(2)
+  expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  await waitStageReady(page)
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'evolution')
+  await expect(page.locator('.evolution-backdrop')).toBeVisible()
+  await expect(page.locator('.element.prize')).toHaveCount(2)
+  expect(await savedData(page)).toEqual(final)
 })
