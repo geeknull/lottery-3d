@@ -5,6 +5,7 @@ const baseURL = process.env.BENCH_URL || 'http://127.0.0.1:18182'
 const scenes = [
   'corona', 'mobius', 'lantern', 'landscape', 'corridor',
   'newspaper', 'photo-wall', 'fireworks', 'double-helix', 'golden-fan',
+  'original', 'evolution',
 ]
 
 function cases() {
@@ -24,7 +25,9 @@ function cases() {
   const selected = values.scene ? [values.scene] : scenes
   const runs = selected.map(sceneId => ({ sceneId, count }))
   if (values.scene === undefined && values.count === undefined) {
-    for (const sceneId of ['corona', 'photo-wall']) {
+    // 原版 3000 人可能没有足够帧用于统计，保留显式选项单独诊断。
+    runs.push({ sceneId: 'original', count: 1000 })
+    for (const sceneId of ['corona', 'photo-wall', 'evolution']) {
       for (const n of [1000, 3000]) runs.push({ sceneId, count: n })
     }
   }
@@ -43,11 +46,10 @@ function seed({ sceneId, count }) {
   localStorage.setItem('___lottery_sound___', 'off')
 }
 
-// 仅监测主画布。一次绘制内可能有数百次嵌套 restore，按渲染帧的时间戳去重。
-// 统计实际调用绘制的帧，跳过空跑的 rAF，不代表 GPU 上屏次数。
-async function sample(canvas, duration) {
-  const context = canvas.getContext('2d')
-  const restore = context.restore
+// Canvas 统计主画布绘制，CSS3D 统计整组卡片的相机变换。
+// 同一帧的多次更新只计一次，跳过空跑的 rAF，不代表 GPU 上屏次数。
+async function sample(stage, duration) {
+  const canvas = stage.querySelector('canvas.scene-art')
   const stamps = []
   let pending = false
   function mark() {
@@ -55,25 +57,37 @@ async function sample(canvas, duration) {
     const now = document.timeline.currentTime
     if (now !== null && now !== stamps.at(-1)) stamps.push(now)
   }
-  const start = performance.now()
-  context.restore = function () {
-    restore.call(this)
-    if (!pending) {
-      pending = true
-      queueMicrotask(mark)
+  let release
+  if (canvas) {
+    const context = canvas.getContext('2d')
+    const restore = context.restore
+    context.restore = function () {
+      restore.call(this)
+      if (!pending) {
+        pending = true
+        queueMicrotask(mark)
+      }
     }
+    release = () => { context.restore = restore }
+  } else {
+    const camera = stage.querySelector('.element')?.parentElement
+    if (!camera) throw new Error('未找到 CSS3D 相机容器')
+    const observer = new MutationObserver(mark)
+    observer.observe(camera, { attributeFilter: ['style'] })
+    release = () => observer.disconnect()
   }
+  const start = performance.now()
   try {
     await new Promise(resolve => setTimeout(resolve, duration))
   } finally {
-    context.restore = restore
+    release()
   }
   const elapsed = performance.now() - start
-  if (!canvas.isConnected || stamps.length < 2) throw new Error('舞台画布已切换或没有足够的绘制帧')
+  if (!stage.isConnected || stamps.length < 2) throw new Error('舞台已切换或没有足够的绘制帧')
   const intervals = stamps.slice(1).map((stamp, i) => stamp - stamps[i]).sort((a, b) => a - b)
   const p95 = intervals[Math.floor(intervals.length * .95)]
   return {
-    width: canvas.width,
+    width: canvas?.width ?? stage.clientWidth,
     timing: (1000 * stamps.length / elapsed).toFixed(1) + ' / ' + p95.toFixed(1),
   }
 }
@@ -88,19 +102,23 @@ async function measure(browser, run) {
     await page.goto(baseURL)
     if (await page.locator('script[src*="/@vite/client"]').count()) throw new Error('请使用生产构建预览')
     const phase = name => page.locator('.lottery-wrap[data-stage-phase="' + name + '"]').waitFor()
-    const canvas = page.locator('#container[data-scene="' + run.sceneId + '"] > canvas.scene-art')
+    const stage = page.locator('#container[data-scene="' + run.sceneId + '"]')
     const button = page.locator('#primaryCta')
     await phase('idle')
-    await canvas.waitFor()
+    await stage.waitFor()
+    if (run.sceneId === 'evolution') await stage.locator('.evolution-backdrop').waitFor()
     await page.waitForTimeout(2000)
-    const idle = await canvas.evaluate(sample, 2000)
+    const idle = await stage.evaluate(sample, 2000)
     await button.click()
     await phase('spinning')
-    const spinning = await canvas.evaluate(sample, 3000)
+    const spinning = await stage.evaluate(sample, 3000)
     await button.click()
     await phase('presenting')
     if (errors.length) throw new Error(errors.join('\n'))
-    if (!await canvas.isVisible()) throw new Error('揭晓时舞台画布不可见')
+    if (!await stage.isVisible()) throw new Error('揭晓时舞台不可见')
+    if (run.sceneId === 'evolution' || run.sceneId === 'original') {
+      if (await stage.locator('.winner-current:visible').count() !== Math.min(10, run.count)) throw new Error('中奖卡片数量不符')
+    } else if (!await stage.locator('canvas.scene-art').isVisible()) throw new Error('揭晓时舞台画布不可见')
     const valid = await page.evaluate(count => {
       const log = JSON.parse(localStorage.getItem('___lottery___') ?? 'null')?.drawLog
       return log?.length === 1 && log[0].type === 'draw' && log[0].poolIds?.length === count
@@ -120,7 +138,7 @@ if (runs.length) {
   const browser = await chromium.launch()
   try {
     console.log(baseURL, 'Chromium', browser.version(), '1440×900，绘制 FPS / p95 间隔 (ms)')
-    console.log('场景           人数        待机 (2s)         转动 (3s)      画布宽 (px)')
+    console.log('场景           人数        待机 (2s)         转动 (3s)      画布或舞台宽 (px)')
     for (const run of runs) {
       try {
         await measure(browser, run)
