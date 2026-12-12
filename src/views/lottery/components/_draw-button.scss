@@ -1,0 +1,44 @@
+// 展示窗和控制窗共用一组交互色。切换开始与停止时同步切换前景和底色，
+// 只过渡阴影与位移，避免白色文字先于深色背景出现。
+@mixin draw-button($border-width) {
+  color: var(--cta-text);
+  background: var(--cta-bg);
+  border: $border-width solid var(--cta-border);
+  box-shadow: var(--cta-shadow);
+  transition: transform 0.14s ease, box-shadow 0.2s ease;
+
+  &:hover:not(:disabled) {
+    // 显式保留主题边框，避免通用按钮的悬停样式覆盖。
+    border-color: var(--cta-border);
+    background: var(--cta-bg-hover);
+    transform: translateY(-1px);
+  }
+
+  &.is-spinning {
+    --cta-bg-hover: var(--cta-spin-bg);
+    color: var(--cta-spin-text);
+    background: var(--cta-spin-bg);
+    box-shadow: var(--cta-spin-shadow);
+  }
+
+  &:active:not(:disabled) {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover:not(:disabled), &:active:not(:disabled) { transform: none; }
+  }
+}
