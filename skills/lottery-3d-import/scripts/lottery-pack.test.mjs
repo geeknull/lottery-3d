@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
+import { SCENES } from '../../../src/views/lottery/stage/catalog'
 import {
   buildEventFolder,
   extractPrizesFromInput,
@@ -89,6 +90,15 @@ function buildSampleXlsxBuf() {
 }
 
 describe('lottery-pack CLI 核心能力', () => {
+  it.each(SCENES)('生成和校验均允许将$name设为默认舞台或单个奖项的舞台', async ({ id }) => {
+    writeFileSync(join(workDir, 'prizes.csv'), '名称,总数\n特等奖,1')
+    const sceneByPrize = { 特等奖: id }
+    const result = await buildEventFolder({ out: workDir, scene: id, sceneByPrize })
+    expect(result.validation.errors).toEqual([])
+    const { appearance } = JSON.parse(readFileSync(join(workDir, 'event.json'), 'utf8'))
+    expect(appearance).toEqual({ sceneId: id, sceneByPrize })
+  })
+
   it('命令行可同时写入舞台、奖项舞台和原版形态，增量更新仅覆盖显式提供的字段', async () => {
     const script = join(import.meta.dirname, 'lottery-pack.mjs')
     execFileSync(process.execPath, [
