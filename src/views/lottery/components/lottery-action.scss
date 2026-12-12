@@ -1,3 +1,5 @@
+@use './draw-button' as draw;
+
 .lottery-action {
   flex: none;
   flex-shrink: 0;
@@ -32,31 +34,8 @@
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  color: var(--cta-text);
-  background: var(--cta-bg);
-  border: 1px solid var(--cta-border);
   border-radius: 999px;
-  box-shadow: var(--cta-shadow);
-  transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: var(--cta-bg-hover);
-    transform: translateY(-1px);
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
-
-  &:disabled {
-    opacity: 0.58;
-    animation: none;
-  }
+  @include draw.draw-button(1px);
 
   .cta-dot {
     width: 8px;
@@ -67,14 +46,13 @@
   }
 
   &.is-spinning {
-    color: var(--cta-spin-text);
-    background: var(--cta-spin-bg);
-    box-shadow: var(--cta-spin-shadow);
     letter-spacing: 0.24em;
 
     .cta-dot {
       background: var(--cta-spin-text);
-      animation: cta-blink 0.55s steps(2) infinite;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: cta-blink 0.55s steps(2) infinite;
+      }
     }
   }
 }
@@ -92,7 +70,9 @@
   }
 
   &.is-spinning {
-    animation: classic-cta-pulse 0.9s ease-in-out infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: classic-cta-pulse 0.9s ease-in-out infinite;
+    }
 
     .cta-dot {
       background: rgb(var(--accent-glow-rgb));

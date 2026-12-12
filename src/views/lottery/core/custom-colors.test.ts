@@ -77,3 +77,29 @@ describe('custom-colors', () => {
     expect(res.cssVars['--winner-bg-1']).toBe('#7c3aed')
   })
 })
+
+it('自定义强调色下开始、悬停和停止的每个底色均与文字保持对比', () => {
+  const colors = [...ACCENT_COLOR_PRESETS.map(p => p.hex), '#ffffff', '#000000', '#ffff00', '#00ff00', '#7d7d7d', '#00ffff']
+  for (const accent of colors) {
+    for (const base of ['light', 'dark'] as const) {
+      for (const group of ['stage', 'matte', 'cyber'] as const) {
+        const { cssVars: vars } = deriveCustomColorVars({ accent }, base, '#2563eb', group)
+        for (const key of ['--cta-bg', '--cta-bg-hover', '--cta-spin-bg'] as const) {
+          const fill = vars[key]
+          if (!fill) continue
+          const text = hexToRgb(vars[key === '--cta-spin-bg' ? '--cta-spin-text' : '--cta-text']!)
+          const stops = (fill.match(/#[0-9a-f]{6}/gi) ?? []).map(hexToRgb)
+          if (fill.startsWith('rgba(')) {
+            const [r, g, b, opacity] = fill.slice(5, -1).split(',').map(Number)
+            const mix = (channel: number) => Math.round(channel * opacity + (base === 'light' ? 255 : 22) * (1 - opacity))
+            stops.push([mix(r), mix(g), mix(b)])
+          }
+          expect(stops.length).toBeGreaterThan(0)
+          for (const stop of stops) {
+            expect(contrastRatio(text, stop), [accent, base, group, key, fill].join(' ')).toBeGreaterThanOrEqual(4.5)
+          }
+        }
+      }
+    }
+  }
+})
