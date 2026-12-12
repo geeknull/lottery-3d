@@ -20,6 +20,10 @@ const REMOTE_OR_REF_RX = /^(https?:\/\/|data:image\/|idb:)/i
 const VALID_THEMES = new Set(['paper', 'slate', 'crimson', 'obsidian', 'cyan', 'festive', 'violet', 'emerald', 'classic', 'amber', 'synthwave', 'matrix'])
 const VALID_AVATAR_STYLES = new Set(['letter-rich', 'fun-emoji', 'letter', 'bottts'])
 const VALID_MUSIC_PRESETS = new Set(['game-show', 'neon-party', 'neo-chinese'])
+const VALID_SCENES = new Set([
+  'corona', 'mobius', 'lantern', 'landscape', 'corridor', 'newspaper', 'photo-wall',
+  'fireworks', 'double-helix', 'golden-fan', 'original',
+])
 const VALID_LAYOUTS = new Set(['sphere', 'helix', 'grid', 'table'])
 const VALID_PRIZE_DOCKS = new Set(['bottom', 'left', 'top'])
 const VALID_ACTION_DOCKS = new Set(['bottom', 'with-prizes'])
@@ -961,6 +965,31 @@ export function initEventFolder(outDir, { preset = 'standard', title = '2026 年
   return { outDir: targetDir, preset, createdFiles }
 }
 
+function prizeSceneError(overrides) {
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) return '必须是奖项 ID 到场景 ID 的对象'
+  for (const [prizeId, sceneId] of Object.entries(overrides)) {
+    if (!prizeId.trim()) return '不允许空奖项 ID'
+    if (!VALID_SCENES.has(sceneId)) return `「${prizeId}」的场景无效`
+  }
+}
+
+// 独立运行的脚本没有浏览器现有奖项表，只校验同包奖项。重名规则与 createIdAllocator 一致。
+function checkPrizeSceneIds(prizes, overrides, errors) {
+  if (!overrides || prizeSceneError(overrides)) return
+  const ids = new Set()
+  const next = new Map()
+  for (const prize of prizes) {
+    const name = String(prize.name).trim()
+    let id = name, suffix = next.get(name) ?? 2
+    while (ids.has(id)) id = `${name}-${suffix++}`
+    next.set(name, suffix)
+    ids.add(id)
+  }
+  for (const key of Object.keys(overrides)) {
+    if (!ids.has(key)) errors.push(`appearance.sceneByPrize 中的奖项「${key}」不存在`)
+  }
+}
+
 export function validateEventFolder(dirPath) {
   const root = resolve(dirPath)
   const errors = []
@@ -1037,6 +1066,11 @@ export function validateEventFolder(dirPath) {
             errors.push('event.json 的 appearance 必须是对象')
           } else {
             const a = parsed.appearance
+            if ('sceneId' in a && !VALID_SCENES.has(a.sceneId)) errors.push('appearance.sceneId 无效')
+            if ('sceneByPrize' in a) {
+              const reason = prizeSceneError(a.sceneByPrize)
+              if (reason) errors.push(`appearance.sceneByPrize ${reason}`)
+            }
             if ('idleLayout' in a && !VALID_LAYOUTS.has(a.idleLayout)) errors.push('appearance.idleLayout 无效')
             if ('prizeDock' in a && !VALID_PRIZE_DOCKS.has(a.prizeDock)) errors.push('appearance.prizeDock 无效')
             if ('actionDock' in a && !VALID_ACTION_DOCKS.has(a.actionDock)) errors.push('appearance.actionDock 无效')
@@ -1064,6 +1098,7 @@ export function validateEventFolder(dirPath) {
     prizes = eventMeta.prizes
   }
   if (prizes) {
+    checkPrizeSceneIds(prizes, eventMeta?.appearance?.sceneByPrize, errors)
     summary.prizeCount = prizes.length
     summary.totalPrizeSlots = prizes.reduce((s, p) => s + Number(p.count || 0), 0)
   }
@@ -1207,10 +1242,21 @@ export async function buildEventFolder(opts) {
   if (opts.sound !== undefined) metaPatch.sound = opts.sound
   if (opts.countdown !== undefined) metaPatch.countdown = opts.countdown
   if (opts.clearCustomMusic) metaPatch.clearCustomMusic = true
+  const appearance = {}
+  if (opts.scene !== undefined) {
+    if (!VALID_SCENES.has(opts.scene)) throw new Error(`无效 --scene：${opts.scene}`)
+    appearance.sceneId = opts.scene
+  }
+  if (opts.sceneByPrize !== undefined) {
+    const reason = prizeSceneError(opts.sceneByPrize)
+    if (reason) throw new Error(`--scene-by-prize ${reason}`)
+    appearance.sceneByPrize = opts.sceneByPrize
+  }
   if (opts.layout) {
     if (!VALID_LAYOUTS.has(opts.layout)) throw new Error(`无效 --layout：${opts.layout}`)
-    metaPatch.appearance = { idleLayout: opts.layout }
+    appearance.idleLayout = opts.layout
   }
+  if (Object.keys(appearance).length) metaPatch.appearance = appearance
 
   if (Object.keys(metaPatch).length > 0) {
     const eventPath = join(outDir, 'event.json')
@@ -1549,7 +1595,8 @@ async function runFeishuImport(opts) {
   writeRosterCsv(join(outDir, 'roster.csv'), entries)
 
   // 可选顺带写入活动元信息与奖项/音乐
-  if (opts.title || opts.theme || opts.musicPreset || opts.avatarStyle || opts.prizes || opts.prizesDir || opts.bgm) {
+  if (opts.title || opts.theme || opts.scene !== undefined || opts.sceneByPrize !== undefined || opts.layout ||
+      opts.musicPreset || opts.avatarStyle || opts.prizes || opts.prizesDir || opts.bgm) {
     await buildEventFolder({ ...opts, roster: undefined, merge: true })
   }
 
@@ -1601,6 +1648,15 @@ function parseBoolFlag(val) {
   throw new Error(`布尔参数值无效：${val}`)
 }
 
+function parsePrizeSceneFlag(value) {
+  if (value === undefined) return undefined
+  try {
+    return JSON.parse(value)
+  } catch {
+    throw new Error('--scene-by-prize 需要 JSON 对象，如 \'{"特等奖":"fireworks"}\'')
+  }
+}
+
 function printHelp() {
   console.log(`lottery-pack - lottery-3d 活动文件夹生成、清洗、飞书直连与校验工具（Node.js 18.20+ 零依赖）
 
@@ -1621,7 +1677,9 @@ build 常用选项：
   --bgm <file>                背景音乐文件（mp3/wav/ogg/m4a/aac/flac）
   --title <text>              活动标题
   --theme <id>                主题配色（paper | slate | crimson | obsidian | cyan | festive | violet | emerald | classic | amber | synthwave | matrix）
-  --layout <id>               默认形态（sphere | helix | grid | table）
+  --scene <id>                默认舞台（${[...VALID_SCENES].join(' | ')}）
+  --scene-by-prize <json>     按奖项替换舞台设置，如 '{"特等奖":"fireworks"}'，用 '{}' 清空
+  --layout <id>               原版默认形态（sphere | helix | grid | table）
   --music-preset <id>         内置动态曲风（game-show | neon-party | neo-chinese）
   --avatar-style <id>         默认生成头像风格（letter-rich | fun-emoji | letter | bottts）
   --dedupe                    按工号（或姓名+部门）保序去重
@@ -1701,6 +1759,8 @@ async function main() {
     bgm: flags.bgm,
     title: flags.title,
     theme: flags.theme,
+    scene: flags.scene,
+    sceneByPrize: parsePrizeSceneFlag(flags['scene-by-prize']),
     layout: flags.layout,
     musicPreset: flags['music-preset'],
     avatarStyle: flags['avatar-style'],

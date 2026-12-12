@@ -10,6 +10,7 @@ import type { ApplyFolderImportDeps, FolderFileEntry, FolderImportBaseline } fro
 import { configHash } from './config-store'
 import type { UserLotteryConfig } from './config-store'
 import { DEFAULT_STAGE_APPEARANCE } from './stage-appearance'
+import { SCENES } from '../stage/catalog'
 
 function makeFile(name: string, content: string | Uint8Array, type = 'text/plain', relativePath?: string): File {
   const part: BlobPart = typeof content === 'string' ? content : new Uint8Array(content)
@@ -116,6 +117,62 @@ describe('normalizeFolderFiles', () => {
 })
 
 describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不动）', () => {
+  it.each(SCENES)('仅切换默认舞台到 $name，不替换奖项舞台、不清进度、不刷新', async ({ id, name }) => {
+    const appearance = { sceneId: id }
+    const file = makeFile('event.json', JSON.stringify({ appearance }))
+    const pkg = await parseEventFolder([{ path: file.name, file }])
+    const preview = buildFolderImportPreview(pkg, makeBaseline())
+    expect(preview.errors).toEqual([])
+    expect(preview.modules.find(m => m.id === 'appearance')?.summary).toContain(name)
+    expect(preview.resetsProgress).toBe(false)
+    const deps = makeApplyDeps()
+    await applyFolderImport(preview, deps)
+    expect(deps.applyAppearance).toHaveBeenCalledWith(appearance)
+    expect(deps.saveConfig).not.toHaveBeenCalled()
+    expect(deps.clearProgress).not.toHaveBeenCalled()
+    expect(deps.reload).not.toHaveBeenCalled()
+  })
+
+  it('按合并后的奖项 ID 预览独立舞台，重名后缀冲突时与正式抽奖一致', async () => {
+    const appearance = { sceneId: 'original', sceneByPrize: { '幸运奖-3': 'photo-wall' } }
+    const pkg = await parseEventFolder([
+      { path: 'event.json', file: makeFile('event.json', JSON.stringify({ appearance })) },
+      { path: 'prizes.csv', file: makeFile('prizes.csv', '名称,总数\n幸运奖,1\n幸运奖-2,1\n幸运奖,1') },
+    ])
+    const baseline = makeBaseline()
+    const preview = buildFolderImportPreview(pkg, baseline)
+    expect(preview.errors).toEqual([])
+    expect(preview.nextAppearance).toEqual(appearance)
+    expect(preview.modules.find(m => m.id === 'appearance')?.details).toEqual(['幸运奖-3 → 全员合影'])
+    const withoutPrizes = buildFolderImportPreview(pkg, baseline, new Set(['appearance']))
+    expect(withoutPrizes.errors.join()).toContain('幸运奖-3')
+    const withoutAppearance = buildFolderImportPreview(pkg, baseline, new Set(['prizes']))
+    expect(withoutAppearance.errors).toEqual([])
+    expect(withoutAppearance.nextAppearance).toBeUndefined()
+  })
+
+  it('显式空对象仅清空奖项舞台设置', async () => {
+    const baseline = makeBaseline()
+    baseline.appearance.sceneByPrize = { 一等奖: 'landscape' }
+    const file = makeFile('event.json', '{"appearance":{"sceneByPrize":{}}}')
+    const pkg = await parseEventFolder([{ path: file.name, file }])
+    const preview = buildFolderImportPreview(pkg, baseline)
+    expect(preview.nextAppearance).toEqual({ sceneByPrize: {} })
+    expect(preview.resetsProgress).toBe(false)
+  })
+
+  it.each([
+    { sceneId: '不存在' },
+    { sceneByPrize: [] },
+    { sceneByPrize: null },
+    { sceneByPrize: { ' ': 'original' } },
+    { sceneByPrize: { 一等奖: 'missing' } },
+  ])('拒绝无效舞台设置 %j', async appearance => {
+    const file = makeFile('event.json', JSON.stringify({ appearance }))
+    const pkg = await parseEventFolder([{ path: file.name, file }])
+    expect(pkg.parseErrors.join()).toContain('appearance.scene')
+  })
+
   it('只放 avatars/ 时仅更新现有匹配人员的头像，不改动配置指纹且不清空进度', async () => {
     const entries: FolderFileEntry[] = [
       { path: 'avatars/E001.jpg', file: makeFile('E001.jpg', 'a', 'image/jpeg') },

@@ -24,6 +24,8 @@ import { normalizeHexColor } from './custom-colors'
 import type { CustomColorSlot, CustomColorsPatch } from './custom-colors'
 import { updateStageAppearance } from './stage-appearance'
 import type { ActionDock, BackdropStarsMode, IdleLayout, PrizeDock, StageAppearance, TitleAlign } from './stage-appearance'
+import { createIdAllocator } from './lottery-config-users'
+import { isSceneId, SCENES, type SceneId } from '../stage/catalog'
 
 export interface FolderFileEntry {
   path: string // 规范化后的相对路径（`/` 分隔，已剥离统一顶层文件夹名）
@@ -718,6 +720,23 @@ function parseEventJson(rawText: string, errors: string[], warnings: string[]): 
     } else {
       const app: Partial<StageAppearance> = {}
       const raw = data.appearance
+      if ('sceneId' in raw) {
+        if (isSceneId(raw.sceneId)) app.sceneId = raw.sceneId
+        else errors.push(`event.json 的 appearance.sceneId 无效（可选：${SCENES.map(s => s.id).join(' / ')}）`)
+      }
+      if ('sceneByPrize' in raw) {
+        if (!isPlainObject(raw.sceneByPrize)) {
+          errors.push('event.json 的 appearance.sceneByPrize 必须是奖项 ID 到场景 ID 的对象')
+        } else {
+          const entries: [string, SceneId][] = []
+          for (const [prizeId, sceneId] of Object.entries(raw.sceneByPrize)) {
+            if (!prizeId.trim()) errors.push('event.json 的 appearance.sceneByPrize 不允许空奖项 ID')
+            else if (!isSceneId(sceneId)) errors.push(`event.json 的 appearance.sceneByPrize「${prizeId}」场景无效`)
+            else entries.push([prizeId, sceneId])
+          }
+          app.sceneByPrize = Object.fromEntries(entries)
+        }
+      }
       if ('idleLayout' in raw) {
         if (typeof raw.idleLayout === 'string' && LAYOUT_SET.has(raw.idleLayout as IdleLayout)) app.idleLayout = raw.idleLayout as IdleLayout
         else errors.push('event.json 的 appearance.idleLayout 无效（可选：sphere / helix / grid / table）')
@@ -1169,6 +1188,18 @@ export function buildFolderImportPreview(
   const nextTheme = useAppearance ? pkg.eventMeta?.theme : undefined
   const nextCustomColors = useAppearance ? pkg.eventMeta?.customColors : undefined
   const nextAppearance = useAppearance ? pkg.eventMeta?.appearance : undefined
+  const { sceneId, sceneByPrize, ...otherAppearance } = nextAppearance ?? {}
+  const sceneName = (id?: SceneId) => SCENES.find(scene => scene.id === id)?.name
+  const sceneDetails: string[] = []
+  if (sceneByPrize) {
+    // 在预览阶段按最终勾选的奖项表生成 ID。与正式抽奖复用同一套重名、后缀碰撞规则。
+    const allocateId = createIdAllocator()
+    const prizeIds = new Set(prizes.map(prize => allocateId(prize.name)))
+    for (const [prizeId, id] of Object.entries(sceneByPrize)) {
+      if (!prizeIds.has(prizeId)) errors.push(`appearance.sceneByPrize 中的奖项「${prizeId}」不存在`)
+      sceneDetails.push(`${prizeId} → ${sceneName(id)}`)
+    }
+  }
 
   // 8. 音频与倒计时
   const useAudio = isEnabled('audio')
@@ -1276,10 +1307,12 @@ export function buildFolderImportPreview(
         ? [
             nextTheme ? `主题：${THEMES.find(t => t.id === nextTheme)?.name ?? nextTheme}` : null,
             nextCustomColors ? `自定义颜色 ${Object.keys(nextCustomColors).length} 项` : null,
-            nextAppearance ? `外观 ${Object.keys(nextAppearance).length} 项` : null,
+            sceneId ? `默认舞台：${sceneName(sceneId)}` : null,
+            sceneByPrize ? (sceneDetails.length ? `替换 ${sceneDetails.length} 项奖项舞台设置` : '清空奖项舞台设置') : null,
+            Object.keys(otherAppearance).length ? `外观 ${Object.keys(otherAppearance).length} 项` : null,
           ].filter(Boolean).join('；')
         : '未包含，保持当前外观',
-      details: [],
+      details: sceneDetails,
     },
     {
       id: 'audio',
