@@ -1,4 +1,4 @@
-import { currentStage, type RevealResult } from '../stage/driver'
+import { currentStage, loadSelectedStage, type RevealResult } from '../stage/driver'
 import { WINNER_GROUP_SIZE } from '../stage/groups'
 import type { IdleLayout } from './stage-appearance'
 import lotteryConfig from './lottery-config'
@@ -62,6 +62,7 @@ export function getPresentationState() {
     winnerGroupIndex: result ? winnerGroupIndex : null,
     groupCount: result ? Math.ceil(result.winners.length / WINNER_GROUP_SIZE) : 0,
     replayAvailable: canReplayReveal(),
+    supportsCamera: !!currentStage().cancelLayout,
   }
 }
 
@@ -208,6 +209,10 @@ async function select(prizeId: string): Promise<boolean> {
     winnerGroupIndex = null
     lotteryConfig.currentPrize = prizeId
     notifyLotteryChange()
+    const version = flowVersion
+    const loading = loadSelectedStage()
+    if (loading) await loading
+    if (version !== flowVersion) return
     await currentStage().idle(getStageAppearance().idleLayout, 1000)
   })
 }
@@ -234,6 +239,18 @@ export function dispatchLotteryCommand(command: LotteryCommand): Promise<boolean
     case 'stop': return stop()
     case 'toggleDraw': return isSpinning() ? stop() : start()
     case 'selectPrize': return select(command.prizeId)
+    case 'applyScene': {
+      const result = STATUS.getPhase() === 'presenting' ? getLastReveal() : null
+      const version = flowVersion
+      return transition(async () => {
+        await loadSelectedStage()
+        if (version !== flowVersion) return
+        if (!result) return currentStage().idle(getStageAppearance().idleLayout, 650)
+        // 同一轮直接定格在新舞台，保留分组，不重复广播中奖事件或播放音效。
+        await currentStage().present(result)
+        if (version === flowVersion && winnerGroupIndex !== null) await currentStage().group(result, winnerGroupIndex)
+      }, !!result)
+    }
     case 'resetView': return transition(() => currentStage().reset(), true)
     case 'table': return transition(async () => { await currentStage().idle('table', 1000); winnerGroupIndex = null })
     case 'layout': return transition(async () => { await currentStage().idle(command.layout, 1000); winnerGroupIndex = null })

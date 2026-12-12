@@ -111,6 +111,7 @@ function isValidSnapshot(s: unknown): s is StateSnapshot {
     (snap.phase === undefined || (typeof snap.phase === 'string' && ['init', 'idle', 'preparing', 'spinning', 'revealing', 'presenting', 'transitioning'].includes(snap.phase))) &&
     (snap.winnerGroupIndex === undefined || snap.winnerGroupIndex === null || (Number.isInteger(snap.winnerGroupIndex) && Number(snap.winnerGroupIndex) >= 0)) &&
     (snap.groupCount === undefined || (Number.isInteger(snap.groupCount) && Number(snap.groupCount) >= 0)) &&
+    (snap.supportsCamera === undefined || typeof snap.supportsCamera === 'boolean') &&
     (snap.replayAvailable === undefined || typeof snap.replayAvailable === 'boolean')
   )
 }

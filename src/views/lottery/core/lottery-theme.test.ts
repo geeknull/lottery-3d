@@ -14,6 +14,7 @@ import {
   resetCustomColors,
   initTheme,
   subscribeTheme,
+  syncSceneTheme,
 } from './lottery-theme'
 import { CUSTOM_COLOR_CSS_VAR_KEYS } from './custom-colors'
 
@@ -171,4 +172,31 @@ describe('lottery-theme', () => {
     expect(classic.bgBottom).toBe('#000a14')
     expect(festive.confetti.length).toBeGreaterThanOrEqual(4)
   })
+})
+
+it('主题无法写入时仍保留主持人的本次选择，切换场景不覆盖', () => {
+  syncSceneTheme('obsidian')
+  expect(loadTheme()).toBe('obsidian')
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota') })
+  try {
+    applyTheme('emerald')
+    syncSceneTheme('paper')
+    expect(getActiveTheme()).toBe('emerald')
+    expect(loadTheme()).toBe('emerald')
+  } finally {
+    write.mockRestore()
+    initTheme()
+  }
+})
+
+it('自定义色槽不固定场景配色，清空色槽后仍跟随场景', () => {
+  syncSceneTheme('obsidian')
+  applyCustomColors({ accent: '#cda049' })
+  syncSceneTheme('slate')
+  expect(getCustomColors().accent).toBe('#cda049')
+  resetCustomColors()
+  syncSceneTheme('paper')
+  expect(getActiveTheme()).toBe('paper')
+  expect(localStorage.getItem('___lottery_theme___')).toBeNull()
+  initTheme()
 })

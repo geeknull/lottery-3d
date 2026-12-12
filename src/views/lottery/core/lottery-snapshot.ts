@@ -22,6 +22,7 @@ export interface StateSnapshot {
   winnerGroupIndex?: number | null
   groupCount?: number
   replayAvailable?: boolean
+  supportsCamera?: boolean
 }
 
 // 构建快照只需要 config 的这几个字段（不依赖方法，便于测试）；带上名单时生成重名后缀
@@ -29,7 +30,7 @@ export type SnapshotSource = Pick<LotteryConfig, 'headerTitle' | 'prizeList' | '
 
 // 纯函数：从 lotteryConfig（执行端权威状态）+ spinning 构建只读快照。
 // lastReveal 取 drawLog 里最近一条未撤销的抽奖，控制窗用来显示"最近中奖"。
-export function buildSnapshot(src: SnapshotSource, spinning: boolean, presentation: Pick<StateSnapshot, 'phase' | 'winnerGroupIndex' | 'groupCount' | 'replayAvailable'> = {}): StateSnapshot {
+export function buildSnapshot(src: SnapshotSource, spinning: boolean, presentation: Pick<StateSnapshot, 'phase' | 'winnerGroupIndex' | 'groupCount' | 'replayAvailable' | 'supportsCamera'> = {}): StateSnapshot {
   let lastReveal: StateSnapshot['lastReveal'] = null
   const voided = new Map<string, Set<string>>()
   for (let i = src.drawLog.length - 1; i >= 0; i--) {

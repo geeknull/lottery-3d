@@ -54,3 +54,19 @@ export const currentStage = () => driver
 export function bindStage(next: StageDriver) {
   driver = next
 }
+
+type Loader = () => Promise<void>
+let load: Loader | undefined
+export function registerStageLoader(loader: Loader) {
+  load = loader
+  return () => {
+    if (load === loader) {
+      load = undefined
+      driver = original
+    }
+  }
+}
+
+export function loadSelectedStage() {
+  return load?.()
+}

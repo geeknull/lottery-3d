@@ -252,12 +252,25 @@ export function getThemeMeta(id?: ThemeId): ThemeMeta {
   return themeById.get(resolved) ?? themeById.get(DEFAULT_THEME)!
 }
 
+let sceneTheme: ThemeId = DEFAULT_THEME
+let unsavedTheme: ThemeId | undefined
+
+// 有手动选择时始终尊重用户的主题，场景推荐色只作为未配置时的默认值。
+export function syncSceneTheme(id: ThemeId) {
+  sceneTheme = id
+  const next = loadTheme()
+  if (getActiveTheme() === next) return
+  syncDocumentTheme(next)
+  listeners.forEach(fn => fn())
+}
+
 export function loadTheme(): ThemeId {
+  if (unsavedTheme) return unsavedTheme
   try {
     const saved = localStorage.getItem(THEME_KEY)
-    return isThemeId(saved) ? saved : DEFAULT_THEME
+    return isThemeId(saved) ? saved : sceneTheme
   } catch {
-    return DEFAULT_THEME
+    return sceneTheme
   }
 }
 
@@ -346,7 +359,8 @@ export function applyTheme(id: ThemeId): void {
   syncDocumentTheme(id, currentCustomColors)
   try {
     localStorage.setItem(THEME_KEY, id)
-  } catch { /* 存储受限时保留内存切换 */ }
+    unsavedTheme = undefined
+  } catch { unsavedTheme = id }
   listeners.forEach(fn => fn())
 }
 
@@ -379,6 +393,8 @@ export function resetCustomColors(): void {
 
 // 应用启动时恢复持久化的主题与自定义颜色
 export function initTheme(): void {
+  sceneTheme = DEFAULT_THEME
+  unsavedTheme = undefined
   currentCustomColors = loadCustomColors()
   syncDocumentTheme(loadTheme(), currentCustomColors)
 }

@@ -6,6 +6,7 @@ export type LotteryCommand =
   | { action: 'stop' }
   | { action: 'toggleDraw' }
   | { action: 'selectPrize'; prizeId: string }
+  | { action: 'applyScene' }
   | { action: 'resetView' }
   | { action: 'table' }
   | { action: 'layout'; layout: IdleLayout }
