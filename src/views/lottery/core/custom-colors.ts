@@ -112,6 +112,9 @@ export const CUSTOM_COLOR_CSS_VAR_KEYS = [
   '--cta-dot-color',
   '--cta-border',
   '--cta-shadow',
+  '--cta-spin-bg',
+  '--cta-spin-text',
+  '--cta-spin-shadow',
   '--winner-bg-1',
   '--winner-bg-2',
   '--winner-border',
@@ -442,27 +445,32 @@ export function deriveCustomColorVars(
     cssVars['--winner-accent'] = group === 'cyber' ? softHex : readableAccent
 
     if (group === 'cyber') {
-      const darkFillRgb = hslToRgb(h, clamp(s, 0.35, 0.9), isLight ? 0.34 : 0.26)
-      const hoverFillRgb = hslToRgb(h, clamp(s, 0.35, 0.9), isLight ? 0.28 : 0.34)
-      cssVars['--cta-bg'] = isLight
-        ? `rgba(${darkFillRgb[0]}, ${darkFillRgb[1]}, ${darkFillRgb[2]}, 0.90)`
-        : `rgba(${darkFillRgb[0]}, ${darkFillRgb[1]}, ${darkFillRgb[2]}, 0.56)`
-      cssVars['--cta-bg-hover'] = isLight
-        ? `rgba(${hoverFillRgb[0]}, ${hoverFillRgb[1]}, ${hoverFillRgb[2]}, 0.96)`
-        : `rgba(${hoverFillRgb[0]}, ${hoverFillRgb[1]}, ${hoverFillRgb[2]}, 0.76)`
-      cssVars['--cta-text'] = isLight ? '#ffffff' : softHex
+      // 浅底上的半透明色会混入白色，给文字预留额外对比度。
+      const text = isLight ? '#ffffff' : softHex
+      const fill = (lightness: number, opacity: number) => {
+        const hex = rgbToHex(...hslToRgb(h, clamp(s, 0.35, 0.9), lightness))
+        const safe = ensureReadableAccent(hex, hexToRgb(text), false, isLight ? 6.5 : 4.6)
+        return `rgba(${hexToRgb(safe).join(', ')}, ${opacity})`
+      }
+      cssVars['--cta-bg'] = isLight ? fill(0.30, 0.90) : fill(0.26, 0.56)
+      cssVars['--cta-bg-hover'] = isLight ? fill(0.24, 0.96) : fill(0.34, 0.76)
+      cssVars['--cta-text'] = text
       cssVars['--cta-dot-color'] = isLight ? '#ffffff' : readableAccent
+      cssVars['--cta-spin-bg'] = cssVars['--cta-bg-hover']
+      cssVars['--cta-spin-text'] = text
+      cssVars['--cta-spin-shadow'] = `0 0 26px rgba(${accentRgb.join(', ')}, 0.6)`
       cssVars['--cta-border'] = `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.86)`
       cssVars['--cta-shadow'] = `0 0 18px rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.38), inset 0 0 14px rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.15)`
     } else {
       const btnL = clamp(l, 0.28, 0.62)
-      const btnRgb = hslToRgb(h, clamp(s, 0.15, 0.92), btnL)
-      const btnHex = rgbToHex(btnRgb[0], btnRgb[1], btnRgb[2])
-      const btnEndRgb = hslToRgb(h, clamp(s, 0.15, 0.92), clamp(btnL - 0.08, 0.20, 0.54))
-      const btnEndHex = rgbToHex(btnEndRgb[0], btnEndRgb[1], btnEndRgb[2])
-      const btnHoverRgb = hslToRgb(h, clamp(s, 0.15, 0.92), clamp(btnL + 0.05, 0.32, 0.68))
-      const btnHoverHex = rgbToHex(btnHoverRgb[0], btnHoverRgb[1], btnHoverRgb[2])
-      const ctaText = pickContrastText(btnHex)
+      const colorAt = (level: number) => rgbToHex(...hslToRgb(h, clamp(s, 0.15, 0.92), level))
+      const ctaText = pickContrastText(colorAt(btnL))
+      // 逐个校验渐变色标。白字时悬停加深，深色字时提亮，避免中间色吃掉文字。
+      const darkText = ctaText === '#111214'
+      const fill = (level: number) => ensureReadableAccent(colorAt(level), hexToRgb(ctaText), darkText)
+      const btnHex = fill(btnL)
+      const btnEndHex = fill(btnL - 0.08)
+      const btnHoverHex = fill(btnL + (darkText ? 0.06 : -0.06))
 
       cssVars['--cta-bg'] = group === 'matte'
         ? btnHex
