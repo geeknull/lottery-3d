@@ -33,8 +33,14 @@ async function getCurrent3dLayout(page: Page): Promise<string> {
   })
 }
 
-test('全新页面默认：经典赛博、3D 球体并自动轮播、标题居中、奖项居底、操作底部居中', async ({ page }) => {
+test('新用户看到恒星日冕，切回原版保留默认配色、自动轮播和布局', async ({ page }) => {
   await page.goto('/')
+  await waitStageReady(page)
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'corona')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'obsidian')
+  await page.locator('.appearance-btn').click()
+  await page.locator('[data-scene-id="original"]').click()
+  await page.locator('.drawer-close').click()
   await waitStageReady(page)
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic')

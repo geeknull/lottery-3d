@@ -292,6 +292,11 @@
 
     .lottery-action #menu {
       justify-content: center;
+      flex-wrap: wrap;
+    }
+    .secondary-actions {
+      flex-wrap: wrap;
+      justify-content: center;
     }
   }
 }
