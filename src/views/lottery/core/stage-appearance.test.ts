@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   DEFAULT_STAGE_APPEARANCE,
   IDLE_LAYOUTS,
+  sceneForPrize,
   initStageAppearance,
   getStageAppearance,
   updateStageAppearance,
@@ -22,7 +23,18 @@ beforeEach(() => {
 })
 
 describe('stage-appearance', () => {
-  it('默认开场使用 3D 球体、自动轮播、居中标题、底部横排、底部操作栏、开启专注与微晃', () => {
+  it('新安装使用恒星日冕，老外观保留原版，按奖项覆盖且校验场景 ID', () => {
+    expect(sceneForPrize('大奖')).toBe('corona')
+    localStorage.setItem('___lottery_appearance___', '{"idleLayout":"grid"}')
+    expect(initStageAppearance().sceneId).toBe('original')
+    updateStageAppearance({ sceneByPrize: { 大奖: 'fireworks' } })
+    expect(sceneForPrize('大奖', initStageAppearance())).toBe('fireworks')
+    expect(sceneForPrize('constructor')).toBe('original')
+    localStorage.setItem('___lottery_appearance___', '{"sceneId":"mobius","sceneByPrize":{"大奖":"未知"}}')
+    expect(sceneForPrize('大奖', initStageAppearance())).toBe('mobius')
+  })
+
+  it('原版默认开场使用 3D 球体、自动轮播、居中标题、底部横排、底部操作栏、开启专注与微晃', () => {
     expect(getStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
     expect(IDLE_LAYOUTS.map(item => item.id)).toEqual(['sphere', 'helix', 'grid', 'table'])
     expect(getStageAppearance().autoShowcase).toBe(true)
@@ -45,6 +57,8 @@ describe('stage-appearance', () => {
 
     initStageAppearance()
     expect(getStageAppearance()).toEqual({
+      sceneId: 'corona',
+      sceneByPrize: {},
       idleLayout: 'helix',
       autoShowcase: false,
       prizeDock: 'left',
