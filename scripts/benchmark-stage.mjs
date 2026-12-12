@@ -12,6 +12,7 @@ try {
   for (const count of [500, 1000, 3000]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     await context.addInitScript(({ count }) => {
+      localStorage.setItem('___lottery_appearance___', JSON.stringify({ sceneId: 'original' }))
       localStorage.setItem('___lottery_config___', JSON.stringify({
         version: 1, headerTitle: '舞台性能采样',
         prizes: [{ name: '测试奖', count: 30, everyTimeGet: 10 }],

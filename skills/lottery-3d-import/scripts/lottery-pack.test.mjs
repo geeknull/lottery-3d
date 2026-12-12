@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -88,6 +89,38 @@ function buildSampleXlsxBuf() {
 }
 
 describe('lottery-pack CLI 核心能力', () => {
+  it('命令行可同时写入舞台、奖项舞台和原版形态，增量更新仅覆盖显式提供的字段', async () => {
+    const script = join(import.meta.dirname, 'lottery-pack.mjs')
+    execFileSync(process.execPath, [
+      script, 'build', '--out', workDir, '--scene', 'original', '--layout', 'helix',
+      '--scene-by-prize', '{"特等奖":"fireworks"}',
+    ])
+    const readAppearance = () => JSON.parse(readFileSync(join(workDir, 'event.json'), 'utf8')).appearance
+    expect(readAppearance()).toEqual({ sceneId: 'original', idleLayout: 'helix', sceneByPrize: { 特等奖: 'fireworks' } })
+    await buildEventFolder({ out: workDir, merge: true, scene: 'double-helix' })
+    expect(readAppearance()).toEqual({ sceneId: 'double-helix', idleLayout: 'helix', sceneByPrize: { 特等奖: 'fireworks' } })
+    await buildEventFolder({ out: workDir, merge: true, sceneByPrize: {} })
+    expect(readAppearance()).toEqual({ sceneId: 'double-helix', idleLayout: 'helix', sceneByPrize: {} })
+  })
+
+  it('按奖项表中重名、后缀冲突的顺序验证舞台设置', async () => {
+    writeFileSync(join(workDir, 'prizes.csv'), '名称,总数\n幸运奖,1\n幸运奖-2,1\n幸运奖,1')
+    const valid = await buildEventFolder({ out: workDir, sceneByPrize: { '幸运奖-3': 'photo-wall' } })
+    expect(valid.validation.errors).toEqual([])
+    const bad = await buildEventFolder({ out: workDir, sceneByPrize: { '幸运奖-4': 'newspaper' } })
+    expect(bad.validation.errors.join()).toContain('幸运奖-4')
+  })
+
+  it('生成前和独立校验时都能拦截未知舞台或不合法的奖项映射', async () => {
+    await expect(buildEventFolder({ out: workDir, scene: 'invalid' })).rejects.toThrow('--scene')
+    await expect(buildEventFolder({ out: workDir, sceneByPrize: [] })).rejects.toThrow('--scene-by-prize')
+    const appearance = { sceneId: 'invalid', sceneByPrize: { 特等奖: 'invalid' } }
+    writeFileSync(join(workDir, 'event.json'), JSON.stringify({ appearance }))
+    const validation = validateEventFolder(workDir)
+    expect(validation.errors.join()).toContain('appearance.sceneId')
+    expect(validation.errors.join()).toContain('appearance.sceneByPrize')
+  })
+
   it('init 创建的标准模板文件夹能直接通过 validate 校验', () => {
     const outDir = join(workDir, 'tpl')
     const initRes = initEventFolder(outDir, { preset: 'full', title: '测试模板' })

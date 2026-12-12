@@ -163,3 +163,25 @@ test('破坏性更新（breaking: true）不自动升级，弹出横幅等待确
   await expectRestored(page, winners)
   expect(await savedData(page)).toEqual(saved)
 })
+
+test('断网首次切换所有新场景、抽奖与重开均使用本地预缓存', async ({ page, context }) => {
+  await context.setOffline(true)
+  await page.locator('.appearance-btn').click()
+  const options = page.locator('[data-scene-id]:not([data-scene-id="original"])')
+  await expect(options).toHaveCount(10)
+  for (const option of await options.all()) {
+    const id = await option.getAttribute('data-scene-id')
+    await option.click()
+    await expect(page.locator('#container')).toHaveAttribute('data-scene', id!)
+    await expect(page.locator('.scene-art')).toBeVisible()
+    await expect(page.locator('#primaryCta')).toBeEnabled()
+  }
+  await page.locator('.drawer-close').click()
+  await drawOneRound(page)
+  await expect(page.locator('.scene-results li')).toHaveCount(1)
+  const data = await savedData(page)
+  expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  await waitStageReady(page)
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'golden-fan')
+  expect(await savedData(page)).toEqual(data)
+})

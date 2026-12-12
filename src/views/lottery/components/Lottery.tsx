@@ -25,6 +25,7 @@ import { isDualScreenSupported, openControlWindow } from '../core/lottery-sync'
 import LotteryPreflight from './LotteryPreflight'
 import STATUS from '../core/lottery-status'
 import { isRehearsal, createRehearsalUrl, createFormalUrl } from '../core/rehearsal'
+import { preferredScene } from '../stage/host'
 import './lottery.scss'
 
 function handleOpenControl() {
@@ -37,6 +38,8 @@ function handleOpenControl() {
 
 export default function Lottery() {
   const phase = useSyncExternalStore(STATUS.subscribe, STATUS.getPhase)
+  const [scene, setScene] = useState(() => preferredScene(lotteryConfig))
+  const original = scene === 'original'
   const rehearsal = isRehearsal()
   const [showPreflight, setShowPreflight] = useState(false)
   const [showAppearance, setShowAppearance] = useState(false)
@@ -84,8 +87,8 @@ export default function Lottery() {
 
   return (
     <div className={'lottery-wrap' + (controlConnected ? ' control-active' : '') + (rehearsal ? ' is-rehearsal' : '')} data-stage-phase={phase}>
-      <LotteryStarfield />
-      <LotteryConfetti />
+      {original && <LotteryStarfield />}
+      {original && <LotteryConfetti />}
       <LotteryCountdown />
       <FeedbackHost />
       <LotteryUpdateBanner />
@@ -304,7 +307,7 @@ export default function Lottery() {
         </div>
       </div>
 
-      {showAppearance && <LotteryAppearanceDrawer onClose={() => setShowAppearance(false)} />}
+      {showAppearance && <LotteryAppearanceDrawer original={original} onClose={() => setShowAppearance(false)} />}
       {showPreflight && <LotteryPreflight onClose={() => setShowPreflight(false)} controlConnected={controlConnected} />}
       {showConfig && <LotteryConfigPanel onClose={() => setShowConfig(false)} />}
       {showFairness && <LotteryFairness onClose={() => setShowFairness(false)} controlConnected={controlConnected} />}
@@ -313,8 +316,8 @@ export default function Lottery() {
 
       <div className="lottery-content">
         <LotteryPrize />
-        <Lottery3d />
-        <LotteryAction />
+        <Lottery3d original={original} onScene={setScene} />
+        <LotteryAction original={original} openScenes={() => setShowAppearance(v => !v)} />
       </div>
     </div>
   )

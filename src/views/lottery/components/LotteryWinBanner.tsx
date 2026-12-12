@@ -9,7 +9,7 @@ import './lottery-win-banner.scss'
 interface RevealData { prizeName: string; prizeImg?: string; winners: Card[] }
 
 // 位于 3D 舞台容器顶部中央，自动对齐球体与中奖卡片，不写死侧栏偏移。
-export default function LotteryWinBanner() {
+export default function LotteryWinBanner({ visible = true }: { visible?: boolean }) {
   const [reveal, setReveal] = useState<RevealData | null>(null)
   // 名单在页面生命周期内不变：重名者加工号（无工号用部门）后缀
   const labelOf = useMemo(() => createWinnerLabeler(lotteryConfig.cardList), [])
@@ -21,7 +21,7 @@ export default function LotteryWinBanner() {
     bus.on('lottery-win-reveal', onReveal)
     return () => { bus.off('lottery-win-reveal', onReveal); unsubscribe() }
   }, [])
-  if (!reveal) return null
+  if (!visible || !reveal) return null
   return (
     <button
       type="button"

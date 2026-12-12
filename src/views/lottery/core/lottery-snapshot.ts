@@ -22,6 +22,7 @@ export interface StateSnapshot {
   winnerGroupIndex?: number | null
   groupCount?: number
   replayAvailable?: boolean
+  supportsCamera?: boolean
 }
 
 // 构建快照只需要 config 的这几个字段（不依赖方法，便于测试）；带上名单时生成重名后缀
@@ -29,18 +30,28 @@ export type SnapshotSource = Pick<LotteryConfig, 'headerTitle' | 'prizeList' | '
 
 // 纯函数：从 lotteryConfig（执行端权威状态）+ spinning 构建只读快照。
 // lastReveal 取 drawLog 里最近一条未撤销的抽奖，控制窗用来显示"最近中奖"。
-export function buildSnapshot(src: SnapshotSource, spinning: boolean, presentation: Pick<StateSnapshot, 'phase' | 'winnerGroupIndex' | 'groupCount' | 'replayAvailable'> = {}): StateSnapshot {
+export function buildSnapshot(src: SnapshotSource, spinning: boolean, presentation: Pick<StateSnapshot, 'phase' | 'winnerGroupIndex' | 'groupCount' | 'replayAvailable' | 'supportsCamera'> = {}): StateSnapshot {
   let lastReveal: StateSnapshot['lastReveal'] = null
+  const voided = new Map<string, Set<string>>()
   for (let i = src.drawLog.length - 1; i >= 0; i--) {
     const e = src.drawLog[i]
+    // 倒序只统计本轮之后的作废。退回奖池后重中的人仍应正常显示。
+    if (e.type === 'void') {
+      const ids = voided.get(e.prizeId) ?? new Set<string>()
+      for (const id of e.winnerIds) ids.add(id)
+      voided.set(e.prizeId, ids)
+    }
     if (e.type === 'draw' && !e.undone) {
-      lastReveal = { prizeName: e.prizeName, winnerNames: e.winnerNames }
+      const invalid = voided.get(e.prizeId)
+      const winners = e.winnerNames.map((name, k) => ({ name, id: e.winnerIds[k] })).filter(w => !invalid?.has(w.id))
+      if (!winners.length) break
+      lastReveal = { prizeName: e.prizeName, winnerNames: winners.map(w => w.name) }
       if (src.cardList) {
         const labelOf = createWinnerLabeler(src.cardList)
         const byId = new Map(src.cardList.map(card => [card.id, card]))
-        lastReveal.winnerLabels = e.winnerIds.map((id, k) => {
+        lastReveal.winnerLabels = winners.map(({ id, name }) => {
           const card = byId.get(id)
-          return card ? labelOf(card) : e.winnerNames[k]
+          return card ? labelOf(card) : name
         })
       }
       break

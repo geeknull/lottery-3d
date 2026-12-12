@@ -82,7 +82,7 @@ export default function LotteryControl() {
           <span>{winnerGroupIndex == null ? `全部 · ${groupCount} 组` : `${winnerGroupIndex + 1} / ${groupCount} 组`}</span>
           <button disabled={!connected || winnerGroupIndex === groupCount - 1} onClick={() => send({ action: 'winnerNextGroup' })}>{winnerGroupIndex == null ? '分组近景' : '下一组'}</button>
         </>}
-        {!spinning && !busy && <button disabled={!connected} onClick={() => send({ action: 'resetView' })}>视角复位</button>}
+        {snapshot.supportsCamera !== false && !spinning && !busy && <button disabled={!connected} onClick={() => send({ action: 'resetView' })}>视角复位</button>}
       </div>
 
       {lastReveal && (

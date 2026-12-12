@@ -1,6 +1,6 @@
 # lottery-3d 开发说明
 
-纯前端 3D 抽奖程序：React 19、TypeScript（strict）、three.js CSS3DRenderer、Vite 8、vite-plugin-pwa，部署到 GitHub Pages（并经 `dist` 分支同步发布）。
+纯前端 3D 抽奖程序：React 19、TypeScript（strict）、three.js CSS3DRenderer、Canvas 2D、Vite 8、vite-plugin-pwa，部署到 GitHub Pages（并经 `dist` 分支同步发布）。
 
 先读这些文档：`README.md`（项目概览）、`docs/README.md`（文档索引）、`docs/event-guide.md`（现场准备与操作）、`docs/architecture.md`（控制流、场景生命周期与外观系统）、`docs/fairness-and-verification.md`（公平验证与身份列）、`docs/storage-and-compatibility.md`（持久化、恢复与浏览器降级）、`GLOSSARY.md`（术语与禁止旧叫法）。
 
@@ -16,7 +16,7 @@
     pnpm check:docs   # 文档术语、路径与链接防回退检查
     pnpm test         # 单元测试
     pnpm build        # 类型检查 + 生产构建
-    pnpm e2e:smoke    # 极速冒烟 E2E（6 条核心链路），约 10–15 秒
+    pnpm e2e:smoke    # 极速冒烟 E2E（7 条核心链路），约 10–15 秒
     pnpm e2e          # 核心 E2E（多 Worker 并行），约 45–55 秒
     pnpm e2e:pwa      # 生产构建的离线与升级 E2E，约 20–25 秒
 
@@ -34,7 +34,8 @@
 ## 目录
 
 - `src/views/lottery/core/`：业务逻辑、持久化、公平验证、外观与主题、双屏通信。
-- `src/views/lottery/3d/`：CSS3D 场景与动画，通过 `SceneData` 注入数据，不反向 import `lottery-config`。
+- `src/views/lottery/stage/` 与 `src/views/lottery/scenes/` 管理舞台宿主与各场景绘图。只从宿主获取展示数据，场景不自行抽奖。
+- `src/views/lottery/3d/`：原版 CSS3D 场景与动画，通过 `SceneData` 注入数据，不反向 import `lottery-config`。
 - `src/views/lottery/components/`：React 组件与抽屉/弹窗面板。
 - `docs/`：现行架构、公平验证、存储兼容与性能基准文档。
 - `e2e/`：Playwright，`e2e/production/` 是真实生产构建的 PWA 测试。

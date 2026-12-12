@@ -152,6 +152,11 @@ test.describe('中奖卡片自适应排布', () => {
     // 切到竖屏窄视口后，十人中奖自动折成更多行，依然完整入镜且不改变结果
     await page.setViewportSize({ width: 520, height: 720 })
     await resetView(page)
+    const reset = await page.locator('#resetView').boundingBox()
+    const controls = await page.locator('.presentation-controls').boundingBox()
+    expect(controls!.x + controls!.width).toBeLessThan(reset!.x)
+    expect(reset!.x + reset!.width).toBeLessThanOrEqual(520)
+    await page.screenshot({ path: test.info().outputPath('winners-520x720.png') })
     const narrow = await projectedWinners(page)
     expect(expectReadableLayout(narrow, 10).length).toBeGreaterThan(rows.length)
     expect(narrow.cards.map(card => card.id)).toEqual(initial.cards.map(card => card.id))

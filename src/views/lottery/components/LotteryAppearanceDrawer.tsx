@@ -38,9 +38,11 @@ import { startShowcase, stopShowcase, isShowcaseActive } from '../core/lottery-s
 import STATUS from '../core/lottery-status'
 import { bus } from '../core/event-bus'
 import { toast } from './feedback'
+import ScenePicker from './ScenePicker'
 import './lottery-appearance-drawer.scss'
 
 interface Props {
+  original?: boolean
   onClose: () => void
 }
 
@@ -51,7 +53,7 @@ interface ColorSlotConfig {
   fallbackHex: string
 }
 
-export default function LotteryAppearanceDrawer({ onClose }: Props) {
+export default function LotteryAppearanceDrawer({ original = true, onClose }: Props) {
   const theme = useSyncExternalStore(subscribeTheme, loadTheme)
   const customColors = useSyncExternalStore(subscribeTheme, getCustomColors)
   const appearance = useSyncExternalStore(subscribeStageAppearance, getStageAppearance)
@@ -138,6 +140,7 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
       </header>
 
       <div className="drawer-body">
+        <ScenePicker locked={!canSwitchLayout && !showcaseOn} />
         <section className="drawer-group">
           <h3>舞台风格与配色</h3>
           <div className="drawer-style-tabs" role="group" aria-label="舞台风格">
@@ -269,7 +272,7 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
           )}
         </section>
 
-        <section className="drawer-group">
+        {original && <section className="drawer-group">
           <h3>3D 舞台形态</h3>
           <p className="drawer-hint">切换立即变形，并作为下次开场的默认形态。</p>
           <div className="drawer-layout-grid" role="group" aria-label="3D 舞台形态">
@@ -295,7 +298,7 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
           >
             {showcaseOn ? '自动轮播中（球体 → 螺旋 → 网格 → 平铺）· 点击停止' : appearance.autoShowcase ? '已开启开场自动轮播 · 点击关闭' : '开场自动轮播（球体 → 螺旋 → 网格 → 平铺）'}
           </button>
-        </section>
+        </section>}
 
         <section className="drawer-group">
           <h3>页面元素位置</h3>
@@ -368,7 +371,7 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
 
         <section className="drawer-group">
           <h3>演出与动效</h3>
-          <div className="drawer-row">
+          {original && <div className="drawer-row">
             <span className="drawer-label">背景星空</span>
             <div className="drawer-seg" role="group" aria-label="背景星空">
               {([
@@ -387,7 +390,7 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
           <label className="drawer-toggle">
             <input
               type="checkbox"
@@ -396,14 +399,14 @@ export default function LotteryAppearanceDrawer({ onClose }: Props) {
             />
             <span>演出专注模式（抽奖/揭晓时淡隐外围控件）</span>
           </label>
-          <label className="drawer-toggle">
+          {original && <label className="drawer-toggle">
             <input
               type="checkbox"
               checked={appearance.idleSway}
               onChange={e => updateStageAppearance({ idleSway: e.target.checked })}
             />
             <span>平铺墙轻晃动（拖拽或大名单自动停稳）</span>
-          </label>
+          </label>}
         </section>
       </div>
     </aside>

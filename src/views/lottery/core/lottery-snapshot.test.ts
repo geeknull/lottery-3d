@@ -79,3 +79,16 @@ describe('buildSnapshot', () => {
     expect(buildSnapshot(source({ drawLog }), false).lastReveal).toEqual({ prizeName: '奖', winnerNames: ['张伟', '李娜'] })
   })
 })
+
+it('最近中奖排除已作废身份，但同一人再次中奖可显示', () => {
+  const drawLog = [
+    draw({ winnerIds: ['1', '2'], winnerNames: ['阿一', '阿二'] }),
+    draw({ type: 'void', winnerIds: ['2'], winnerNames: ['阿二'] }),
+  ]
+  const latest = () => buildSnapshot(source({ drawLog }), false).lastReveal?.winnerNames
+  expect(latest()).toEqual(['阿一'])
+  drawLog.push(draw({ type: 'void', winnerIds: ['1'], winnerNames: ['阿一'] }))
+  expect(latest()).toBeUndefined()
+  drawLog.push(draw({ winnerIds: ['2'], winnerNames: ['阿二'] }))
+  expect(latest()).toEqual(['阿二'])
+})

@@ -44,3 +44,22 @@ test('退出双屏会让复制的旧控制页失效，新配对不接受旧页�
   await expect(current.locator('.control-prize').last()).toHaveClass(/selected/)
   await expect(page.locator('.lottery-wrap')).toHaveClass(/control-active/)
 })
+
+test('作废后重新配对只广播本轮仍有效的中奖人', async ({ page }) => {
+  await gotoFresh(page, { storage: { ___lottery_appearance___: '{"sceneId":"newspaper"}' } })
+  await page.locator('#primaryCta').click()
+  await expect(page.locator('#primaryCta')).toHaveText('停 !')
+  await page.locator('#primaryCta').click()
+  const names = page.locator('.scene-results li')
+  await expect(names).toHaveCount(10)
+  const expected = (await names.allTextContents()).slice(1)
+  await page.getByText('展示中奖').click()
+  await page.locator('.void-btn').first().click()
+  await page.locator('.void-confirm-btns button').nth(1).click()
+  await page.locator('.show-all-win-user .close-btn').click()
+  await expect(page.getByText('重放揭晓')).toHaveCount(0)
+  const popup = page.waitForEvent('popup')
+  await page.locator('.dual-screen-btn').click()
+  const control = await popup
+  await expect(control.locator('.cr-names')).toHaveText(expected.join('、'))
+})

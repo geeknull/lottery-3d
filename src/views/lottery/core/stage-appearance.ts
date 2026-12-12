@@ -1,4 +1,5 @@
 // 舞台外观与布局参数：全部即时生效、独立于主题配色与抽奖进度，改动绝不清空已抽结果。
+import { isSceneId, type SceneId } from '../stage/catalog'
 import { setTableSwayEnabled } from '../3d/idle-orbit'
 
 export type IdleLayout = 'sphere' | 'helix' | 'grid' | 'table'
@@ -8,6 +9,8 @@ export type TitleAlign = 'center' | 'left' | 'hidden'
 export type BackdropStarsMode = 'auto' | 'on' | 'off'
 
 export interface StageAppearance {
+  sceneId: SceneId
+  sceneByPrize: Partial<Record<string, SceneId>>
   idleLayout: IdleLayout
   autoShowcase: boolean
   prizeDock: PrizeDock
@@ -32,6 +35,8 @@ export const IDLE_LAYOUTS: readonly IdleLayoutOption[] = [
 ]
 
 export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
+  sceneId: 'corona',
+  sceneByPrize: {},
   idleLayout: 'sphere',
   autoShowcase: true,
   prizeDock: 'bottom',
@@ -68,7 +73,13 @@ export function resolveEffectiveActionDock(appearance: StageAppearance): ActionD
 function normalize(raw: unknown): StageAppearance {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_STAGE_APPEARANCE }
   const obj = raw as Partial<Record<keyof StageAppearance, unknown>>
+  const overrides = obj.sceneByPrize
+  const sceneByPrize = overrides && typeof overrides === 'object' && !Array.isArray(overrides)
+    ? Object.fromEntries(Object.entries(overrides).filter(([, id]) => isSceneId(id))) : {}
   return {
+    // 已有设置升级后保留原来的演出和布局。
+    sceneId: isSceneId(obj.sceneId) ? obj.sceneId : 'original',
+    sceneByPrize,
     idleLayout: LAYOUTS.has(obj.idleLayout as IdleLayout) ? (obj.idleLayout as IdleLayout) : DEFAULT_STAGE_APPEARANCE.idleLayout,
     autoShowcase: typeof obj.autoShowcase === 'boolean' ? obj.autoShowcase : DEFAULT_STAGE_APPEARANCE.autoShowcase,
     prizeDock: DOCKS.has(obj.prizeDock as PrizeDock) ? (obj.prizeDock as PrizeDock) : DEFAULT_STAGE_APPEARANCE.prizeDock,
@@ -128,4 +139,9 @@ export function initStageAppearance(): StageAppearance {
   current = loadStageAppearance()
   applyToDom(current)
   return current
+}
+
+export function sceneForPrize(prizeId?: string | null, prefs = current): SceneId {
+  const id = prizeId && prefs.sceneByPrize?.[prizeId]
+  return isSceneId(id) ? id : prefs.sceneId
 }

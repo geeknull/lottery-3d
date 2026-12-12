@@ -1,6 +1,6 @@
 # 架构与 3D 舞台设计
 
-本文描述 `lottery-3d` 当前的模块边界、抽奖控制流、CSS3D 场景生命周期、舞台外观系统、头像生成、双屏遥控、独立彩排、现场检查与发版说明自动化机制。
+本文描述 `lottery-3d` 当前的模块边界、抽奖控制流、舞台生命周期、舞台外观系统、头像生成、双屏遥控、独立彩排、现场检查与发版说明自动化机制。
 
 ## 模块分层与依赖边界
 
@@ -9,6 +9,8 @@
 | 目录 | 职责 | 依赖约束 |
 | --- | --- | --- |
 | `src/views/lottery/core/` | 抽奖算法、状态机、命令编排、持久化、公平验证、双屏通信、外观与主题状态、头像与音频 | 可被 `components/` 引用；纯逻辑模块尽量不依赖 `lottery-config.ts` 单例以便单测 |
+| `src/views/lottery/stage/` | 场景目录、生命周期、只读展示数据、统一驱动与分组 | 控制器经 `StageDriver` 调度演出，宿主注入显示数据 |
+| `src/views/lottery/scenes/` | 十套新场景的绘图与动效 | 只消费画面数据，不接触抽奖算法、存档、音频或浏览器事件 |
 | `src/views/lottery/3d/` | CSS3D 场景初始化、镜头计算、布局变换、旋转与揭晓动画、卡片 DOM 构建 | 通过 `SceneData`（`src/views/lottery/3d/3d-scene-data.ts`）注入数据，**不反向 import `lottery-config.ts`** |
 | `src/views/lottery/components/` | React 界面组件、抽屉/弹窗面板、事件接线与错误边界 | 通过 `useSyncExternalStore` 订阅运行状态、主题与外观；通过 `dispatchLotteryCommand` 触发抽奖动作 |
 
@@ -34,8 +36,8 @@ stateDiagram-v2
     spinning --> revealing: 停止并锁定保存唯一结果
     revealing --> presenting: 揭晓完成或跳过
     presenting --> revealing: 重放同一份结果
-    idle --> transitioning: 切换形态 / 选奖 / 视角复位
-    presenting --> transitioning: 分组近景 / 视角复位
+    idle --> transitioning: 切换场景或形态 / 选奖 / 视角复位
+    presenting --> transitioning: 切换场景 / 分组近景 / 视角复位
     transitioning --> idle: 布局完成
     transitioning --> presenting: 分组或复位完成
 ```
@@ -43,7 +45,7 @@ stateDiagram-v2
 - **唯一命令入口**：本地按钮、键盘快捷键（`src/views/lottery/core/lottery-shortcuts.ts`）与双屏控制窗全部通过 `dispatchLotteryCommand`（`src/views/lottery/core/lottery-controller.ts`）派发 `LotteryCommand`（`src/views/lottery/core/lottery-commands.ts`），接线层不自行判断阶段或直接调用算法与 3D 接口。
 - **停止先落盘后演出**：`stop()` 在第一个 `await` 前同步将阶段切为 `revealing` 以挡住任何来源的并发重复停止；随后只调用一次 `getRandomCard()` 抽取结果并立即持久化，再播放减速与飞卡演出。
 - **跳过与重放不碰随机流**：`skipReveal` 与 `replayReveal` 只使用已保存的 `RevealResult`，不接触随机数发生器。跳过时先撤销当前 `presentation` 所有权再 `abort()`，避免旧 Promise 随后完成时二次公布结果或覆盖新阶段。
-- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回平铺布局并清除无效的中奖聚焦状态。
+- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版回到平铺）并清除无效的中奖聚焦状态。
 - **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令调用 `stopShowcase()` 后，旧布局 Tween 即使随后 settle 也无权改动阶段。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
 
 ### 全局快捷键边界
@@ -54,9 +56,17 @@ stateDiagram-v2
 - 焦点在按钮或链接上时，空格与 `Enter` 保留原生激活行为；
 - 任意模态面板、确认框、过期提示或 `[role="dialog"]` / `[aria-modal="true"]` 打开时。
 
-## 3D 场景生命周期与渲染管线
+## 同一套抽奖流程如何切换舞台
 
-`Lottery3d`（`src/views/lottery/components/Lottery3d.tsx`）在挂载时调用 `createLotteryScene(sceneData)`（`src/views/lottery/3d/3d.ts`）并持有租约对象：
+`src/views/lottery/stage/host.ts` 持有当前舞台。待机或定格时改外观走 `applyScene`，选奖走 `selectPrize`，两者都先进入 `transitioning`。加载选中的分块后释放旧舞台，异步回调按挂载版本失效。只有宿主卸载才销毁抽奖流程。定格时换场复用仍有效的 `RevealResult` 和组号，不写流水、不重复播放中奖音效。分块不可用时优先保留已有舞台，首次加载失败则回到原版并提示。
+
+新舞台经 `src/views/lottery/stage/data.ts` 取得只读显示字段。开抽时固定候选名单，重名按完整名单加工号或部门。画面可以循环显示部分候选人，实际抽取仍使用完整有序奖池。`src/views/lottery/stage/canvas.ts` 管理画布、缩放、帧时钟和取消信号。待机限速，持续慢帧时降低分辨率和装饰密度，定格后停止连续绘制。系统减少动态效果时直接定格。超过 12 人用文字总榜，分组后继续使用场景专属构图。
+
+新增场景时在 `src/views/lottery/stage/catalog.ts` 登记稳定 ID 与名称，在 `src/views/lottery/stage/registry.ts` 注册动态加载器，在宿主选择默认控件配色，并同步导入工具的允许列表。外观抽屉的缩略图只绘制一次示例数据。
+
+## 原版 3D 场景生命周期与渲染管线
+
+`Lottery3d`（`src/views/lottery/components/Lottery3d.tsx`）通过宿主调用 `createLotteryScene(sceneData)`（`src/views/lottery/3d/3d.ts`）并持有租约对象：
 
 - **租约隔离**：每次 `init` 递增 `generation`；卸载时只有持有当前 `generation` 的清理函数才会执行 `dispose()`，防止 React StrictMode 的旧清理回调销毁新挂载的场景。
 - **完整销毁**：`dispose()` 依次停止 `requestAnimationFrame` 循环、清理待机环绕监听、移除 `resize` 监听与 `ResizeObserver`、停止并清空 `tweenGroup` 中的所有 Tween（先 `stop()` 令等待者 settle 再 `removeAll()`）、释放 `TrackballControls` 与 CSS3D DOM、清空布局缓存和 `SceneData`。
@@ -74,10 +84,11 @@ stateDiagram-v2
 
 视觉外观与抽奖进度解耦，全部改动即时生效且不清空进度：
 
-- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，外观抽屉采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
+- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，外观抽屉采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博，原版默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
-  - `idleLayout`：开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
-  - `autoShowcase`：是否开启开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
+  - `sceneId` 控制全场，`sceneByPrize` 按奖项 ID 覆盖。无外观记录默认 `corona`，旧记录缺少场景字段则保留 `original`。两者均不参与配置指纹。
+  - `idleLayout` 控制原版开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
+  - `autoShowcase` 控制原版开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
   - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`center` 默认 / `left` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
   - `backdropStars`（默认 `auto`）：背景星空独立开关，支持 `auto`（跟随主题）、`on`（强制开启）与 `off`（强制关闭），可在任意风格下按场地需求叠加或关闭 Canvas 星空粒子。
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。

@@ -33,6 +33,7 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   await writeFile(join(fullDir, 'event.json'), JSON.stringify({
     headerTitle: '文件夹导入盛典',
     theme: 'festive',
+    appearance: { sceneId: 'landscape', sceneByPrize: { 二等奖: 'original' } },
     musicPreset: 'neo-chinese',
   }))
   await writeFile(join(fullDir, 'prizes.csv'), '名称,总数,每轮抽取,揭晓节奏\n一等奖,1,1,隆重\n二等奖,2,1,简洁\n')
@@ -102,6 +103,9 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   await expect(page.locator('.element.prize')).toHaveCount(1)
   const card1Src = await page.locator('.element[data-card-id="张伟-2"] img.card-avatar').getAttribute('src')
   expect(card1Src).toMatch(/^data:image\/jpeg;base64,/)
+  await page.locator('.prize-item').first().click()
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'landscape')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'violet')
 })
 
 test('获取数据导入 Skill：支持下载无嵌套 Skill 压缩包、展示自动安装 Prompt 且 Escape 不穿透', async ({ page, request }, testInfo) => {

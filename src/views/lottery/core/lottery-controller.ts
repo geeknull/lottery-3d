@@ -1,6 +1,6 @@
-import { transform, transformStatus, type TransformType } from '../3d/3d-animate'
-import { finishReveal, prepareSpin, revealWinners, rotateBall, rotateBallStop, showWinnerGroup, WINNER_GROUP_SIZE } from '../3d/3d-action'
-import { resetCameraView } from '../3d/3d-camera-view'
+import { currentStage, loadSelectedStage, type RevealResult } from '../stage/driver'
+import { WINNER_GROUP_SIZE } from '../stage/groups'
+import type { IdleLayout } from './stage-appearance'
 import lotteryConfig from './lottery-config'
 import { getRandomCard } from './lottery-algorithm'
 import STATUS from './lottery-status'
@@ -12,19 +12,12 @@ import { startSpinTicks, stopSpinTicks, playReveal } from './lottery-sound'
 import { isCountdownEnabled, playCountdown } from './lottery-countdown'
 import { notifyLotteryChange } from './lottery-store'
 import { getStageAppearance } from './stage-appearance'
-import type { Card, PrizePresentation } from './lottery-types'
+import type { PrizePresentation } from './lottery-types'
 import type { LotteryCommand } from './lottery-commands'
 
 export type { LotteryCommand } from './lottery-commands'
 
-export interface RevealResult {
-  prizeId: string
-  prizeName: string
-  prizeImg?: string
-  presentation: PrizePresentation
-  winners: Card[]
-  drawIndex: number
-}
+export type { RevealResult } from '../stage/driver'
 
 let lastReveal: RevealResult | null = null
 let winnerGroupIndex: number | null = null
@@ -69,6 +62,7 @@ export function getPresentationState() {
     winnerGroupIndex: result ? winnerGroupIndex : null,
     groupCount: result ? Math.ceil(result.winners.length / WINNER_GROUP_SIZE) : 0,
     replayAvailable: canReplayReveal(),
+    supportsCamera: !!currentStage().cancelLayout,
   }
 }
 
@@ -84,14 +78,12 @@ async function playResult(result: RevealResult, replay = false): Promise<boolean
   presentation = current
   STATUS.setPhase('revealing')
   try {
-    await revealWinners(result.winners.map(card => card.index), {
-      signal: current.abort.signal, replay, presentation: result.presentation,
-    })
+    await currentStage().reveal(result, current.abort.signal, replay)
     if (presentation !== current) return true
   } catch {
     if (presentation !== current) return true
     // 结果已经落盘。演出故障只能恢复同一份名单，不能重新抽取。
-    try { await finishReveal(result.winners.map(card => card.index)) } catch { /* 保留历史和重放能力 */ }
+    try { await currentStage().present(result) } catch { /* 保留历史和重放能力 */ }
     if (presentation !== current) return true
     toast('本轮结果已保存，展示恢复后可重放揭晓')
   }
@@ -119,15 +111,12 @@ async function start(): Promise<boolean> {
     // 承诺先于旋转完成；结果在 stop 时只生成一次。
     await ensureSeedCommit()
     if (version !== flowVersion) return false
-    if (transformStatus !== 'table') await transform('table', 500)
-    if (version !== flowVersion) return false
-    await transform('sphere', 300)
+    await currentStage().prepare(abort.signal)
     if (version !== flowVersion) return false
     if (isCountdownEnabled() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) await playCountdown(3, abort.signal)
     if (version !== flowVersion) return false
-    await prepareSpin()
+    await currentStage().spin(abort.signal)
     if (version !== flowVersion) return false
-    rotateBall()
     startSpinTicks()
     STATUS.setPhase('spinning')
     return true
@@ -135,7 +124,7 @@ async function start(): Promise<boolean> {
     if (version !== flowVersion) return false
     stopSpinTicks()
     bus.emit('countdown', -1)
-    try { await rotateBallStop() } catch { /* 允许重新开始 */ }
+    try { await currentStage().stop() } catch { /* 允许重新开始 */ }
     if (version !== flowVersion) return false
     STATUS.setPhase('idle')
     toast('准备未完成，请重试开始抽奖')
@@ -154,7 +143,7 @@ async function stop(): Promise<boolean> {
   const prize = lotteryConfig.getCurrentPrize()
   const stale = lotteryConfig.isProgressStale()
   if (stale || !prize || !prize.countRemain || !lotteryConfig.cardListRemainAll.length) {
-    try { await rotateBallStop() } catch { /* 恢复可操作状态 */ }
+    try { await currentStage().stop() } catch { /* 恢复可操作状态 */ }
     if (version !== flowVersion) return false
     STATUS.setPhase('idle')
     toast(stale ? '此窗口的进度已过期，本轮没有抽取，请刷新' : '奖项或奖池不可用，请重新选择')
@@ -173,7 +162,7 @@ async function stop(): Promise<boolean> {
     return await playResult(lastReveal)
   } catch {
     if (version !== flowVersion) return false
-    try { await rotateBallStop() } catch { /* 避免永久忙碌 */ }
+    try { await currentStage().stop() } catch { /* 避免永久忙碌 */ }
     if (version !== flowVersion) return false
     STATUS.setPhase('idle')
     toast('抽奖未完成，请检查本轮历史记录')
@@ -188,7 +177,7 @@ async function skip(): Promise<boolean> {
   presentation = null
   current.abort.abort()
   const version = flowVersion
-  try { await finishReveal(current.result.winners.map(card => card.index)) } catch {
+  try { await currentStage().present(current.result) } catch {
     toast('结果已保存，可重放恢复展示')
   }
   if (version !== flowVersion) return false
@@ -220,7 +209,11 @@ async function select(prizeId: string): Promise<boolean> {
     winnerGroupIndex = null
     lotteryConfig.currentPrize = prizeId
     notifyLotteryChange()
-    await transform(getStageAppearance().idleLayout, 1000)
+    const version = flowVersion
+    const loading = loadSelectedStage()
+    if (loading) await loading
+    if (version !== flowVersion) return
+    await currentStage().idle(getStageAppearance().idleLayout, 1000)
   })
 }
 
@@ -234,7 +227,7 @@ async function group(action: 'winnerOverview' | 'winnerNextGroup' | 'winnerPrevi
   if (next === winnerGroupIndex) return false
   const version = flowVersion
   return transition(async () => {
-    await showWinnerGroup(next)
+    await currentStage().group(result, next)
     if (version === flowVersion) winnerGroupIndex = next
   }, true)
 }
@@ -246,9 +239,21 @@ export function dispatchLotteryCommand(command: LotteryCommand): Promise<boolean
     case 'stop': return stop()
     case 'toggleDraw': return isSpinning() ? stop() : start()
     case 'selectPrize': return select(command.prizeId)
-    case 'resetView': return transition(() => resetCameraView(), true)
-    case 'table': return transition(async () => { await transform('table', 1000); winnerGroupIndex = null })
-    case 'layout': return transition(async () => { await transform(command.layout, 1000); winnerGroupIndex = null })
+    case 'applyScene': {
+      const result = STATUS.getPhase() === 'presenting' ? getLastReveal() : null
+      const version = flowVersion
+      return transition(async () => {
+        await loadSelectedStage()
+        if (version !== flowVersion) return
+        if (!result) return currentStage().idle(getStageAppearance().idleLayout, 650)
+        // 同一轮直接定格在新舞台，保留分组，不重复广播中奖事件或播放音效。
+        await currentStage().present(result)
+        if (version === flowVersion && winnerGroupIndex !== null) await currentStage().group(result, winnerGroupIndex)
+      }, !!result)
+    }
+    case 'resetView': return transition(() => currentStage().reset(), true)
+    case 'table': return transition(async () => { await currentStage().idle('table', 1000); winnerGroupIndex = null })
+    case 'layout': return transition(async () => { await currentStage().idle(command.layout, 1000); winnerGroupIndex = null })
     case 'skipReveal': return skip()
     case 'replayReveal': {
       stopShowcase()
@@ -268,4 +273,4 @@ export const toggleDraw = () => dispatchLotteryCommand({ action: 'toggleDraw' })
 export const selectPrize = (prizeId: string) => dispatchLotteryCommand({ action: 'selectPrize', prizeId })
 export const resetView = () => dispatchLotteryCommand({ action: 'resetView' })
 export const tableShow = () => dispatchLotteryCommand({ action: 'table' })
-export const showStageLayout = (layout: TransformType) => dispatchLotteryCommand({ action: 'layout', layout })
+export const showStageLayout = (layout: IdleLayout) => dispatchLotteryCommand({ action: 'layout', layout })
