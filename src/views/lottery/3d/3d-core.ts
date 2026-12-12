@@ -14,6 +14,7 @@ export const objects: CSS3DObject[] = []; // 3d卡片的对象
 export const targets: Record<'table' | 'sphere' | 'helix' | 'grid', Object3D[]> = {
   table: [], sphere: [], helix: [], grid: []
 }; // 四个不同状态的位置数据
+export const sphereRadius = 800;
 // 卡片尺寸
 export const cardSize = {
   width: 140,

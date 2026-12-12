@@ -1,5 +1,5 @@
 import { Box3, MathUtils, Vector3 } from 'three';
-import { camera, cardSize, targets } from './3d-core';
+import { camera, cardSize, sphereRadius, targets } from './3d-core';
 import { getSceneData } from './3d-scene-data';
 import { setCameraView } from './3d-camera-view';
 
@@ -59,10 +59,14 @@ export const setTableDist = async (multiple = 1.05, duration = 0) => {
   return await setCameraZ(objectsWidth, objectsHeight, multiple, duration);
 }
 
-export const setSphereDist = async (multiple = 1.05, duration = 0) => {
+export function sphereDistance(multiple = 1.05) {
   // 卡片有面积，不能只把球面上卡片中心当成可见边界。
-  const radius = 800 + Math.hypot(cardSize.width, cardSize.height) / 2;
-  return await setCameraView(() => ({ target: new Vector3(), distance: getFitSphereZ(radius) * multiple }), duration);
+  const radius = sphereRadius + Math.hypot(cardSize.width, cardSize.height) / 2;
+  return getFitSphereZ(radius) * multiple;
+}
+
+export const setSphereDist = async (multiple = 1.05, duration = 0) => {
+  return await setCameraView(() => ({ target: new Vector3(), distance: sphereDistance(multiple) }), duration);
 }
 
 const layoutBounds = new Map<'helix' | 'grid', Box3>();

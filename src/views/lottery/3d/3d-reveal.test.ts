@@ -13,6 +13,7 @@ vi.mock('./3d-core', () => {
     camera, scene: new Scene(), controls,
     initControls: vi.fn((target: Vector3) => { controls.target.copy(target); controls.enabled = true }),
     objects: [], targets: { table: [], sphere: [], helix: [], grid: [] },
+    sphereRadius: 800,
     cardSize: { width: 140, height: 180, padding: 20 },
     getContainerWidth: () => 1200, getContainerHeight: () => 700, render: vi.fn(),
   }
