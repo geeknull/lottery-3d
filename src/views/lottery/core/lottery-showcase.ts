@@ -1,15 +1,15 @@
-import { cancelLayout, transform } from '../3d/3d-animate'
-import type { TransformType } from '../3d/3d-animate'
+import { currentStage } from '../stage/driver'
+import type { IdleLayout } from './stage-appearance'
 import STATUS from './lottery-status'
 import { bus } from './event-bus'
 import { toast } from '../components/feedback'
 
-const SEQUENCE: TransformType[] = ['sphere', 'helix', 'grid', 'table']
+const SEQUENCE: IdleLayout[] = ['sphere', 'helix', 'grid', 'table']
 const TRANSFORM_DURATION = 1500
 const STAY_MS = 6000
 
 export interface ShowcaseDeps {
-  doTransform: (type: TransformType, duration: number) => Promise<void>
+  doTransform: (type: IdleLayout, duration: number) => Promise<void>
   wait: (ms: number) => Promise<void>
 }
 
@@ -31,7 +31,7 @@ function defaultWait(ms: number): Promise<void> {
 }
 
 const defaultDeps: ShowcaseDeps = {
-  doTransform: (type, duration) => transform(type, duration),
+  doTransform: (type, duration) => currentStage().idle(type, duration),
   wait: defaultWait,
 }
 
@@ -51,7 +51,7 @@ export function stopShowcase(): void {
   cancelWait = null
   finishWait?.()
   if (ownedLayout) {
-    cancelLayout()
+    currentStage().cancelLayout?.()
     if (STATUS.getPhase() === 'transitioning') STATUS.setStatusWait()
   }
   if (wasActive) bus.emit('showcase-change')
@@ -59,9 +59,9 @@ export function stopShowcase(): void {
 
 export async function startShowcase(
   deps: ShowcaseDeps = defaultDeps,
-  options?: { startAfter?: TransformType },
+  options?: { startAfter?: IdleLayout },
 ): Promise<void> {
-  if (active || !STATUS.isWait()) return
+  if (!currentStage().cancelLayout || active || !STATUS.isWait()) return
   const owner = ++generation
   active = true
   bus.emit('showcase-change')

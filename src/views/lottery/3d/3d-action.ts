@@ -9,7 +9,9 @@ import { getPresentationTiming, prefersReducedMotion, spinAt } from './stage-mot
 import { pauseIdleOrbit } from './idle-orbit';
 import type { PrizePresentation } from '../core/lottery-types';
 
-export const WINNER_GROUP_SIZE = 6;
+import { winnerGroup } from '../stage/groups';
+export { WINNER_GROUP_SIZE } from '../stage/groups';
+
 interface Operation { cancelled: boolean; stops: Set<() => void> }
 interface WinnerComposition { indices: number[]; plane: number | null; revealDistance: number }
 let activeOperation: Operation | null = null;
@@ -290,15 +292,8 @@ async function cardFlyAnimation(indices: number[]) {
 export async function showWinnerGroup(page: number | null) {
   if (!composition || composition.indices.length === 0) return;
   const operation = beginOperation();
-  const groupCount = Math.ceil(composition.indices.length / WINNER_GROUP_SIZE);
-  const index = page === null ? null : Math.min(groupCount - 1, Math.max(0, Math.floor(page)));
-  // Balance the groups so 13 winners become 5 + 4 + 4, not 6 + 6 + 1.
-  const groupSize = Math.floor(composition.indices.length / groupCount);
-  const extra = composition.indices.length % groupCount;
-  const start = index === null ? 0 : index * groupSize + Math.min(index, extra);
-  const size = index === null ? composition.indices.length : groupSize + (index < extra ? 1 : 0);
-  const indices = composition.indices.slice(start, start + size);
-  await flyWinners(composition, operation, prefersReducedMotion() ? 0 : 400, indices, index !== null);
+  const indices = winnerGroup(composition.indices, page);
+  await flyWinners(composition, operation, prefersReducedMotion() ? 0 : 400, indices, page !== null);
   if (activeOperation === operation) activeOperation = null;
 }
 
