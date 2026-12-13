@@ -112,7 +112,7 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
   function render(now: number) {
     if (disposed || failed) return
     const reduced = !!motion?.matches
-    const age = now - since
+    const age = Math.max(0, now - since)
     const reveal = phase === 'revealing' ? (reduced ? 1 : Math.min(1, age / duration)) : phase === 'presenting' ? 1 : 0
     const spin = phase === 'idle' ? 0 : phase === 'spinning' && !reduced ? step(0, 820, age) : 1
     try {
@@ -165,7 +165,8 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
     title = result?.prizeName ?? candidates.title
     winners = result ? winnerGroup(result.winners, page).map(source.person) : []
     syncText()
-    render(since)
+    // 旋转期间已有帧在等待绘制，停止按钮的事件回调无需额外同步绘制一次揭晓画面。
+    if (next !== 'revealing') render(since)
     requestDraw()
   }
 
