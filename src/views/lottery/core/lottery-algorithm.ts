@@ -5,11 +5,10 @@ import type { Card, Prize } from './lottery-types';
 
 // 重算未中奖池：全员 - 已中奖 - 已作废排除
 const recomputeRemain = function() {
-  lotteryConfig.cardListRemainAll = lotteryConfig.cardList.filter((item) => {
-    const isWin = lotteryConfig.cardListWinAll.some(_ => _.id === item.id);
-    const isExcluded = lotteryConfig.cardListExcluded.some(_ => _.id === item.id);
-    return !isWin && !isExcluded;
-  });
+  // 只给排除条件建索引。始终按全员原顺序过滤，撤销和作废也沿用此顺序。
+  const blocked = new Set(lotteryConfig.cardListWinAll.map(card => card.id));
+  for (const card of lotteryConfig.cardListExcluded) blocked.add(card.id);
+  lotteryConfig.cardListRemainAll = lotteryConfig.cardList.filter(card => !blocked.has(card.id));
 }
 
 const getRandomCard = function(currentPrize: Prize): Card[] {

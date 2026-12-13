@@ -47,7 +47,9 @@ export function getLastReveal(): RevealResult | null {
   if (!lastReveal) return null
   const entry = lotteryConfig.drawLog[lastReveal.drawIndex]
   const prize = lotteryConfig.getCurrentPrize(lastReveal.prizeId)
-  if (!entry || entry.undone || !prize || lastReveal.winners.some(card => !prize.cardListWin.some(winner => winner.id === card.id))) return null
+  if (!entry || entry.undone || !prize) return null
+  const valid = new Set(prize.cardListWin.map(card => card.id))
+  if (lastReveal.winners.some(card => !valid.has(card.id))) return null
   return lastReveal
 }
 
@@ -61,7 +63,7 @@ export function getPresentationState() {
     phase: STATUS.getPhase(),
     winnerGroupIndex: result ? winnerGroupIndex : null,
     groupCount: result ? Math.ceil(result.winners.length / WINNER_GROUP_SIZE) : 0,
-    replayAvailable: canReplayReveal(),
+    replayAvailable: STATUS.isWait() && result !== null,
     supportsCamera: !!currentStage().cancelLayout,
   }
 }
