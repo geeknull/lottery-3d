@@ -67,10 +67,12 @@
 
 ## 快速开始
 
-需要 Node.js >= 22.12（推荐 24，见 `.nvmrc`）与 pnpm：
+只想导入名单时，打开[在线抽奖](https://lottery.geeknull.cn/)，点击右上角「配置」，上传 `.xlsx`、`.csv` 或 `.txt`。也可以直接从 Excel 粘贴姓名。需要同时导入奖项、头像和音乐时，按[现场指南](docs/event-guide.md)准备活动文件夹。
+
+本地开发需要 Node.js ≥ 22.12，推荐用 `.nvmrc` 指定的 Node.js 24。包管理器版本与 `package.json` 一致，使用 pnpm 10.33.0。
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev      # 启动本地开发服务 http://localhost:8080
 pnpm build    # 类型检查 + 生产构建（输出到 dist/）
 ```
@@ -86,6 +88,7 @@ pnpm check:docs     # 文档术语、路径与链接防回退检查
 pnpm pack:skill     # 生成 WorkBuddy / OpenClaw 本地导入技能包（dist/lottery-3d-import-skill.zip）
 pnpm test           # 单元测试（Vitest）
 pnpm preview        # 本地预览生产构建产物（请通过 HTTP 访问，不支持 file://）
+pnpm exec playwright install chromium  # 首次跑浏览器测试前安装 Chromium
 pnpm e2e:smoke      # 极速冒烟 E2E（7 条核心链路，约 10–15 秒）
 pnpm e2e            # 核心交互 E2E（多 Worker 并行，约 45–55 秒）
 pnpm e2e:pwa        # 真实生产构建离线与升级 E2E（约 20–25 秒）
