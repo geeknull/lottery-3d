@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { parseRosterText, parseRosterEntries, decodeTextFile, normalizeRoster, parseConfigJson, configHash, escapeCsvCell, buildWinnersCsv, saveUserConfig } from './config-store'
+import { describe, it, expect, vi } from 'vitest'
+import { parseRosterText, parseRosterEntries, decodeTextFile, normalizeRoster, parseConfigJson, configHash, escapeCsvCell, buildWinnersCsv, saveUserConfig, loadUserConfig, clearUserConfig } from './config-store'
 import type { UserLotteryConfig } from './config-store'
 import type { Card, Prize } from './lottery-types'
 
@@ -302,4 +302,18 @@ describe('configHash：工号', () => {
     const b = configHash('标题', prizes, [{ name: '张伟', employeeId: 'A002' }, { name: '张伟', employeeId: 'A001' }, '李娜'])
     expect(a).not.toBe(b)
   })
+})
+
+it('存储被禁止时可使用默认配置，清除不抛错且保存明确返回失败', () => {
+  const denied = () => { throw new DOMException('denied', 'SecurityError') }
+  try {
+    for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(denied)
+    }
+    expect(loadUserConfig()).toBeNull()
+    expect(() => clearUserConfig()).not.toThrow()
+    expect(saveUserConfig(validConfig)).toBe(false)
+  } finally {
+    vi.restoreAllMocks()
+  }
 })

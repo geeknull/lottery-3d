@@ -112,7 +112,7 @@ export interface StorageEnvironment {
   persisted: boolean | null // null 表示浏览器不支持查询
   usage: number | null
   quota: number | null
-  localChars: number // 正式配置和进度在 localStorage 里的字符数
+  localChars: number // 正式配置、进度和未恢复旧进度备份在 localStorage 里的字符数
 }
 
 // 浏览器的 localStorage 上限常见约 5M 字符（未逐浏览器验证），这里提前提醒。
@@ -136,7 +136,7 @@ export async function browserStorageEnvironment(): Promise<StorageEnvironment> {
     localStorage.removeItem('___lottery_probe___')
     writable = true
   } catch { /* 隐私模式或配额已满 */ }
-  const localChars = ['___lottery___', '___lottery_config___']
+  const localChars = ['___lottery___', '___lottery_config___', '___lottery_rejected___']
     .reduce((sum, key) => { try { return sum + (localStorage.getItem(key)?.length ?? 0) } catch { return sum } }, 0)
   const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined
   const persisted = storage?.persisted ? await storage.persisted().catch(() => null) : null

@@ -133,7 +133,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
   const offStatus = STATUS.subscribe(() => {
     if (STATUS.isWait() && requested !== preferredScene(config)) queueMicrotask(applyPreferences)
   })
-  const interrupt = () => { if (isShowcaseActive()) stopShowcase() }
+  const interrupt = () => { if (isShowcaseActive()) stopShowcase({ finish: true }) }
   host.addEventListener('pointerdown', interrupt, true)
   host.addEventListener('wheel', interrupt, { capture: true, passive: true })
 

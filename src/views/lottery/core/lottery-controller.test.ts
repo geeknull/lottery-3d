@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const stage = vi.hoisted(() => ({
   transform: vi.fn<() => Promise<void>>(),
   cancelLayout: vi.fn(),
+  finishLayout: vi.fn(),
   prepareSpin: vi.fn<() => Promise<void>>(),
   rotateBall: vi.fn(),
   rotateBallStop: vi.fn<() => Promise<void>>(),
@@ -13,7 +14,9 @@ const stage = vi.hoisted(() => ({
 }))
 const sound = vi.hoisted(() => ({ startSpinTicks: vi.fn(), stopSpinTicks: vi.fn(), playReveal: vi.fn() }))
 const countdown = vi.hoisted(() => ({ isCountdownEnabled: vi.fn(), playCountdown: vi.fn<() => Promise<void>>() }))
-vi.mock('../3d/3d-animate', () => ({ transform: stage.transform, cancelLayout: stage.cancelLayout, transformStatus: 'table' }))
+vi.mock('../3d/3d-animate', () => ({
+  transform: stage.transform, cancelLayout: stage.cancelLayout, finishLayout: stage.finishLayout, transformStatus: 'table',
+}))
 vi.mock('../3d/3d-action', () => ({ ...stage, WINNER_GROUP_SIZE: 6 }))
 vi.mock('../3d/3d-camera-view', () => ({ resetCameraView: stage.resetCameraView }))
 vi.mock('./lottery-sound', () => sound)
@@ -47,6 +50,54 @@ beforeEach(async () => {
 })
 
 describe('统一抽奖指令', () => {
+  async function duringShowcase() {
+    const showcase = await import('./lottery-showcase')
+    const oldLayout = deferred()
+    stage.transform.mockReturnValueOnce(oldLayout.promise)
+    const running = showcase.startShowcase()
+    expect(status.getPhase()).toBe('transitioning')
+    return async () => {
+      expect(showcase.isShowcaseActive()).toBe(false)
+      oldLayout.resolve()
+      await running
+    }
+  }
+
+  it('轮播变形时复位视角，先收尾卡片再复位', async () => {
+    const settle = await duringShowcase()
+    expect(await controller.resetView()).toBe(true)
+    await settle()
+    expect(stage.finishLayout).toHaveBeenCalledExactlyOnceWith()
+    expect(stage.finishLayout).toHaveBeenCalledBefore(stage.resetCameraView)
+    expect(stage.cancelLayout).not.toHaveBeenCalled()
+    expect(status.getPhase()).toBe('idle')
+  })
+
+  it.each(['奖池为空', '奖项已抽完', '进度过期', '没有重放结果'])('轮播变形时因%s被拒绝，卡片和相机直接收尾', async reason => {
+    const settle = await duringShowcase()
+    if (reason === '奖池为空') config.cardListRemainAll = []
+    if (reason === '奖项已抽完') config.prizeList[0].countRemain = 0
+    if (reason === '进度过期') config.isProgressStale = () => true
+    const action = reason === '没有重放结果' ? 'replayReveal' : 'start'
+    expect(await controller.dispatchLotteryCommand({ action })).toBe(false)
+    await settle()
+    expect(stage.finishLayout).toHaveBeenCalledOnce()
+    expect(stage.cancelLayout).not.toHaveBeenCalled()
+    expect(status.getPhase()).toBe('idle')
+    expect(config.drawLog).toHaveLength(0)
+  })
+
+  it.each(['start', 'layout'] as const)('轮播变形时 %s 接手布局，取消旧动画且不跳到终点', async action => {
+    const settle = await duringShowcase()
+    const command = action === 'start' ? { action } as const : { action, layout: 'grid' } as const
+    expect(await controller.dispatchLotteryCommand(command)).toBe(true)
+    await settle()
+    expect(stage.cancelLayout).toHaveBeenCalledOnce()
+    expect(stage.finishLayout).not.toHaveBeenCalled()
+    if (action === 'layout') expect(stage.transform).toHaveBeenLastCalledWith('grid', 1000)
+    expect(status.getPhase()).toBe(action === 'start' ? 'spinning' : 'idle')
+  })
+
   it('进度过期的窗口不能开始抽奖', async () => {
     config.setLocalStorage()
     const saved = JSON.parse(localStorage.getItem('___lottery___')!)

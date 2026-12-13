@@ -46,7 +46,7 @@ stateDiagram-v2
 - **停止先落盘后演出**：`stop()` 在第一个 `await` 前同步将阶段切为 `revealing` 以挡住任何来源的并发重复停止；随后只调用一次 `getRandomCard()` 抽取结果并立即持久化，再播放减速与飞卡演出。
 - **跳过与重放不碰随机流**：`skipReveal` 与 `replayReveal` 只使用已保存的 `RevealResult`，不接触随机数发生器。跳过时先撤销当前 `presentation` 所有权再 `abort()`，避免旧 Promise 随后完成时二次公布结果或覆盖新阶段。
 - **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版和经典进化版回到平铺）并清除无效的中奖聚焦状态。
-- **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令调用 `stopShowcase()` 后，旧布局 Tween 即使随后 settle 也无权改动阶段。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
+- **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令停止轮播后，旧布局即使完成也无权改动阶段。拖拽、滚轮、复位视角或被拒绝的开抽与重放指令通过 `stopShowcase({ finish: true })` 把卡片和相机送到目标位置，恢复拖动。新布局或揭晓接手时仍取消旧动画，从当前位置过渡。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
 
 ### 全局快捷键边界
 
@@ -80,6 +80,7 @@ stateDiagram-v2
 - **单时钟布局与大名单优化**：卡片布局切换由单条进度 Tween 驱动所有卡片插值，避免同时维护 `2N` 条 Tween。名单达到 500 人及以上时，容器添加 `is-large-roster` 类名，简化非中奖卡的阴影与发光，全部参与者仍保留在场景中。
 - **中奖演出与分组展示**：
   - 旋转通过公转相机实现（`src/views/lottery/3d/3d-action.ts`），复用全部卡片矩阵，只变更单个相机容器变换。
+  - 名单达到 500 人且停止前连续两个旋转帧间隔超过 100 毫秒时，跳过整球减速和停顿，隐藏背景卡，只让中奖卡飞入。重放仍按设定节奏演出，下一轮重新测量。
   - 揭晓顺序为：平滑加速（`spinAt` smoothstep 积分）→ 连续 Hermite 减速归正 → 短暂停顿 → 按行错峰飞出 → 镜头聚焦定格。中奖卡使用实底与可换行姓名，奖项标题置顶不遮挡舞台，非中奖卡淡化，短暂彩带限制在左右边缘并快速退场。
   - 奖项支持两档揭晓节奏（`src/views/lottery/3d/stage-motion.ts`）：`standard`（简洁，停顿 220 ms / 飞卡 720 ms / 镜头 900 ms）与 `ceremonial`（隆重，停顿 500 ms / 飞卡 1050 ms / 镜头 1250 ms，减速与错峰同步拉长）。旧配置缺省简洁，不从奖项名称或人数猜测等级；节奏在 `start()` 时锁定，重放沿用结果快照，且不参与配置指纹或验证文件；系统「减少动态效果」与跳过演出优先于两档时序。
   - 多人中奖先展示总览，再由主持人按组切换近景。单组上限为 `WINNER_GROUP_SIZE = 6`，按均匀分组切分（例如 10 人分为 5 + 5，13 人分为 5 + 4 + 4）。
@@ -94,7 +95,7 @@ stateDiagram-v2
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
   - `sceneId` 控制全场，`sceneByPrize` 按奖项 ID 覆盖。无外观记录默认 `corona`，旧记录缺少场景字段则保留 `original`。两者均不参与配置指纹。
   - `idleLayout` 控制两套姓名卡舞台的开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
-  - `autoShowcase` 控制两套姓名卡舞台的开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
+  - `autoShowcase` 控制两套姓名卡舞台的开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6 秒，相机移动 1.5 秒，卡片错峰变形共 3 秒。拖拽、滚轮、复位视角或发起抽奖时轮播自动停止。系统启用减少动态效果时不自动启动）。
   - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`center` 默认 / `left` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
   - `backdropStars`（默认 `auto`）：背景星空独立开关，支持 `auto`（跟随主题）、`on`（强制开启）与 `off`（强制关闭），可在任意风格下按场地需求叠加或关闭 Canvas 星空粒子。
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。
@@ -134,7 +135,7 @@ stateDiagram-v2
   1. **音频**：播放真实自定义音乐或 Web Audio 合成音，浏览器播放成功后仍需现场人员点击确认听到外放声音才标记就绪。
   2. **奖品图与头像**：以最大并发 8 真实加载配置中的 `idb:` 与外链图片（7 秒超时）。
   3. **离线资源**：核对 Service Worker 是否控制当前页面，以及入口页与脚本/样式是否命中 `CacheStorage`（开发服务器会提示未受离线服务控制）；外链图片未缓存时会明确提醒。
-  4. **本地存储**：探针测试 localStorage 可写性、检测 `navigator.storage.persisted()` 与 `estimate()`、核对 `___lottery___` 与 `___lottery_config___` 字符数（阈值 `4_000_000`）及配额占用（阈值 `80%`）。`navigator.storage.persist()` 仅在用户点击「申请持久保存」时调用，不在加载时自动弹窗。
+  4. **本地存储**：探针测试 localStorage 可写性、检测 `navigator.storage.persisted()` 与 `estimate()`、核对 `___lottery___`、`___lottery_config___` 与 `___lottery_rejected___` 字符数（阈值 `4_000_000`）及配额占用（阈值 `80%`）。`navigator.storage.persist()` 仅在用户点击「申请持久保存」时调用，不在加载时自动弹窗。
   5. **双屏连接**：依据真实控制窗心跳状态判定。
 
 ## 发版说明自动化

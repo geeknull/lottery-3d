@@ -6,7 +6,7 @@ import { getRandomCard } from './lottery-algorithm'
 import STATUS from './lottery-status'
 import { toast } from '../components/feedback'
 import { bus } from './event-bus'
-import { stopShowcase } from './lottery-showcase'
+import { ownsShowcaseLayout, stopShowcase } from './lottery-showcase'
 import { ensureSeedCommit } from './lottery-fairness'
 import { startSpinTicks, stopSpinTicks, playReveal } from './lottery-sound'
 import { isCountdownEnabled, playCountdown } from './lottery-countdown'
@@ -47,7 +47,9 @@ export function getLastReveal(): RevealResult | null {
   if (!lastReveal) return null
   const entry = lotteryConfig.drawLog[lastReveal.drawIndex]
   const prize = lotteryConfig.getCurrentPrize(lastReveal.prizeId)
-  if (!entry || entry.undone || !prize || lastReveal.winners.some(card => !prize.cardListWin.some(winner => winner.id === card.id))) return null
+  if (!entry || entry.undone || !prize) return null
+  const valid = new Set(prize.cardListWin.map(card => card.id))
+  if (lastReveal.winners.some(card => !valid.has(card.id))) return null
   return lastReveal
 }
 
@@ -61,7 +63,7 @@ export function getPresentationState() {
     phase: STATUS.getPhase(),
     winnerGroupIndex: result ? winnerGroupIndex : null,
     groupCount: result ? Math.ceil(result.winners.length / WINNER_GROUP_SIZE) : 0,
-    replayAvailable: canReplayReveal(),
+    replayAvailable: STATUS.isWait() && result !== null,
     supportsCamera: !!currentStage().cancelLayout,
   }
 }
@@ -92,14 +94,22 @@ async function playResult(result: RevealResult, replay = false): Promise<boolean
   return true
 }
 
-async function start(): Promise<boolean> {
-  stopShowcase()
-  if (!STATUS.isWait()) return false
-  if (lotteryConfig.isProgressStale()) { toast('此窗口的进度已过期，请刷新后再抽奖'); return false }
+// 只检查一次进度与奖池，拒绝原因同时决定轮播应收尾还是交给下一次变形。
+function prizeForStart() {
+  if (lotteryConfig.isProgressStale()) return '此窗口的进度已过期，请刷新后再抽奖'
   const prize = lotteryConfig.getCurrentPrize()
-  if (!prize) { toast('请选择奖项'); return false }
-  if (prize.countRemain <= 0) { toast(prize.name + '已经抽取完毕，请选择其他奖项'); return false }
-  if (!lotteryConfig.cardListRemainAll.length) { toast('奖池已抽取完毕'); return false }
+  if (!prize) return '请选择奖项'
+  if (prize.countRemain <= 0) return prize.name + '已经抽取完毕，请选择其他奖项'
+  if (!lotteryConfig.cardListRemainAll.length) return '奖池已抽取完毕'
+  return prize
+}
+
+async function start(): Promise<boolean> {
+  if (!STATUS.isWait() && !ownsShowcaseLayout()) return false
+  const prize = prizeForStart()
+  stopShowcase({ finish: typeof prize === 'string' })
+  if (!STATUS.isWait()) return false
+  if (typeof prize === 'string') { toast(prize); return false }
 
   // 在第一次 await 前取得执行权，重复 start 不能叠加准备流程。
   roundPresentation = prize.presentation ?? 'standard'
@@ -251,13 +261,15 @@ export function dispatchLotteryCommand(command: LotteryCommand): Promise<boolean
         if (version === flowVersion && winnerGroupIndex !== null) await currentStage().group(result, winnerGroupIndex)
       }, !!result)
     }
-    case 'resetView': return transition(() => currentStage().reset(), true)
+    case 'resetView':
+      stopShowcase({ finish: true })
+      return transition(() => currentStage().reset(), true)
     case 'table': return transition(async () => { await currentStage().idle('table', 1000); winnerGroupIndex = null })
     case 'layout': return transition(async () => { await currentStage().idle(command.layout, 1000); winnerGroupIndex = null })
     case 'skipReveal': return skip()
     case 'replayReveal': {
-      stopShowcase()
       const result = getLastReveal()
+      stopShowcase({ finish: !result })
       return canReplayReveal() && result ? playResult(result, true) : Promise.resolve(false)
     }
     case 'winnerOverview':

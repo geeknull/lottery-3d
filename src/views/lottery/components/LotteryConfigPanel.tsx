@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
 import lotteryConfig from '../core/lottery-config'
 import {
-  clearUserConfig, configHash, loadUserConfig, parseRosterText, parseRosterEntries, rosterTextHints, hasRosterIdentity,
+  clearUserConfig, configHash, loadUserConfig, parseRosterText, parseRosterEntries, parseRosterFileText, rosterTextHints, hasRosterIdentity,
   rosterEntriesToText, decodeTextFile, parseConfigJson, exportConfigFile, exportWinnersCsv, exportRejectedProgress,
   PERF_WARN_ROSTER,
 } from '../core/config-store'
@@ -203,7 +203,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
         const { parseXlsxToRows } = await import('../core/xlsx-reader')
         const rows = await parseXlsxToRows(await file.arrayBuffer())
         const text = rows.map(row => row.map(formatCsvField).join(',')).join('\n')
-        const entries = parseRosterEntries(text)
+        const entries = parseRosterFileText(text)
         if (entries.length === 0) {
           toast('表格里没有解析出任何名字')
           return
@@ -215,7 +215,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
       return
     }
     const text = decodeTextFile(await file.arrayBuffer())
-    const entries = parseRosterEntries(text)
+    const entries = parseRosterFileText(text)
     if (entries.length === 0) {
       toast('文件里没有解析出任何名字')
       return

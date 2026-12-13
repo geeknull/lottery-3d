@@ -413,3 +413,19 @@ describe('抽奖进度恢复', () => {
     expect(reloaded.prizeList[0].img).toBe('data:image/jpeg;base64,xxx') // 图也还在
   })
 })
+
+it('多轮、排除和退回后，奖池始终按导入顺序进入下一轮流水', () => {
+  const prize = lotteryConfig.prizeList[0]
+  prize.countRemain = 90
+  prize.everyTimeGet = 30
+  const first = getRandomCard(prize)
+  expect(voidWinner(prize.id, first[0].id, false)).toBe(true)
+  expect(voidWinner(prize.id, first[1].id, true)).toBe(true)
+  const order = lotteryConfig.cardList
+    .filter(c => !first.includes(c) || c === first[1]).map(c => c.id)
+  expect(lotteryConfig.cardListRemainAll.map(c => c.id)).toEqual(order)
+  getRandomCard(prize)
+  expect(lotteryConfig.drawLog.at(-1)?.poolIds).toEqual(order)
+  undoLastDraw()
+  expect(lotteryConfig.cardListRemainAll.map(c => c.id)).toEqual(order)
+})

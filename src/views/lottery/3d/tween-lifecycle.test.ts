@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
 import { Tween } from '@tweenjs/tween.js'
-import { transform } from './3d-animate'
+import { finishLayout, transform } from './3d-animate'
 import { cardFlyAnimation, rotateBall, rotateBallStop } from './3d-action'
 import { resetCameraView, setCameraView } from './3d-camera-view'
-import { camera, controls, objects, targets } from './3d-core'
+import { camera, controls, initControls, objects, targets } from './3d-core'
 import { setSceneData } from './3d-scene-data'
 import { tweenGroup } from './tween-group'
 
@@ -63,6 +63,23 @@ function addCards(count: number) {
 }
 
 describe('shared animation lifecycle', () => {
+  it.each([700, 1800])('在 %i ms 打断轮播，卡片落到目标且控制器只重建一次', async time => {
+    addCards(20)
+    vi.mocked(initControls).mockClear()
+    const done = transform('sphere', 1500)
+    tweenGroup.update(time)
+    expect(controls.enabled).toBe(time >= 1500)
+    expect(objects[16].position.equals(targets.sphere[16].position)).toBe(false)
+    finishLayout()
+    await done
+    objects.forEach((object, index) => {
+      expect(object.position.equals(targets.sphere[index].position)).toBe(true)
+    })
+    expect(controls.enabled).toBe(true)
+    expect(initControls).toHaveBeenCalledOnce()
+    expect(tweenGroup.getAll()).toHaveLength(0)
+  })
+
   it('releases every completed tween across repeated real layout transitions', async () => {
     addCards(500)
     const layouts = ['table', 'sphere', 'helix', 'grid'] as const

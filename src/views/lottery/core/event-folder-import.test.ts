@@ -127,7 +127,7 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     expect(preview.resetsProgress).toBe(false)
     const deps = makeApplyDeps()
     await applyFolderImport(preview, deps)
-    expect(deps.applyAppearance).toHaveBeenCalledWith(appearance)
+    expect(deps.applyAppearance).toHaveBeenCalledWith(appearance, 'live')
     expect(deps.saveConfig).not.toHaveBeenCalled()
     expect(deps.clearProgress).not.toHaveBeenCalled()
     expect(deps.reload).not.toHaveBeenCalled()
@@ -143,6 +143,10 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     const preview = buildFolderImportPreview(pkg, baseline)
     expect(preview.errors).toEqual([])
     expect(preview.nextAppearance).toEqual(appearance)
+    const deps = makeApplyDeps()
+    await applyFolderImport(preview, deps)
+    expect(deps.applyAppearance).toHaveBeenCalledWith(appearance, 'reload')
+    expect(deps.reload).toHaveBeenCalledOnce()
     expect(preview.modules.find(m => m.id === 'appearance')?.details).toEqual(['幸运奖-3 → 全员合影'])
     const withoutPrizes = buildFolderImportPreview(pkg, baseline, new Set(['appearance']))
     expect(withoutPrizes.errors.join()).toContain('幸运奖-3')
@@ -244,7 +248,7 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     expect(deps.saveMusic).toHaveBeenCalledWith('data:audio/mpeg;base64,AUDIO:bgm.mp3')
     expect(deps.applyTheme).toHaveBeenCalledWith('festive')
     expect(deps.applyCustomColors).toHaveBeenCalledWith({ stageBg: '#0b192c', accent: '#ea580c', winnerBg: '#991b1b' })
-    expect(deps.applyAppearance).toHaveBeenCalledWith({ idleLayout: 'helix', titleAlign: 'center', backdropStars: 'off' })
+    expect(deps.applyAppearance).toHaveBeenCalledWith({ idleLayout: 'helix', titleAlign: 'center', backdropStars: 'off' }, 'live')
     expect(deps.applyMusicPreset).toHaveBeenCalledWith('neo-chinese')
     expect(deps.applySound).toHaveBeenCalledWith(false)
     expect(deps.applyCountdown).toHaveBeenCalledWith(false)
@@ -327,5 +331,29 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     await expect(applyFolderImport(okPreview, failingDeps)).rejects.toThrow('离线图片库失败')
     expect(failingDeps.clearProgress).not.toHaveBeenCalled()
     expect(failingDeps.reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('活动文件夹名单表头识别', () => {
+  it('名单首行有姓名列但没有工号部门列时按表头解析，序号和手机号被忽略', async () => {
+    const pkg = await parseEventFolder([
+      { path: 'roster.csv', file: makeFile('roster.csv', '序号,姓名,手机号\n1,张三,13800000000\n2,李四,13900000000') },
+    ], '序号表')
+    expect(pkg.parseErrors).toEqual([])
+    expect(pkg.roster?.map(row => row.entry)).toEqual([{ name: '张三' }, { name: '李四' }])
+  })
+
+  it('名单首行只有姓名和手机号时，表头“姓名”不会变成参与者', async () => {
+    const pkg = await parseEventFolder([
+      { path: 'roster.csv', file: makeFile('roster.csv', '姓名,手机号\n张三,1\n李四,2') },
+    ], '手机号表')
+    expect(pkg.roster?.map(row => row.entry)).toEqual([{ name: '张三' }, { name: '李四' }])
+  })
+
+  it('没有姓名类列名的名单仍按旧格式解析', async () => {
+    const pkg = await parseEventFolder([
+      { path: 'roster.csv', file: makeFile('roster.csv', '张三,研发部\n李四') },
+    ], '旧格式')
+    expect(pkg.roster?.map(row => row.entry)).toEqual([{ name: '张三' }, { name: '李四' }])
   })
 })

@@ -67,7 +67,7 @@
 3. **二次确认**：确认框显示当前活动标题（验证文件不含标题，需人工核对）以及备份与当前场次的轮数、中奖人数。若当前已有流水，展示红字警示（若备份更旧则额外指出会丢失几轮），按钮文案改为「替换当前进度并刷新」。确认后再次检查阶段与双屏连接状态。
 4. **留底、写后读回与失败回滚**：
    - 仅当存储存在旧存档且当前场次 `drawLog.length > 0` 时，先以 `reason: 'replaced-by-restore'` 留底到 `___lottery_rejected___`（空流水不留底，避免覆盖启动时保留的真实旧进度）。**留底写入失败（配额不足）时直接中止恢复**，要求先导出当前验证文件。
-   - 记录内存快照 → `applySavedProgress()` → `writeProgress()`（遵守多窗口 `revision`）→ 从 localStorage 读回并校验字节与 `serializeProgress(knownRevision)` 完全相等。任一步失败立即回滚内存且不刷新页面；确认一致后刷新页面生效。
+   - 记录内存快照 → `applySavedProgress()` → `writeProgress()`（遵守多窗口 `revision`）→ 从 localStorage 读回并校验字节与 `serializeProgress(knownRevision)` 完全相等。确认一致后刷新页面生效。任一步失败立即回滚内存且不刷新页面。若主存档仍是原样且备份仍为本次留底，放回之前的 `___lottery_rejected___`（原来没有就删除刚写的留底）。若主存档已改变，保留新留底，避免丢失原场次唯一的副本。
 5. **备份习惯**：舞台不在奖项抽完后主动弹窗打扰，主持人可在每个奖项抽完后于公平性面板手动下载验证文件，与配置 JSON 一并保存。
 
 ## 支持的运行方式与浏览器目标
@@ -82,7 +82,7 @@
 
 | API / 资源 | 用途 | 受限或不可用时的行为 |
 | --- | --- | --- |
-| `localStorage` | 配置、进度、主题、外观 | 写入失败提示主持人及时导出，不假设刷新后可恢复 |
+| `localStorage` | 配置、进度、主题、外观 | 读取受限时按默认配置和新场次启动，兼容提示说明配置和进度无法保存。写入失败时提醒主持人及时导出，刷新后可能丢失本次结果 |
 | `crypto.getRandomValues` | 种子与随机盐生成 | 降级为 `Math.random` |
 | `crypto.randomUUID` | 图片 ID 与双屏会话 ID | 降级为随机十六进制/时间戳组合 |
 | `crypto.subtle` | SHA-256 加盐承诺、验证文件复算 | 缺失时新场次退回 8 位无盐 FNV-1a（不绑定名单）；无法复算 SHA-256 验证文件，也无法用 SHA-256 文件恢复进度（仅兼容 FNV 文件可在非安全上下文验证/恢复）；公证卡按钮置灰 |
@@ -98,7 +98,7 @@
 
 ## 大规模存储与部署约束
 
-- **流水的 `poolIds` 增长**：每轮抽奖记录抽取前的完整有序奖池 ID。按估算，1000 人 100 轮约 85 万字符，3000 人 300 轮约 790 万字符，可能触及浏览器约 5M 字符的 localStorage 上限；现场检查会在本地配置与进度超过 `4_000_000` 字符或站点配额占用超过 `80%` 时提前提醒导出。
+- **流水的 `poolIds` 增长**：每轮抽奖记录抽取前的完整有序奖池 ID。按估算，1000 人 100 轮约 85 万字符，3000 人 300 轮约 790 万字符，可能触及浏览器约 5M 字符的 localStorage 上限；现场检查会在本地配置、正式进度与未恢复旧进度备份合计达到 `4_000_000` 字符或站点配额占用超过 `80%` 时提前提醒导出。
 - **图标缓存刷新**：`public/` 下图标由 `scripts/gen-icons.mjs` 从 `scripts/icons/*.svg` 生成，文件名固定。`vite.config.ts` 构建时为 `index.html` 与 PWA manifest 中的图标 URL 自动附加 `?v=<内容前8位SHA-256>`，并配置 Workbox `ignoreURLParametersMatching` 忽略 `v` 参数，兼顾缓存刷新与离线命中。
 - **CI 权限与多平台发布**（`.github/workflows/ci.yml`、`.github/workflows/e2e.yml`）：
   - 顶层权限均收敛为 `contents: read`；`deploy` 任务仅声明 `pages: write` 与 `id-token: write`；`publish-dist-branch` 任务仅声明 `contents: write` 用于将通过基础验证的同一份 `dist` 强推为 `dist` 分支唯一提交。

@@ -32,7 +32,7 @@ const VALID_STARS_MODES = new Set(['auto', 'on', 'off'])
 const HEX_COLOR_RX = /^#[0-9a-f]{6}$/i
 
 // 覆盖飞书、钉钉、企业微信、WPS 与通用 HR 花名册表头别名
-const ROSTER_ALIASES = {
+export const ROSTER_ALIASES = {
   // 姓名
   姓名: 'name',
   名字: 'name',
@@ -257,10 +257,11 @@ function parseXmlAttrs(attrText) {
   return attrs
 }
 
+// 属性段按最短匹配，避免把自闭合的斜杠吞入属性，误读下一格或下一段的内容。
 function extractXmlTextRuns(xml) {
   const parts = []
-  for (const m of xml.matchAll(/<(?:[\w-]+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?t>/g)) {
-    parts.push(decodeXmlEntities(m[1]))
+  for (const m of xml.matchAll(/<(?:[\w-]+:)?t\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?t>)/g)) {
+    parts.push(decodeXmlEntities(m[2] ?? ''))
   }
   return parts.join('')
 }
@@ -378,10 +379,10 @@ export function parseXlsxBuffer(buf) {
   }
 
   const rows = []
-  for (const rm of sheetXml.matchAll(/<(?:[\w-]+:)?row(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?row>/g)) {
+  for (const rm of sheetXml.matchAll(/<(?:[\w-]+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?row>)/g)) {
     const cells = []
     let nextCol = 0
-    for (const cm of rm[1].matchAll(/<(?:[\w-]+:)?c(\s[^>]*)?(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?c>)/g)) {
+    for (const cm of (rm[2] ?? '').matchAll(/<(?:[\w-]+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?c>)/g)) {
       const attrs = parseXmlAttrs(cm[1] ?? '')
       const body = cm[2] ?? ''
       const refCol = attrs.r ? columnLettersToIndex(attrs.r) : -1
@@ -577,7 +578,8 @@ export function extractRosterFromInput(filePath, options = {}) {
   const deptIdx = resolveColumnIndex(headerRow, options.deptCol, ROSTER_ALIASES, 'department')
   const avatarIdx = resolveColumnIndex(headerRow, options.avatarCol, ROSTER_ALIASES, 'avatar')
 
-  const hasKnownHeader = nameIdx !== -1 && (idIdx !== -1 || deptIdx !== -1 || avatarIdx !== -1 || rows[0].length === 1)
+  const filledHeaderCells = headerRow.filter(cell => String(cell ?? '').trim()).length
+  const hasKnownHeader = nameIdx !== -1 && (filledHeaderCells >= 2 || rows[0].length === 1)
   const strippedSensitiveCols = []
   const ignoredCols = []
   const entries = []

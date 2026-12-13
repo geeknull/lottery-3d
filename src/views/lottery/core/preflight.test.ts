@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { checkDualScreen, checkImages, checkOffline, checkStorage, collectConfiguredImages } from './preflight'
+import { browserStorageEnvironment, checkDualScreen, checkImages, checkOffline, checkStorage, collectConfiguredImages } from './preflight'
 
 describe('preflight evidence', () => {
   it('reports storage readiness from write, persistence, quota and size evidence', () => {
@@ -47,4 +47,17 @@ describe('preflight evidence', () => {
     expect(checkDualScreen(false, false, false).detail).toContain('不支持')
     expect(checkDualScreen(true, true, true).detail).toContain('隔离')
   })
+})
+
+it('现场检查仅计入配置、进度和未恢复的旧进度备份', async () => {
+  localStorage.clear()
+  try {
+    localStorage.setItem('___lottery___', 'a'.repeat(10))
+    localStorage.setItem('___lottery_config___', 'b'.repeat(20))
+    localStorage.setItem('___lottery_rejected___', 'c'.repeat(30))
+    localStorage.setItem('___unrelated___', 'd'.repeat(1000))
+    expect((await browserStorageEnvironment()).localChars).toBe(60)
+  } finally {
+    localStorage.clear()
+  }
 })

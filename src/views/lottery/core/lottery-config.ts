@@ -86,15 +86,27 @@ let rejectedNoticePending = false;
 
 // 旧进度校验不通过时先留底再开新场次，否则下一次保存会把它永久覆盖。
 // 手动恢复覆盖已有进度时也用它留底（replaced-by-restore）。
-// 只保留最近一份；返回是否写入成功。启动时备份失败（多为配额不足）不能影响启动，忽略返回值。
+// 只保留最近一份，返回实际写入的字节串，供恢复失败时核对。启动时备份失败（多为配额不足）不能影响启动，忽略返回值。
 type RejectedReason = 'invalid-json' | 'config-mismatch' | 'invalid-progress' | 'replaced-by-restore';
-function keepRejectedProgress(raw: string, reason: RejectedReason): boolean {
+function keepRejectedProgress(raw: string, reason: RejectedReason): string | null {
   try {
-    localStorage.setItem(rejectedKey, JSON.stringify({ at: Date.now(), reason, raw }));
-    return true;
+    const entry = JSON.stringify({ at: Date.now(), reason, raw });
+    localStorage.setItem(rejectedKey, entry);
+    return entry;
   } catch (e) {
     console.warn('旧进度备份失败（可能超出本地存储配额）', e);
-    return false;
+    return null;
+  }
+}
+
+// 主存档已变化时，新留底可能是原场次唯一的副本。也不能覆盖其他窗口写入的新备份。
+function restorePreviousRejected(previousRaw: string, previousRejected: string | null, entry: string) {
+  try {
+    if (localStorage.getItem(localStorageKey) !== previousRaw || localStorage.getItem(rejectedKey) !== entry) return;
+    if (previousRejected === null) localStorage.removeItem(rejectedKey);
+    else localStorage.setItem(rejectedKey, previousRejected);
+  } catch (error) {
+    console.warn('恢复失败后未能放回旧进度备份', error);
   }
 }
 
@@ -261,7 +273,13 @@ const lotteryConfig: LotteryConfig = {
       return void 0;
     }
     isInit = true;
-    const raw = localStorage.getItem(localStorageKey);
+    let raw: string | null;
+    try {
+      raw = localStorage.getItem(localStorageKey);
+    } catch {
+      // 按新场次启动，首次写入失败时仍由 setLocalStorage 提醒主持人。
+      return;
+    }
     if (!raw) {
       return void 0;
     }
@@ -289,14 +307,20 @@ const lotteryConfig: LotteryConfig = {
     if (rehearsal) return { ok: false, reason: '彩排不读写正式进度' };
     if (checkProgressStale()) return { ok: false, reason: staleReason };
     let previousRaw: string | null;
+    let previousRejected: string | null;
     try {
       previousRaw = localStorage.getItem(localStorageKey);
+      previousRejected = localStorage.getItem(rejectedKey);
     } catch {
       return { ok: false, reason: '无法读取本地存储，进度没有改变' };
     }
     // 当前场次已有结果时先留底；留不下就不覆盖，让主持人先导出，见 docs/storage-and-compatibility.md「旧进度留底与验证文件恢复」。
-    if (previousRaw && lotteryConfig.drawLog.length > 0 && !keepRejectedProgress(previousRaw, 'replaced-by-restore')) {
-      return { ok: false, reason: '当前进度无法留底（本地存储可能已满）。请先在公平性面板下载当前验证文件，再清理存储后重试' };
+    let entry: string | null = null;
+    if (previousRaw && lotteryConfig.drawLog.length > 0) {
+      entry = keepRejectedProgress(previousRaw, 'replaced-by-restore');
+      if (!entry) {
+        return { ok: false, reason: '当前进度无法留底（本地存储可能已满）。请先在公平性面板下载当前验证文件，再清理存储后重试' };
+      }
     }
     const snapshot = {
       currentPrize: lotteryConfig.currentPrize,
@@ -340,14 +364,17 @@ const lotteryConfig: LotteryConfig = {
     }
     if (!confirmed) {
       rollback();
+      if (entry && previousRaw) restorePreviousRejected(previousRaw, previousRejected, entry);
       return { ok: false, reason: result === 'stale' ? staleReason : '本地存储写入失败（可能已满），进度没有改变' };
     }
     return { ok: true };
   },
   clearLocalStorage() {
     if (rehearsal) return;
-    localStorage.removeItem(localStorageKey)
-    knownRevision = 0;
+    try {
+      localStorage.removeItem(localStorageKey);
+      knownRevision = 0;
+    } catch { /* 未清除时保留原有版本，避免错误重置多窗口检查 */ }
   },
 };
 

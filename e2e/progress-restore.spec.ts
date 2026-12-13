@@ -186,3 +186,42 @@ test('奖项抽完后不在舞台主动弹出备份提醒，需要时可从公�
   expect(download.suggestedFilename()).toBe('抽奖验证.json')
   await page.locator('.lottery-fairness .close-btn').click()
 })
+
+test('恢复写入失败时当前进度和原有的旧进度备份都不变', async ({ page }, testInfo) => {
+  await gotoFresh(page)
+  await importConfig(page, { name: 'config.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(CONFIG)) })
+  await drawOneRound(page)
+  await closeBanner(page)
+  const oneRound = testInfo.outputPath('one-round.json')
+  await downloadVerification(page, oneRound)
+  await drawOneRound(page)
+  await closeBanner(page)
+
+  const earlier = JSON.stringify({ at: 1, reason: 'config-mismatch', raw: '{"旧":"进度"}' })
+  const before = await page.evaluate(value => {
+    localStorage.setItem('___lottery_rejected___', value)
+    // 允许写入留底，随后模拟正式进度超出配额。
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (this: Storage, key: string, data: string) {
+      if (key === '___lottery___') throw new DOMException('quota', 'QuotaExceededError')
+      return setItem.call(this, key, data)
+    }
+    return localStorage.getItem('___lottery___')
+  }, earlier)
+
+  await chooseRestoreFile(page, oneRound)
+  await page.getByRole('button', { name: '替换当前进度并刷新', exact: true }).click()
+  await expect(page.locator('.restore-result.fail')).toHaveText('没有恢复：本地存储写入失败（可能已满），进度没有改变')
+  expect(await page.evaluate(() => localStorage.getItem('___lottery___'))).toBe(before)
+  expect(await page.evaluate(() => localStorage.getItem('___lottery_rejected___'))).toBe(earlier)
+})
+
+test('现场检查将未恢复的旧进度备份计入本地容量预警', async ({ page }) => {
+  await gotoFresh(page)
+  await page.evaluate(() => {
+    localStorage.setItem('___lottery_rejected___', JSON.stringify({ at: 1, reason: 'invalid-json', raw: 'x'.repeat(4_000_000) }))
+  })
+  await openMoreTool(page, '.preflight-btn')
+  const storage = page.locator('.preflight-check').filter({ has: page.getByRole('heading', { name: '本地存储' }) })
+  await expect(storage).toContainText('接近浏览器上限')
+})
