@@ -175,3 +175,33 @@ test('导入带格式空单元格的 .xlsx 名单后部门不丢失', async ({ p
   })
   await expect(page.locator('.lottery-config-panel textarea')).toHaveValue('姓名,工号,部门\n张三,,研发部\n李四,A2,市场部')
 })
+
+for (const opaque of [false, true]) {
+  test(opaque ? '压缩不透明奖品图时仍用 JPEG' : '缩小并保存奖品图时保留透明背景', async ({ page }) => {
+    await gotoFresh(page)
+    const base64 = await page.evaluate(filled => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 512
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#e11d48'
+      if (filled) ctx.fillRect(0, 0, 512, 512)
+      else ctx.fillRect(128, 128, 256, 256)
+      return canvas.toDataURL('image/png').split(',')[1]
+    }, opaque)
+    await page.locator('.config-btn').click()
+    await page.locator('.prize-img-upload input[type=file]').first().setInputFiles({
+      name: 'prize.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64'),
+    })
+    const thumb = page.locator('.prize-img-thumb').first()
+    await expect(thumb).toHaveAttribute('src', opaque ? /^data:image\/jpeg;/ : /^data:image\/(webp|png);/)
+    const pixels = await thumb.evaluate(async (img: HTMLImageElement) => {
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = img.naturalWidth
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      return [canvas.width, ctx.getImageData(0, 0, 1, 1).data[3], ctx.getImageData(128, 128, 1, 1).data[3]]
+    })
+    expect(pixels).toEqual([256, opaque ? 255 : 0, 255])
+  })
+}

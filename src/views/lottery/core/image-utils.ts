@@ -1,4 +1,19 @@
-// 图片文件压缩成小尺寸 data URL（奖品图存 localStorage 用，控制体积）
+// 读取缩放后的像素即可判断输出是否需要透明通道。
+export function hasTransparentPixels(data: Uint8ClampedArray): boolean {
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 255) return true
+  }
+  return false
+}
+
+export function encodeCanvas(encode: (type: string, quality?: number) => string, transparent: boolean): string {
+  if (!transparent) return encode('image/jpeg', 0.82)
+  const result = encode('image/webp', 0.82)
+  // 不支持 WebP 的浏览器通常已经返回 PNG，避免重复编码。
+  return /^data:image\/(?:webp|png)[;,]/.test(result) ? result : encode('image/png')
+}
+
+// 头像和奖品图存入 IndexedDB 前压缩。
 export function compressImageToDataUrl(file: File, maxEdge = 256): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -14,8 +29,17 @@ export function compressImageToDataUrl(file: File, maxEdge = 256): Promise<strin
         reject(new Error('canvas 不可用'))
         return
       }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-      resolve(canvas.toDataURL('image/jpeg', 0.82))
+      try {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        // 若浏览器无法读取像素，优先保留可能存在的透明背景。
+        let transparent = true
+        try {
+          transparent = hasTransparentPixels(ctx.getImageData(0, 0, canvas.width, canvas.height).data)
+        } catch { /* 仍可尝试编码 */ }
+        resolve(encodeCanvas((type, quality) => canvas.toDataURL(type, quality), transparent))
+      } catch {
+        reject(new Error('图片压缩失败'))
+      }
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)

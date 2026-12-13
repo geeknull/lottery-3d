@@ -5,7 +5,7 @@ import { drawOneRound, gotoFresh, REDUCED_MOTION, waitReloadReady } from './help
 
 test.use(REDUCED_MOTION)
 
-// 1x1 合法 PNG（红色像素），用于验证浏览器真实图片解码、压缩、IndexedDB 存取与启动水合
+// 1x1 半透明 PNG（红色像素，alpha 为 127），用于验证浏览器真实图片解码、压缩、IndexedDB 存取与启动水合
 const SAMPLE_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -71,13 +71,21 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   await expect(page.locator('.lottery-header')).toHaveText('文件夹导入盛典')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
 
-  // 验证 localStorage 中头像与奖品图均为 idb: 短引用，而 3D 卡片已水合为真实 data:image/jpeg
+  // 验证 localStorage 中头像与奖品图均为 idb: 短引用，而 3D 卡片已水合为保留透明度的真实图片
   const storedCfg = await page.evaluate(() => JSON.parse(localStorage.getItem('___lottery_config___') || '{}'))
   expect(storedCfg.prizes[0].img).toMatch(/^idb:/)
   expect(storedCfg.roster[0].avatar).toMatch(/^idb:/)
   expect(storedCfg.roster[0].department).toBe('研发部,平台组')
   const card0Src = await page.locator('.element[data-card-id="张伟"] img.card-avatar').getAttribute('src')
-  expect(card0Src).toMatch(/^data:image\/jpeg;base64,/)
+  expect(card0Src).toMatch(/^data:image\/(webp|png);base64,/)
+
+  const alpha = await page.locator('.element[data-card-id="张伟"] img.card-avatar').evaluate(async (img: HTMLImageElement) => {
+    await img.decode()
+    const ctx = document.createElement('canvas').getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    return ctx.getImageData(0, 0, 1, 1).data[3]
+  })
+  expect(alpha).toBe(127)
 
   // 3. 抽一轮后，再导入只含 avatars/E002.png + theme=violet 的增量文件夹，确认保留中奖进度
   await drawOneRound(page)
@@ -102,7 +110,7 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'violet')
   await expect(page.locator('.element.prize')).toHaveCount(1)
   const card1Src = await page.locator('.element[data-card-id="张伟-2"] img.card-avatar').getAttribute('src')
-  expect(card1Src).toMatch(/^data:image\/jpeg;base64,/)
+  expect(card1Src).toMatch(/^data:image\/(webp|png);base64,/)
   await page.locator('.prize-item').first().click()
   await expect(page.locator('#container')).toHaveAttribute('data-scene', 'landscape')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'violet')
