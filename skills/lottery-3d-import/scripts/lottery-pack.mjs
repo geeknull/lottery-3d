@@ -257,10 +257,11 @@ function parseXmlAttrs(attrText) {
   return attrs
 }
 
+// 属性段按最短匹配，避免把自闭合的斜杠吞入属性，误读下一格或下一段的内容。
 function extractXmlTextRuns(xml) {
   const parts = []
-  for (const m of xml.matchAll(/<(?:[\w-]+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?t>/g)) {
-    parts.push(decodeXmlEntities(m[1]))
+  for (const m of xml.matchAll(/<(?:[\w-]+:)?t\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?t>)/g)) {
+    parts.push(decodeXmlEntities(m[2] ?? ''))
   }
   return parts.join('')
 }
@@ -378,10 +379,10 @@ export function parseXlsxBuffer(buf) {
   }
 
   const rows = []
-  for (const rm of sheetXml.matchAll(/<(?:[\w-]+:)?row(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?row>/g)) {
+  for (const rm of sheetXml.matchAll(/<(?:[\w-]+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?row>)/g)) {
     const cells = []
     let nextCol = 0
-    for (const cm of rm[1].matchAll(/<(?:[\w-]+:)?c(\s[^>]*)?(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?c>)/g)) {
+    for (const cm of (rm[2] ?? '').matchAll(/<(?:[\w-]+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?c>)/g)) {
       const attrs = parseXmlAttrs(cm[1] ?? '')
       const body = cm[2] ?? ''
       const refCol = attrs.r ? columnLettersToIndex(attrs.r) : -1

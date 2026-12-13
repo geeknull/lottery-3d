@@ -146,7 +146,41 @@ async function makeSampleXlsx(compress: boolean): Promise<ArrayBuffer> {
   ])
 }
 
+async function makeSelfClosingXlsx(compress: boolean): Promise<ArrayBuffer> {
+  return buildZip([
+    {
+      name: 'xl/sharedStrings.xml',
+      compress,
+      content: `<sst>
+        <si><t>姓名</t></si><si><t>工号</t></si><si><t>部门</t></si><si><t>研发部</t></si>
+        <si><r><t xml:space="preserve"/></r><r><t>赵六</t></r></si>
+      </sst>`,
+    },
+    {
+      name: 'xl/worksheets/sheet1.xml',
+      compress,
+      content: `<worksheet><sheetData>
+        <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>
+        <row r="2"><c r="A2" t="inlineStr"><is><t>张三</t></is></c><c r="B2" s="1"/><c r="C2" t="s"><v>3</v></c></row>
+        <row r="3" spans="1:3"/>
+        <row r="4"><c r="A4" t="s"><v>4</v></c><c r="B4" s="1"/><c r="C4" t="inlineStr"><is><t>市场部</t></is></c></row>
+        <row r="5"><x:c r="A5" t="inlineStr"><x:is><x:t>王五</x:t></x:is></x:c><x:c r="B5" s="2"/><x:c r="C5"><x:v>42</x:v></x:c></row>
+      </sheetData></worksheet>`,
+    },
+  ])
+}
+
 describe('parseXlsxToRows', () => {
+  it.each([false, true])('带格式的自闭合空单元格不吞掉同行下一格（compress=%s）', async compress => {
+    const rows = await parseXlsxToRows(await makeSelfClosingXlsx(compress))
+    expect(rows).toEqual([
+      ['姓名', '工号', '部门'],
+      ['张三', '', '研发部'],
+      ['赵六', '', '市场部'],
+      ['王五', '', '42'],
+    ])
+  })
+
   it.each([false, true])('解析含共享字符串、富文本、数值、inlineStr 与跳列的 .xlsx（compress=%s）', async compress => {
     const rows = await parseXlsxToRows(await makeSampleXlsx(compress))
     expect(rows).toEqual([

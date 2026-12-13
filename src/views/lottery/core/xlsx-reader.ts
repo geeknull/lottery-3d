@@ -142,10 +142,11 @@ function parseAttributes(attrText: string): Record<string, string> {
   return attrs
 }
 
+// 属性段按最短匹配，避免把自闭合的斜杠吞入属性，误读下一格或下一段的内容。
 function extractTextRuns(xml: string): string {
   const parts: string[] = []
-  for (const match of xml.matchAll(/<(?:[\w-]+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?t>/g)) {
-    parts.push(decodeXmlEntities(match[1]))
+  for (const match of xml.matchAll(/<(?:[\w-]+:)?t\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?t>)/g)) {
+    parts.push(decodeXmlEntities(match[2] ?? ''))
   }
   return parts.join('')
 }
@@ -197,12 +198,12 @@ function columnLettersToIndex(ref: string): number {
 
 function parseWorksheetRows(xml: string, sharedStrings: string[]): string[][] {
   const rows: string[][] = []
-  for (const rowMatch of xml.matchAll(/<(?:[\w-]+:)?row(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?row>/g)) {
-    const rowBody = rowMatch[1]
+  for (const rowMatch of xml.matchAll(/<(?:[\w-]+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?row>)/g)) {
+    const rowBody = rowMatch[2] ?? ''
     const cells: string[] = []
     let nextCol = 0
 
-    for (const cellMatch of rowBody.matchAll(/<(?:[\w-]+:)?c(\s[^>]*)?(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?c>)/g)) {
+    for (const cellMatch of rowBody.matchAll(/<(?:[\w-]+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w-]+:)?c>)/g)) {
       const attrs = parseAttributes(cellMatch[1] ?? '')
       const body = cellMatch[2] ?? ''
       const refCol = attrs.r ? columnLettersToIndex(attrs.r) : -1

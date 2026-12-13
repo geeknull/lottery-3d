@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 function buildSampleXlsxBuf() {
-  const files = [
+  return buildXlsxBuf([
     {
       name: 'xl/workbook.xml',
       content: '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>',
@@ -46,8 +46,10 @@ function buildSampleXlsxBuf() {
         <row r="3"><c r="A3" t="inlineStr"><is><t>D002</t></is></c><c r="B3" t="inlineStr"><is><t>李娜</t></is></c><c r="C3" t="inlineStr"><is><t>市场部</t></is></c><c r="D3"><v>13900139000</v></c></row>
       </sheetData></worksheet>`,
     },
-  ]
+  ])
+}
 
+function buildXlsxBuf(files) {
   const localParts = []
   const centralParts = []
   let offset = 0
@@ -90,6 +92,34 @@ function buildSampleXlsxBuf() {
 }
 
 describe('lottery-pack CLI 核心能力', () => {
+  it('parseXlsxBuffer 解析带格式的自闭合空单元格时保留相邻列', () => {
+    const buf = buildXlsxBuf([
+      {
+        name: 'xl/sharedStrings.xml',
+        content: `<sst>
+          <si><t>姓名</t></si><si><t>工号</t></si><si><t>部门</t></si><si><t>研发部</t></si>
+          <si><r><t xml:space="preserve"/></r><r><t>赵六</t></r></si>
+        </sst>`,
+      },
+      {
+        name: 'xl/worksheets/sheet1.xml',
+        content: `<worksheet><sheetData>
+          <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>
+          <row r="2"><c r="A2" t="inlineStr"><is><t>张三</t></is></c><c r="B2" s="1"/><c r="C2" t="s"><v>3</v></c></row>
+          <row r="3" spans="1:3"/>
+          <row r="4"><c r="A4" t="s"><v>4</v></c><c r="B4" s="1"/><c r="C4" t="inlineStr"><is><t>市场部</t></is></c></row>
+          <row r="5"><x:c r="A5" t="inlineStr"><x:is><x:t>王五</x:t></x:is></x:c><x:c r="B5" s="2"/><x:c r="C5"><x:v>42</x:v></x:c></row>
+        </sheetData></worksheet>`,
+      },
+    ])
+    expect(parseXlsxBuffer(buf)).toEqual([
+      ['姓名', '工号', '部门'],
+      ['张三', '', '研发部'],
+      ['赵六', '', '市场部'],
+      ['王五', '', '42'],
+    ])
+  })
+
   it.each(SCENES)('生成和校验均允许将$name设为默认舞台或单个奖项的舞台', async ({ id }) => {
     writeFileSync(join(workDir, 'prizes.csv'), '名称,总数\n特等奖,1')
     const sceneByPrize = { 特等奖: id }

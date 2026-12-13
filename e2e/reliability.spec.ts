@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
+import { buildStoredZip } from '../src/views/lottery/core/event-folder-template'
 import { gotoFresh, drawOneRound, closeBanner, openMoreTool, waitReloadReady, REDUCED_MOTION } from './helpers'
 
 test.use(REDUCED_MOTION)
@@ -157,4 +158,20 @@ test('无法恢复的旧进度会备份并提示，可从配置面板导出', as
   const backup = JSON.parse(readFileSync(await download.path(), 'utf-8'))
   expect(backup.reason).toBe('config-mismatch')
   expect(backup.raw).toBe(tampered)
+})
+
+test('导入带格式空单元格的 .xlsx 名单后部门不丢失', async ({ page }) => {
+  await gotoFresh(page)
+  await page.locator('.config-btn').click()
+  const sheet = '<worksheet><sheetData>'
+    + '<row r="1"><c r="A1" t="inlineStr"><is><t>姓名</t></is></c><c r="B1" t="inlineStr"><is><t>工号</t></is></c><c r="C1" t="inlineStr"><is><t>部门</t></is></c></row>'
+    + '<row r="2"><c r="A2" t="inlineStr"><is><t>张三</t></is></c><c r="B2" s="1"/><c r="C2" t="inlineStr"><is><t>研发部</t></is></c></row>'
+    + '<row r="3"><c r="A3" t="inlineStr"><is><t>李四</t></is></c><c r="B3" t="inlineStr"><is><t>A2</t></is></c><c r="C3" t="inlineStr"><is><t>市场部</t></is></c></row>'
+    + '</sheetData></worksheet>'
+  await page.locator('.lottery-config-panel input[accept=".txt,.csv,.xlsx"]').setInputFiles({
+    name: 'roster.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from(buildStoredZip([{ path: 'xl/worksheets/sheet1.xml', content: sheet }])),
+  })
+  await expect(page.locator('.lottery-config-panel textarea')).toHaveValue('姓名,工号,部门\n张三,,研发部\n李四,A2,市场部')
 })
