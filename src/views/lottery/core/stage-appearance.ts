@@ -123,13 +123,16 @@ export function subscribeStageAppearance(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function updateStageAppearance(patch: Partial<StageAppearance>): StageAppearance {
-  current = normalize({ ...current, ...patch })
+export function updateStageAppearance(patch: Partial<StageAppearance>, mode: 'live' | 'reload' = 'live'): StageAppearance {
+  const next = normalize({ ...current, ...patch })
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   } catch {
     // 外观偏好持久化失败不影响抽奖核心功能
   }
+  // 刷新会中断旧舞台发起的场景加载，失败回退可能覆盖刚导入的默认场景。
+  if (mode === 'reload') return next
+  current = next
   applyToDom(current)
   listeners.forEach(fn => fn())
   return current

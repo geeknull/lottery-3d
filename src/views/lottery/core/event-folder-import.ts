@@ -1292,7 +1292,7 @@ export interface ApplyFolderImportDeps {
   clearCustomMusic(): Promise<void>
   applyTheme(theme: ThemeId): void
   applyCustomColors(patch: CustomColorsPatch): void
-  applyAppearance(patch: Partial<StageAppearance>): void
+  applyAppearance(patch: Partial<StageAppearance>, mode: 'live' | 'reload'): void
   applyMusicPreset(preset: MusicPresetId): void
   applySound(on: boolean): void
   applyCountdown(on: boolean): void
@@ -1408,7 +1408,9 @@ export async function applyFolderImport(
   // 4. 应用外围偏好（主题、自定义颜色、外观、内置曲风、音效、倒计时）
   if (preview.nextTheme !== undefined) deps.applyTheme(preview.nextTheme)
   if (preview.nextCustomColors !== undefined) deps.applyCustomColors(preview.nextCustomColors)
-  if (preview.nextAppearance !== undefined) deps.applyAppearance(preview.nextAppearance)
+  if (preview.nextAppearance !== undefined) {
+    deps.applyAppearance(preview.nextAppearance, preview.configChanged ? 'reload' : 'live')
+  }
   if (preview.nextMusicPreset !== undefined) deps.applyMusicPreset(preview.nextMusicPreset)
   if (preview.nextSound !== undefined) deps.applySound(preview.nextSound)
   if (preview.nextCountdown !== undefined) deps.applyCountdown(preview.nextCountdown)

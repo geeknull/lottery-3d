@@ -45,6 +45,23 @@ describe('stage-appearance', () => {
     expect(document.documentElement.dataset.backdropStars).toBe('auto')
   })
 
+  it('随配置刷新时仅保存新外观，旧舞台不触发切场', () => {
+    const listener = vi.fn()
+    const unsub = subscribeStageAppearance(listener)
+    try {
+      updateStageAppearance({ sceneId: 'landscape', prizeDock: 'left', sceneByPrize: { 二等奖: 'original' } }, 'reload')
+      expect(listener).not.toHaveBeenCalled()
+      expect(sceneForPrize()).toBe('corona')
+      expect(document.documentElement.dataset.prizeDock).toBe('bottom')
+      initStageAppearance()
+      expect(sceneForPrize()).toBe('landscape')
+      expect(sceneForPrize('二等奖')).toBe('original')
+      expect(document.documentElement.dataset.prizeDock).toBe('left')
+    } finally {
+      unsub()
+    }
+  })
+
   it('更新单个外观参数会即时写入 DOM、持久化并通知订阅者', () => {
     const listener = vi.fn()
     const unsub = subscribeStageAppearance(listener)

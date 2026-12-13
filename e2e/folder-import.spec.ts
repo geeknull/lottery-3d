@@ -70,6 +70,9 @@ test('活动文件夹模板下载、完整导入（含离线头像入库）与�
 
   await expect(page.locator('.lottery-header')).toHaveText('文件夹导入盛典')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'original')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('___lottery_appearance___') || '{}')))
+    .toMatchObject({ sceneId: 'landscape', sceneByPrize: { 二等奖: 'original' } })
 
   // 验证 localStorage 中头像与奖品图均为 idb: 短引用，而 3D 卡片已水合为保留透明度的真实图片
   const storedCfg = await page.evaluate(() => JSON.parse(localStorage.getItem('___lottery_config___') || '{}'))
