@@ -261,7 +261,13 @@ const lotteryConfig: LotteryConfig = {
       return void 0;
     }
     isInit = true;
-    const raw = localStorage.getItem(localStorageKey);
+    let raw: string | null;
+    try {
+      raw = localStorage.getItem(localStorageKey);
+    } catch {
+      // 按新场次启动，首次写入失败时仍由 setLocalStorage 提醒主持人。
+      return;
+    }
     if (!raw) {
       return void 0;
     }
@@ -346,8 +352,10 @@ const lotteryConfig: LotteryConfig = {
   },
   clearLocalStorage() {
     if (rehearsal) return;
-    localStorage.removeItem(localStorageKey)
-    knownRevision = 0;
+    try {
+      localStorage.removeItem(localStorageKey);
+      knownRevision = 0;
+    } catch { /* 未清除时保留原有版本，避免错误重置多窗口检查 */ }
   },
 };
 

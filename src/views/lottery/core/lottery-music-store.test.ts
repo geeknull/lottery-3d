@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { hasCustomMusic, putMusic, getMusic, clearMusic } from './lottery-music-store'
 
 describe('lottery-music-store', () => {
@@ -9,6 +9,17 @@ describe('lottery-music-store', () => {
 
   it('初始无自定义音乐', () => {
     expect(hasCustomMusic()).toBe(false)
+  })
+
+  it('存储被禁止时视为没有自定义音乐', () => {
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError')
+    })
+    try {
+      expect(hasCustomMusic()).toBe(false)
+    } finally {
+      read.mockRestore()
+    }
   })
 
   it('存入后可取回，且同步标记置位', async () => {

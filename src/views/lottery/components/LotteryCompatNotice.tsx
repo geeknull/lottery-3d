@@ -5,12 +5,13 @@ import './lottery-compat-notice.scss'
 const DISMISS_KEY = '___lottery_compat_dismissed___'
 
 // 启动时若检测到当前环境有功能受限（file:// / 内网 HTTP / 老浏览器），温和提示一次。
-// 核心抽奖始终可用，所以这是信息性提示而非阻断；「知道了」后记住不再打扰。
+// 存储异常会影响正式进度，每次启动都要提醒，即使用户以前关过其他兼容提示。
 export default function LotteryCompatNotice() {
-  const [issues] = useState(() => checkCapabilities(detectEnv()))
+  const [env] = useState(detectEnv)
+  const issues = checkCapabilities(env)
   const [dismissed, setDismissed] = useState(() => {
     try {
-      return localStorage.getItem(DISMISS_KEY) === '1'
+      return env.localStorage && localStorage.getItem(DISMISS_KEY) === '1'
     } catch {
       return false
     }
@@ -22,7 +23,7 @@ export default function LotteryCompatNotice() {
 
   function handleDismiss() {
     try {
-      localStorage.setItem(DISMISS_KEY, '1')
+      if (env.localStorage) localStorage.setItem(DISMISS_KEY, '1')
     } catch {
       /* 隐私模式忽略 */
     }
@@ -34,7 +35,7 @@ export default function LotteryCompatNotice() {
       <div className="compat-card">
         <h3>⚠ 浏览器兼容性提示</h3>
         <p className="compat-intro">
-          检测到当前环境下以下功能受限，<strong>核心抽奖不受影响</strong>，可放心使用：
+          {env.localStorage ? '当前环境有以下限制，请在活动前确认。' : <strong>当前浏览器无法保存进度，请先处理存储问题再正式抽奖。</strong>}
         </p>
         <ul className="compat-issues">
           {issues.map(i => (

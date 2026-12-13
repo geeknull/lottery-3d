@@ -509,3 +509,21 @@ describe('replaceProgress 从验证文件恢复后的写入', () => {
     expect(localStorage.getItem('___lottery___')).toBeNull()
   })
 })
+
+it('存储被禁止时启动新场次，连续保存失败只提醒一次', async () => {
+  vi.resetModules()
+  const denied = () => { throw new DOMException('denied', 'SecurityError') }
+  for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+    vi.spyOn(Storage.prototype, method).mockImplementation(denied)
+  }
+  const { default: page } = await import('./lottery-config')
+  const { bus: freshBus } = await import('./event-bus')
+  expect(page.cardList.length).toBeGreaterThan(0)
+  expect(page.drawLog).toEqual([])
+  const onErr = vi.fn()
+  freshBus.on('storage-error', onErr)
+  page.setLocalStorage()
+  page.setLocalStorage()
+  expect(onErr).toHaveBeenCalledTimes(1)
+  expect(() => page.clearLocalStorage()).not.toThrow()
+})

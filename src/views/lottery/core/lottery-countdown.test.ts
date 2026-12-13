@@ -8,6 +8,17 @@ describe('开关', () => {
   it('默认开启', () => {
     expect(isCountdownEnabled()).toBe(true)
   })
+  it('存储被禁止时默认开启，切换不抛错', () => {
+    const denied = () => { throw new DOMException('denied', 'SecurityError') }
+    try {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied)
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denied)
+      expect(isCountdownEnabled()).toBe(true)
+      expect(() => setCountdownEnabled(false)).not.toThrow()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
   it('关闭后持久化', () => {
     setCountdownEnabled(false)
     expect(isCountdownEnabled()).toBe(false)

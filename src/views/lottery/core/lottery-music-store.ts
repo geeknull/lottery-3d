@@ -13,7 +13,11 @@ const withStore = createKeyValueStore(DB_NAME, STORE)
 
 // 是否已上传自定义音乐（同步，供 UI / 播放控制快速判断）
 export function hasCustomMusic(): boolean {
-  return localStorage.getItem(FLAG_KEY) === '1'
+  try {
+    return localStorage.getItem(FLAG_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 
 // 存入自定义音乐（dataURL）。失败（如配额超限）会抛，由调用方提示。

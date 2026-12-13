@@ -82,9 +82,13 @@ export function parseConfigJson(text: string): UserLotteryConfig | null {
 }
 
 export function loadUserConfig(): UserLotteryConfig | null {
-  const raw = localStorage.getItem(CONFIG_KEY);
-  if (!raw) return null;
-  return parseConfigJson(raw);
+  try {
+    const raw = localStorage.getItem(CONFIG_KEY);
+    return raw ? parseConfigJson(raw) : null;
+  } catch {
+    // 站点存储被禁用时，读取属性本身也可能抛错，按默认配置启动。
+    return null;
+  }
 }
 
 // 返回 false 表示写入失败（多为 localStorage 配额超限或隐私模式禁用），
@@ -101,7 +105,9 @@ export function saveUserConfig(cfg: UserLotteryConfig): boolean {
 
 export function clearUserConfig(): void {
   if (isRehearsal()) return;
-  localStorage.removeItem(CONFIG_KEY);
+  try {
+    localStorage.removeItem(CONFIG_KEY);
+  } catch { /* 存储受限时不阻断页面操作 */ }
 }
 
 // 第二列形如 http(s)://、data:image/ 或 idb: 才认作头像，避免误吞 Excel 粘贴的部门列

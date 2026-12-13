@@ -8,11 +8,17 @@ const STEP_MS = 800 // 每个数字停留
 const GO_MS = 500 // GO 停留
 
 export function isCountdownEnabled(): boolean {
-  return localStorage.getItem(COUNTDOWN_KEY) !== 'off' // 默认开启
+  try {
+    return localStorage.getItem(COUNTDOWN_KEY) !== 'off'
+  } catch {
+    return true
+  }
 }
 
 export function setCountdownEnabled(on: boolean): void {
-  localStorage.setItem(COUNTDOWN_KEY, on ? 'on' : 'off')
+  try {
+    localStorage.setItem(COUNTDOWN_KEY, on ? 'on' : 'off')
+  } catch { /* 无法保存偏好时沿用默认值 */ }
 }
 
 export interface CountdownDeps {
