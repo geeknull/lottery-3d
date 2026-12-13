@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import {
@@ -103,6 +103,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom', // 业务逻辑里有 localStorage / document 访问
     setupFiles: ['fake-indexeddb/auto'], // jsdom 无 IndexedDB，图片仓测试需要
-    exclude: ['node_modules', 'dist', 'e2e/**'] // e2e 用 @playwright/test 单独跑
+    // 保留任意层级依赖和 Git 目录的默认排除，跳过其他工作副本及独立运行的浏览器测试。
+    exclude: [...configDefaults.exclude, 'dist/**', 'e2e/**', '.claude/**', 'test-results/**', 'playwright-report/**', 'blob-report/**', '.playwright/**', '.playwright-mcp/**']
   }
 })

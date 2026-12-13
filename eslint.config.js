@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import pluginOxlint from 'eslint-plugin-oxlint'
 
 export default tseslint.config(
-  { ignores: ['dist/**'] },
+  { ignores: ['dist/**', '.claude/**', 'test-results/**', 'playwright-report/**', 'blob-report/**', '.playwright/**', '.playwright-mcp/**'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
