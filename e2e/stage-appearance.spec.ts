@@ -338,3 +338,15 @@ test('风格×配色二级切换、折叠式三色槽自定义颜色、独立星
     expect(drawerOverflowX).toBeLessThanOrEqual(1)
   }
 })
+
+test('原版星空在窗口仅高度变化时同步调整绘图尺寸', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await gotoFresh(page, { storage: {
+    ___lottery_appearance___: JSON.stringify({ sceneId: 'original', autoShowcase: false, backdropStars: 'on' }),
+  } })
+  const sky = page.locator('canvas.lottery-depth-field')
+  await expect(sky).toHaveAttribute('height', '800')
+  await page.setViewportSize({ width: 1280, height: 620 })
+  await expect(sky).toHaveAttribute('height', '620')
+  await expect(sky).toHaveAttribute('width', '1280')
+})
