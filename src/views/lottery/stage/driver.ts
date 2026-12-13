@@ -1,4 +1,4 @@
-import { cancelLayout, transform, transformStatus } from '../3d/3d-animate'
+import { cancelLayout, finishLayout, transform, transformStatus } from '../3d/3d-animate'
 import { finishReveal, prepareSpin, revealWinners, rotateBall, rotateBallStop, showWinnerGroup } from '../3d/3d-action'
 import { resetCameraView } from '../3d/3d-camera-view'
 import type { IdleLayout } from '../core/stage-appearance'
@@ -25,6 +25,7 @@ export interface StageDriver {
   group(result: RevealResult, page: number | null): Promise<void>
   reset(): Promise<void>
   cancelLayout?(): void
+  finishLayout?(): void
 }
 
 const indices = (result: RevealResult) => result.winners.map(card => card.index)
@@ -47,6 +48,7 @@ export const original: StageDriver = {
   group: (_, page) => showWinnerGroup(page),
   reset: async () => { await resetCameraView() },
   cancelLayout: () => cancelLayout(),
+  finishLayout: () => finishLayout(),
 }
 
 let driver = original

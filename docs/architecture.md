@@ -46,7 +46,7 @@ stateDiagram-v2
 - **停止先落盘后演出**：`stop()` 在第一个 `await` 前同步将阶段切为 `revealing` 以挡住任何来源的并发重复停止；随后只调用一次 `getRandomCard()` 抽取结果并立即持久化，再播放减速与飞卡演出。
 - **跳过与重放不碰随机流**：`skipReveal` 与 `replayReveal` 只使用已保存的 `RevealResult`，不接触随机数发生器。跳过时先撤销当前 `presentation` 所有权再 `abort()`，避免旧 Promise 随后完成时二次公布结果或覆盖新阶段。
 - **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版和经典进化版回到平铺）并清除无效的中奖聚焦状态。
-- **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令调用 `stopShowcase()` 后，旧布局 Tween 即使随后 settle 也无权改动阶段。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
+- **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令停止轮播后，旧布局即使完成也无权改动阶段。拖拽、滚轮、复位视角或被拒绝的开抽与重放指令通过 `stopShowcase({ finish: true })` 把卡片和相机送到目标位置，恢复拖动。新布局或揭晓接手时仍取消旧动画，从当前位置过渡。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
 
 ### 全局快捷键边界
 
@@ -94,7 +94,7 @@ stateDiagram-v2
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
   - `sceneId` 控制全场，`sceneByPrize` 按奖项 ID 覆盖。无外观记录默认 `corona`，旧记录缺少场景字段则保留 `original`。两者均不参与配置指纹。
   - `idleLayout` 控制两套姓名卡舞台的开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
-  - `autoShowcase` 控制两套姓名卡舞台的开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6000 ms、变形 1500 ms；用户拖拽、滚轮或发起抽奖时自动停止；系统启用减少动态效果时不自动启动）。
+  - `autoShowcase` 控制两套姓名卡舞台的开场自动轮播（默认 `true`，按 `sphere → helix → grid → table` 每形态停留 6 秒，相机移动 1.5 秒，卡片错峰变形共 3 秒。拖拽、滚轮、复位视角或发起抽奖时轮播自动停止。系统启用减少动态效果时不自动启动）。
   - `prizeDock`（奖项列表位置：`bottom` 默认 / `left` / `top`）、`actionDock`（操作栏位置：`bottom` 默认 / 仅 `prizeDock === 'left'` 时可选 `with-prizes`）、`titleAlign`（标题位置：`center` 默认 / `left` / `hidden`；顶部奖项模式会自动将居中标题避让至左上）。
   - `backdropStars`（默认 `auto`）：背景星空独立开关，支持 `auto`（跟随主题）、`on`（强制开启）与 `off`（强制关闭），可在任意风格下按场地需求叠加或关闭 Canvas 星空粒子。
   - `focusMode`（默认 `true`）：抽奖与揭晓时淡隐外围控件。

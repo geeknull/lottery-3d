@@ -4,7 +4,7 @@ import { controls, render, flushRender, objects, targets } from './3d-core';
 import { setTableDist, setSphereDist, setLayoutDist } from './3d-calc-distance';
 import { tweenGroup } from './tween-group';
 import { prefersReducedMotion } from './stage-motion';
-import { cancelCameraView } from './3d-camera-view';
+import { cancelCameraView, finishCameraView } from './3d-camera-view';
 import { setIdleLayout, updateIdleOrbit } from './idle-orbit';
 
 let frameId: number | null = null;
@@ -54,6 +54,14 @@ export function cancelLayout() {
   setIdleLayout(null);
   layoutTween?.stop();
   cancelCameraView();
+}
+
+// 手势接手时只结束本次布局。旧 transform 恢复执行后不能再开启待机环绕。
+export function finishLayout() {
+  layoutVersion++;
+  setIdleLayout(null);
+  layoutTween?.end();
+  finishCameraView();
 }
 
 // One clock drives all cards: keep only one Tween instead of 2N independent

@@ -36,14 +36,16 @@ const defaultDeps: ShowcaseDeps = {
 }
 
 export function isShowcaseActive(): boolean { return active }
+export function ownsShowcaseLayout(): boolean { return layoutOwner !== null }
 
 // 轮播和停止后的归位共享所有权。新命令先终止这里的布局与计时器，
 // 被取消 Tween 的 Promise 即使随后 resolve，也不再有权更改抽奖阶段。
-export function stopShowcase(): void {
+// 没有新布局接手时用 finish 将卡片和相机直接送到终点。
+export function stopShowcase(options?: { finish: boolean }): void {
   generation++
   const wasActive = active
   active = false
-  const ownedLayout = layoutOwner !== null
+  const ownedLayout = ownsShowcaseLayout()
   layoutOwner = null
   if (stayTimer) clearTimeout(stayTimer)
   stayTimer = 0
@@ -51,7 +53,9 @@ export function stopShowcase(): void {
   cancelWait = null
   finishWait?.()
   if (ownedLayout) {
-    currentStage().cancelLayout?.()
+    const stage = currentStage()
+    if (options?.finish && stage.finishLayout) stage.finishLayout()
+    else stage.cancelLayout?.()
     if (STATUS.getPhase() === 'transitioning') STATUS.setStatusWait()
   }
   if (wasActive) bus.emit('showcase-change')

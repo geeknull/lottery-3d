@@ -18,6 +18,11 @@ export function cancelCameraView() {
   cameraTween = null;
 }
 
+// 触发正常完成路径，按当前视口收拢相机并重建可拖动的控制器。
+export function finishCameraView() {
+  cameraTween?.end();
+}
+
 export function disposeCameraView() {
   cancelCameraView();
   homeView = () => ({ target: new Vector3(), distance: 3000 });
