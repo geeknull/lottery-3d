@@ -30,19 +30,26 @@ export function useDisplaySync(): { connected: boolean; exit: () => void } {
       return void 0
     }
 
-    const pushState = () =>
-      syncRef.current?.postState(buildSnapshot(lotteryConfig, isSpinning(), getPresentationState()))
+    let paired = false
+    const pushState = () => {
+      if (paired) syncRef.current?.postState(buildSnapshot(lotteryConfig, isSpinning(), getPresentationState()))
+    }
 
     const sync = createDisplaySync(broadcastChannel(sessionId), {
       onCommand(cmd) {
+        // 首条指令早于连接回调送达。尚未配对时交给连接回调补发，过期指令也能恢复进度。
         if (cmd.action === 'requestState') pushState()
         else void dispatchLotteryCommand(cmd)
       },
-      onConnectionChange: setControlConnected,
+      onConnectionChange(connected) {
+        paired = connected
+        setControlConnected(connected)
+        if (connected) pushState()
+      },
     }, sessionId)
     syncRef.current = sync
 
-    // 任意状态变化都同步给控制窗
+    // 单屏不构建含全员身份映射的快照。
     const unsub = subscribeLottery(pushState) // 抽奖/选奖项/作废等数据变化
     const unsubPhase = STATUS.subscribe(pushState) // 准备/旋转/揭晓/定格/镜头变化
     bus.on('lottery-win-reveal', pushState) // 揭晓
