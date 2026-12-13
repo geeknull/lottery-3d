@@ -182,3 +182,33 @@ describe('fixed-result reveal choreography', () => {
     expect(controls.enabled).toBe(true)
   })
 })
+
+it('大名单连续慢帧省略整球减速，飞卡、分组、重放仍使用原中奖者', async () => {
+  while (objects.length < 500) {
+    const object = new CSS3DObject(document.createElement('div'))
+    objects.push(object)
+    targets.sphere.push(new Object3D())
+  }
+  const winners = [1, 6, 4, 17, 13, 28, 499]
+  rotateBall()
+  await frame(160)
+  await frame(350)
+  const reveal = revealWinners(winners)
+  await frame(370)
+  expect(document.getElementById('container')!.dataset.stagePhase).toBe('revealing')
+  await frame(1800)
+  await reveal
+  expect(objects.filter(o => o.visible)).toHaveLength(7)
+  const group = showWinnerGroup(1)
+  await frame(3200)
+  await group
+  expect(objects.filter(o => o.visible)).toEqual([objects[13], objects[28], objects[499]])
+  const replay = revealWinners(winners, { replay: true })
+  await frame(3300)
+  expect(objects.every(o => o.visible)).toBe(true)
+  await frame(3700)
+  await frame(5200)
+  await replay
+  expect(objects.filter(o => o.element.classList.contains('winner-current'))).toHaveLength(7)
+  expect(controls.enabled).toBe(true)
+})

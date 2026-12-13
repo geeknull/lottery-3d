@@ -182,3 +182,37 @@ test('球体待机慢环绕，显式复位后保持静止且不改变进度', as
   expect(await position()).toEqual(held)
   expect(await saved(page)).toBe(before)
 })
+
+test('大名单连续慢帧时只保留中奖卡，下一轮正常恢复全员且不重复开奖', async ({ page }) => {
+  await gotoFresh(page, { storage: {
+    ___lottery_appearance___: JSON.stringify({ sceneId: 'original', autoShowcase: false }),
+    ___lottery_config___: JSON.stringify({
+      version: 1, headerTitle: '年度盛典', roster: Array.from({ length: 500 }, (_, i) => '嘉宾' + i),
+      prizes: [{ name: '幸运奖', count: 20, everyTimeGet: 10 }],
+    }),
+  } })
+  await start(page)
+  // 用同一帧内的同步操作模拟两次渲染超时，无需依赖测试机的实际帧率。
+  await page.evaluate(async () => {
+    const path = '/src/views/lottery/3d/tween-group.ts'
+    const { tweenGroup } = await import(path)
+    const now = performance.now()
+    tweenGroup.update(now + 180)
+    tweenGroup.update(now + 360)
+    document.getElementById('primaryCta')!.click()
+  })
+  await presenting(page)
+  await expect(page.locator('#container .element:visible')).toHaveCount(10)
+  const log = JSON.parse((await saved(page))!).drawLog
+  expect(log).toHaveLength(1)
+  expect(log[0].poolIds).toHaveLength(500)
+  const ids = await page.locator('.winner-current:visible').evaluateAll(items => items.map(el => el.getAttribute('data-card-id')))
+  expect(new Set(ids)).toEqual(new Set(log[0].winnerIds))
+  await start(page)
+  await expect(page.locator('#container .element:visible')).toHaveCount(500)
+  await page.locator('#primaryCta').click()
+  await presenting(page)
+  const latest = JSON.parse((await saved(page))!).drawLog
+  expect(latest).toHaveLength(2)
+  expect(latest[1].poolIds).toHaveLength(490)
+})

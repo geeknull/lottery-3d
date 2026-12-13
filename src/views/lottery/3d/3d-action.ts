@@ -13,10 +13,11 @@ import { winnerGroup } from '../stage/groups';
 export { WINNER_GROUP_SIZE } from '../stage/groups';
 
 interface Operation { cancelled: boolean; stops: Set<() => void> }
-interface WinnerComposition { indices: number[]; plane: number | null; revealDistance: number }
+interface WinnerComposition { indices: number[]; plane: number | null; revealDistance: number; light: boolean }
 let activeOperation: Operation | null = null;
 let composition: WinnerComposition | null = null;
 let spinTween: Tween<{ elapsed: number }> | null = null;
+let slowSpinFrames = 0;
 let orbit = { angle: 0, velocity: 0, radius: 3000, height: 0 };
 
 function setStagePhase(phase: string) {
@@ -88,26 +89,27 @@ function validIndices(indices: number[]) {
 function ensureComposition(indices: number[], replace = false) {
   const valid = validIndices(indices);
   if (replace || !composition || composition.indices.join(',') !== valid.join(',')) {
-    composition = { indices: valid, plane: null, revealDistance: camera.position.z };
+    composition = { indices: valid, plane: null, revealDistance: camera.position.z, light: false };
   }
   return composition;
 }
 
-function markWinners(indices: number[], visibleIndices = indices) {
+function markWinners({ indices, light }: WinnerComposition, visibleIndices: number[]) {
   const winnerSet = new Set(indices);
   const visibleSet = new Set(visibleIndices);
   objects.forEach((object, index) => {
-    object.visible = !winnerSet.has(index) || visibleSet.has(index);
-    object.element.classList.toggle('winner-background', !winnerSet.has(index));
-    object.element.classList.toggle('winner-current', winnerSet.has(index));
-    if (winnerSet.has(index)) object.element.classList.add('prize');
+    const won = winnerSet.has(index);
+    object.visible = won ? visibleSet.has(index) : !light;
+    object.element.classList.toggle('winner-background', !won);
+    object.element.classList.toggle('winner-current', won);
+    if (won) object.element.classList.add('prize');
   });
 }
 
 async function flyWinners(state: WinnerComposition, operation: Operation, duration: number, groupIndices = state.indices, closeup = false, timing = getPresentationTiming()) {
   if (groupIndices.length === 0 || operation.cancelled) return;
   const selected = groupIndices.map(index => objects[index]);
-  markWinners(state.indices, groupIndices);
+  markWinners(state, groupIndices);
   const layout = getWinnerComposition(selected.length);
   if (state.plane === null) {
     const winnerSet = new Set(state.indices);
@@ -186,11 +188,16 @@ function rotateBall() {
   composition = null;
   setStagePhase('spinning');
   controls.enabled = false;
+  slowSpinFrames = 0;
+  let previous = 0;
   if (prefersReducedMotion()) return;
   orbit = { angle: 0, velocity: 0, radius: Math.hypot(camera.position.x, camera.position.z), height: camera.position.y };
   spinTween = new Tween({ elapsed: 0 }, tweenGroup)
     .to({ elapsed: 1e12 }, 1e12)
     .onUpdate(({ elapsed }) => {
+      // 连续两帧低于 10 帧/秒才降档，偶发的解码或切换窗口不影响演出。
+      slowSpinFrames = elapsed - previous > 100 ? slowSpinFrames + 1 : 0;
+      previous = elapsed;
       const motion = spinAt(elapsed);
       orbit.angle = motion.angle;
       orbit.velocity = motion.velocity;
@@ -242,7 +249,12 @@ export async function revealWinners(indices: number[], options: { signal?: Abort
   const abort = () => { if (activeOperation === operation) cancelOperation(); };
   options.signal?.addEventListener('abort', abort, { once: true });
   try {
-    if (options.replay) {
+    // 大名单持续掉帧时，省去整球刹停和停顿，只让中奖卡飞入。重放保留设定节奏。
+    state.light = !options.replay && objects.length >= 500 && !!spinTween && slowSpinFrames >= 2;
+    if (state.light) {
+      stopSpin();
+      await resetCameraView(0);
+    } else if (options.replay) {
       stopSpin();
       // Replay can start from a table or showcase layout, so restore the whole
       // source composition while retaining the supplied, already drawn winners.
@@ -260,8 +272,10 @@ export async function revealWinners(indices: number[], options: { signal?: Abort
     }
     if (operation.cancelled) return;
     controls.enabled = false;
-    setStagePhase('anticipation');
-    await motion(operation, prefersReducedMotion() ? 0 : timing.pauseMs, () => {});
+    if (!state.light) {
+      setStagePhase('anticipation');
+      await motion(operation, prefersReducedMotion() ? 0 : timing.pauseMs, () => {});
+    }
     if (operation.cancelled) return;
     setStagePhase('revealing');
     await flyWinners(state, operation, prefersReducedMotion() ? 0 : timing.flightMs, state.indices, false, timing);
