@@ -114,7 +114,8 @@ UTF-8、UTF-16 或 GBK/GB18030 编码，支持标准带双引号的 CSV 单元�
 ```
 
 - 支持自动识别 UTF-8、UTF-16 与 GBK/GB18030 编码，支持标准 RFC 4180 带双引号单元格。
-- 表头支持中文（`姓名`/`名字`、`工号`/`编号`、`部门`、`头像`）与英文（`name`、`employee_id`/`employeeid`、`department`/`dept`、`avatar`）。
+- 表头支持中文和英文。常见列名有 `员工姓名`、`员工工号`、`所属部门`、`头像`、`name`、`employee_id`、`department`、`avatar`。完整别名见 [名单列名表](../src/views/lottery/core/config-store.ts) 中的 `ROSTER_COLUMN_ALIASES`。
+- 首个非空行含姓名列且至少两格有内容时，姓名可以放在任意列。对于 `序号,姓名,手机号`，只读取姓名。第一行只有一列 `姓名` 且下方有数据时，也按表头读取。
 - 头像列在活动文件夹导入中除支持 `http(s)://`、`data:image/` 与 `idb:` 外，还支持指向 `avatars/` 目录的文件名或相对路径（如 `E001.jpg` 或 `avatars/E001.jpg`）。
 - 若未提供表头，兼容每行一个姓名的纯文本名单（`roster.txt`）。
 

@@ -5,8 +5,8 @@
 // - 纯逻辑与浏览器副作用解耦，支持完整单元测试。
 
 import { AVATAR_STYLES, DEFAULT_AVATAR_STYLE } from './avatar-styles'
-import { configHash, decodeTextFile, isPrizePresentation, normalizeRoster, parseRosterEntries, PERF_WARN_ROSTER } from './config-store'
-import type { PrizeConfig, RosterEntry, UserLotteryConfig } from './config-store'
+import { configHash, decodeTextFile, isPrizePresentation, normalizeRoster, parseRosterEntries, parseRosterTable, PERF_WARN_ROSTER } from './config-store'
+import type { PrizeConfig, RosterEntry, RosterTableRow as ParsedRosterRow, UserLotteryConfig } from './config-store'
 import { collectConfigImageRefs, persistConfigImages } from './config-images'
 import { progressResetReasons } from './config-apply'
 import type { ProgressResetReason } from './config-apply'
@@ -57,11 +57,6 @@ export interface FolderImportBaseline {
 interface ParsedPrizeRow {
   prize: PrizeConfig
   imageRef?: string // 表格中显式填写的本地图片路径/文件名
-}
-
-interface ParsedRosterRow {
-  entry: RosterEntry
-  avatarRef?: string // 表格中显式填写的本地头像路径/文件名
 }
 
 interface ParsedEventMeta {
@@ -196,48 +191,6 @@ const PRIZE_COLUMN_ALIASES: Record<string, 'name' | 'count' | 'everyTimeGet' | '
   image: 'img',
   picture: 'img',
   photo: 'img',
-}
-
-const ROSTER_COLUMN_ALIASES: Record<string, 'name' | 'employeeId' | 'department' | 'avatar'> = {
-  姓名: 'name',
-  名字: 'name',
-  员工姓名: 'name',
-  成员姓名: 'name',
-  用户名: 'name',
-  真实姓名: 'name',
-  name: 'name',
-  full_name: 'name',
-  fullname: 'name',
-  username: 'name',
-  工号: 'employeeId',
-  编号: 'employeeId',
-  员工工号: 'employeeId',
-  员工编号: 'employeeId',
-  成员编号: 'employeeId',
-  学号: 'employeeId',
-  employee_id: 'employeeId',
-  employeeid: 'employeeId',
-  emp_id: 'employeeId',
-  empid: 'employeeId',
-  staff_id: 'employeeId',
-  job_number: 'employeeId',
-  id: 'employeeId',
-  部门: 'department',
-  所属部门: 'department',
-  部门名称: 'department',
-  组织: 'department',
-  团队: 'department',
-  department: 'department',
-  dept: 'department',
-  team: 'department',
-  org: 'department',
-  头像: 'avatar',
-  头像链接: 'avatar',
-  照片: 'avatar',
-  avatar: 'avatar',
-  avatar_url: 'avatar',
-  photo: 'avatar',
-  image: 'avatar',
 }
 
 function getExt(path: string): string {
@@ -488,39 +441,12 @@ async function parseRosterFile(file: File, source: string, errors: string[], war
     return []
   }
 
-  // 检测灵活表头（支持姓名列位于任意列，以及常见飞书/钉钉/企微导出列名）
-  const headerKeys = rows[0].map(normalizeHeaderKey)
-  const columns = headerKeys.map(key => ROSTER_COLUMN_ALIASES[key] ?? null)
-  const nameIdx = columns.indexOf('name')
-  const hasKnownExtra = columns.some((col, idx) => idx !== nameIdx && col !== null)
-  const singleNameHeader = rows[0].length === 1 && nameIdx === 0 && rows.length > 1
-
-  if (nameIdx !== -1 && (hasKnownExtra || singleNameHeader)) {
-    const empIdx = columns.indexOf('employeeId')
-    const deptIdx = columns.indexOf('department')
-    const avatarIdx = columns.indexOf('avatar')
-    const result: ParsedRosterRow[] = []
-
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i]
-      const name = (row[nameIdx] ?? '').trim()
-      if (!name) continue
-      const entry: RosterEntry = { name }
-      const employeeId = empIdx >= 0 ? (row[empIdx] ?? '').trim() : ''
-      const department = deptIdx >= 0 ? (row[deptIdx] ?? '').trim() : ''
-      const avatarRaw = avatarIdx >= 0 ? (row[avatarIdx] ?? '').trim() : ''
-      if (employeeId) entry.employeeId = employeeId
-      if (department) entry.department = department
-      let avatarRef: string | undefined
-      if (avatarRaw) {
-        if (REMOTE_OR_REF_PATTERN.test(avatarRaw)) {
-          entry.avatar = avatarRaw
-        } else {
-          avatarRef = normalizePath(avatarRaw)
-        }
-      }
-      result.push({ entry, avatarRef })
-    }
+  // 首行有姓名类列名时按表头解析（姓名列可在任意位置，序号、手机号等未识别列忽略），规则见 parseRosterTable
+  const tableRows = parseRosterTable(rows)
+  if (tableRows) {
+    const result: ParsedRosterRow[] = tableRows.map(row => (
+      row.avatarRef ? { entry: row.entry, avatarRef: normalizePath(row.avatarRef) } : { entry: row.entry }
+    ))
     if (result.length === 0) {
       errors.push(`${source} 表头下方没有有效名单行`)
     }

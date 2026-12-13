@@ -113,3 +113,20 @@ test('名单提示重复工号与多列无表头；修改工号触发清空确�
   await page.reload()
   await expect(page.locator('.element.prize')).toHaveCount(3)
 })
+
+test('配置面板导入钉钉式名单文件：姓名不在第一列、序号与手机号列被忽略', async ({ page }) => {
+  await gotoFresh(page)
+  await page.locator('.config-btn').click()
+  const input = page.locator('.lottery-config-panel input[accept=".txt,.csv,.xlsx"]')
+  const textarea = page.locator('.lottery-config-panel textarea')
+  await input.setInputFiles({
+    name: 'roster.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('工号,员工姓名,所属部门\nF01,陈一,研发部\nF02,陈二,市场部'),
+  })
+  await expect(textarea).toHaveValue('姓名,工号,部门\n陈一,F01,研发部\n陈二,F02,市场部')
+  await input.setInputFiles({
+    name: 'roster2.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('序号,姓名,手机号\n1,张三,13800000000\n2,李四,13900000000'),
+  })
+  await expect(textarea).toHaveValue('张三\n李四')
+})

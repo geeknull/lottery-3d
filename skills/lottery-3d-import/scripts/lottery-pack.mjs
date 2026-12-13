@@ -32,7 +32,7 @@ const VALID_STARS_MODES = new Set(['auto', 'on', 'off'])
 const HEX_COLOR_RX = /^#[0-9a-f]{6}$/i
 
 // 覆盖飞书、钉钉、企业微信、WPS 与通用 HR 花名册表头别名
-const ROSTER_ALIASES = {
+export const ROSTER_ALIASES = {
   // 姓名
   姓名: 'name',
   名字: 'name',
@@ -578,7 +578,8 @@ export function extractRosterFromInput(filePath, options = {}) {
   const deptIdx = resolveColumnIndex(headerRow, options.deptCol, ROSTER_ALIASES, 'department')
   const avatarIdx = resolveColumnIndex(headerRow, options.avatarCol, ROSTER_ALIASES, 'avatar')
 
-  const hasKnownHeader = nameIdx !== -1 && (idIdx !== -1 || deptIdx !== -1 || avatarIdx !== -1 || rows[0].length === 1)
+  const filledHeaderCells = headerRow.filter(cell => String(cell ?? '').trim()).length
+  const hasKnownHeader = nameIdx !== -1 && (filledHeaderCells >= 2 || rows[0].length === 1)
   const strippedSensitiveCols = []
   const ignoredCols = []
   const entries = []

@@ -147,23 +147,70 @@ function parseLegacyRoster(text: string): RosterEntry[] {
     .filter(entry => entry.name.length > 0);
 }
 
-type RosterColumn = 'name' | 'employeeId' | 'department' | 'avatar';
-// 表头关键字，英文不分大小写（统一转小写后比较）
-const NAME_HEADERS = new Set(['姓名', '名字', 'name']);
-const COLUMN_HEADERS: Record<string, Exclude<RosterColumn, 'name'>> = {
-  工号: 'employeeId', 编号: 'employeeId', employee_id: 'employeeId',
-  部门: 'department', department: 'department',
-  头像: 'avatar', avatar: 'avatar',
+export type RosterColumn = 'name' | 'employeeId' | 'department' | 'avatar';
+
+// 名单表格列名别名（英文按小写、空格和连字符按下划线比较）。粘贴名单、导入名单文件、活动文件夹导入共用；
+// 独立分发的 lottery-pack.mjs 也需识别此表内的所有列名。
+export const ROSTER_COLUMN_ALIASES: Readonly<Record<string, RosterColumn>> = {
+  姓名: 'name',
+  名字: 'name',
+  员工姓名: 'name',
+  成员姓名: 'name',
+  用户名: 'name',
+  真实姓名: 'name',
+  name: 'name',
+  full_name: 'name',
+  fullname: 'name',
+  username: 'name',
+  工号: 'employeeId',
+  编号: 'employeeId',
+  员工工号: 'employeeId',
+  员工编号: 'employeeId',
+  成员编号: 'employeeId',
+  学号: 'employeeId',
+  employee_id: 'employeeId',
+  employeeid: 'employeeId',
+  emp_id: 'employeeId',
+  empid: 'employeeId',
+  staff_id: 'employeeId',
+  job_number: 'employeeId',
+  id: 'employeeId',
+  部门: 'department',
+  所属部门: 'department',
+  部门名称: 'department',
+  组织: 'department',
+  团队: 'department',
+  department: 'department',
+  dept: 'department',
+  team: 'department',
+  org: 'department',
+  头像: 'avatar',
+  头像链接: 'avatar',
+  照片: 'avatar',
+  avatar: 'avatar',
+  avatar_url: 'avatar',
+  photo: 'avatar',
+  image: 'avatar',
 };
 
-// 首个非空行第一格是姓名类关键字、后面至少一格是已知列名时，返回各列含义；否则返回 null。
+export function normalizeRosterHeaderKey(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+}
+
+// 只查表自身的键，避免 constructor、toString 这类原型属性被当成列名
+export function rosterColumnOf(raw: string): RosterColumn | null {
+  const key = normalizeRosterHeaderKey(raw);
+  return Object.hasOwn(ROSTER_COLUMN_ALIASES, key) ? ROSTER_COLUMN_ALIASES[key] : null;
+}
+
+// 首个非空行第一格是姓名类列名、后面至少一格是认识的其他列时，返回各列含义；否则返回 null。
 function detectHeader(records: CsvRecord[]): { index: number; columns: (RosterColumn | null)[] } | null {
   const index = records.findIndex(record => record.cells.some(cell => cell.value.trim().length > 0));
   if (index === -1) return null;
-  const cells = records[index].cells.map(cell => cell.value.trim().toLowerCase());
-  if (!NAME_HEADERS.has(cells[0])) return null;
-  const columns: (RosterColumn | null)[] = cells.map((cell, i) => (i === 0 ? 'name' : COLUMN_HEADERS[cell] ?? null));
-  return columns.slice(1).some(Boolean) ? { index, columns } : null;
+  const columns = records[index].cells.map(cell => rosterColumnOf(cell.value));
+  if (columns[0] !== 'name') return null;
+  const resolved = columns.map((column, i) => i > 0 && column === 'name' ? null : column);
+  return resolved.slice(1).some(Boolean) ? { index, columns: resolved } : null;
 }
 
 // 表头模式：支持 RFC 4180 带双引号的 CSV 单元格，列按表头对应，不认识的列忽略。
@@ -195,12 +242,65 @@ function parseHeaderRoster(
   return entries;
 }
 
-// 解析粘贴/文件的名单文本。首行是身份表头（如「姓名,工号,部门」）时按列解析，否则按旧格式解析。
+// 解析文本框中的名单。首行是身份表头（如「姓名,工号,部门」）时按列解析，否则按旧格式解析。
 export function parseRosterEntries(text: string): RosterEntry[] {
   const cleanText = stripBom(text);
   const records = parseCsvRecords(cleanText);
   const header = detectHeader(records);
   return header ? parseHeaderRoster(cleanText, records, header) : parseLegacyRoster(text);
+}
+
+// 表格头像列：活动文件夹导入还允许本地文件名，所以这里不区分大小写，并把非链接值交给调用方处理
+const TABLE_AVATAR_PATTERN = /^(https?:\/\/|data:image\/|idb:)/i;
+
+export interface RosterTableRow {
+  entry: RosterEntry;
+  avatarRef?: string; // 头像列里不是链接的原始值（活动文件夹导入按本地文件名匹配）
+}
+
+// 表格名单（导入文件）：首行含姓名类列名，且至少两格有内容（如「序号,姓名」「工号,员工姓名」「姓名,手机号」），
+// 或整张表只有一列「姓名」且下面有数据时，按表头解析；姓名列可在任意位置，未识别的列忽略。否则返回 null。
+export function parseRosterTable(rows: string[][]): RosterTableRow[] | null {
+  if (rows.length === 0) return null;
+  const header = rows[0];
+  const columns = header.map(rosterColumnOf);
+  const nameIdx = columns.indexOf('name');
+  const filledHeaderCells = header.filter(cell => cell.trim().length > 0).length;
+  const singleNameHeader = header.length === 1 && rows.length > 1;
+  if (nameIdx === -1 || (filledHeaderCells < 2 && !singleNameHeader)) return null;
+  const empIdx = columns.indexOf('employeeId');
+  const deptIdx = columns.indexOf('department');
+  const avatarIdx = columns.indexOf('avatar');
+  const result: RosterTableRow[] = [];
+  for (const row of rows.slice(1)) {
+    const name = (row[nameIdx] ?? '').trim();
+    if (!name) continue;
+    const entry: RosterEntry = { name };
+    const employeeId = empIdx >= 0 ? (row[empIdx] ?? '').trim() : '';
+    const department = deptIdx >= 0 ? (row[deptIdx] ?? '').trim() : '';
+    const avatarRaw = avatarIdx >= 0 ? (row[avatarIdx] ?? '').trim() : '';
+    if (employeeId) entry.employeeId = employeeId;
+    if (department) entry.department = department;
+    const item: RosterTableRow = { entry };
+    if (TABLE_AVATAR_PATTERN.test(avatarRaw)) entry.avatar = avatarRaw;
+    else if (avatarRaw) item.avatarRef = avatarRaw;
+    result.push(item);
+  }
+  return result;
+}
+
+// 配置面板「从文件导入名单」：先按粘贴规则识别身份表头（保留头像列 data URL 取整段等行为）；
+// 不满足时按表格规则识别导出表头；都不是才按旧格式。粘贴进文本框的名单仍只用 parseRosterEntries。
+export function parseRosterFileText(text: string): RosterEntry[] {
+  const cleanText = stripBom(text);
+  const records = parseCsvRecords(cleanText);
+  const header = detectHeader(records);
+  if (header) return parseHeaderRoster(cleanText, records, header);
+  const rows = records
+    .map(record => record.cells.map(cell => cell.value))
+    .filter(row => row.some(cell => cell.trim()));
+  const table = parseRosterTable(rows);
+  return table ? table.map(row => row.entry) : parseLegacyRoster(text);
 }
 
 export interface RosterTextHints {

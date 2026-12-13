@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
+import { ROSTER_COLUMN_ALIASES } from '../../../src/views/lottery/core/config-store.ts'
 import { SCENES } from '../../../src/views/lottery/stage/catalog'
 import {
   buildEventFolder,
@@ -11,6 +12,7 @@ import {
   extractRosterFromInput,
   initEventFolder,
   parseXlsxBuffer,
+  ROSTER_ALIASES,
   validateEventFolder,
 } from './lottery-pack.mjs'
 
@@ -92,6 +94,23 @@ function buildXlsxBuf(files) {
 }
 
 describe('lottery-pack CLI 核心能力', () => {
+  it('首行有姓名列和其他未识别列时按表头解析：序号不再变成姓名，手机号按敏感列剥离', () => {
+    const csvPath = join(workDir, 'seq.csv')
+    writeFileSync(csvPath, '序号,姓名,手机号\n1,张三,13800000000\n2,李四,13900000000\n')
+    const extracted = extractRosterFromInput(csvPath)
+    expect(extracted.hasHeader).toBe(true)
+    expect(extracted.entries).toEqual([{ name: '张三' }, { name: '李四' }])
+    expect(extracted.strippedSensitiveCols).toEqual(['手机号'])
+    expect(extracted.ignoredCols).toEqual(['序号'])
+  })
+
+  it('浏览器端认识的名单列名，技能脚本都按相同含义识别', () => {
+    const mismatched = Object.entries(ROSTER_COLUMN_ALIASES)
+      .filter(([key, column]) => ROSTER_ALIASES[key] !== column)
+      .map(([key]) => key)
+    expect(mismatched).toEqual([])
+  })
+
   it('parseXlsxBuffer 解析带格式的自闭合空单元格时保留相邻列', () => {
     const buf = buildXlsxBuf([
       {

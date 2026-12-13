@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseRosterEntries, rosterEntriesToText, rosterTextHints } from './config-store'
+import { normalizeRoster, parseRosterEntries, parseRosterFileText, rosterEntriesToText, rosterTextHints } from './config-store'
 import type { RosterEntry } from './config-store'
 
 const hasIdentityKey = (entries: RosterEntry[]) => entries.some(entry => 'employeeId' in entry || 'department' in entry)
@@ -31,6 +31,27 @@ describe('名单解析：旧格式不变', () => {
 })
 
 describe('名单解析：表头模式', () => {
+  it('常见导出列名也按表头识别：员工姓名、员工工号、所属部门', () => {
+    expect(parseRosterEntries('员工姓名,员工工号,所属部门\n张三,A001,研发部')).toEqual([
+      { name: '张三', employeeId: 'A001', department: '研发部' },
+    ])
+  })
+
+  it('英文列名里的空格和连字符按下划线比较', () => {
+    expect(parseRosterEntries('Name,Employee ID\nAlice,7')).toEqual([{ name: 'Alice', employeeId: '7' }])
+    expect(parseRosterEntries('name,employee-id\nBob,8')).toEqual([{ name: 'Bob', employeeId: '8' }])
+  })
+
+  it('对象原型上的属性名不会被当成列名', () => {
+    expect(parseRosterEntries('name,constructor,工号\nAlice,x,7')).toEqual([{ name: 'Alice', employeeId: '7' }])
+    expect(parseRosterEntries('姓名,toString\n张三,x')).toEqual([{ name: '姓名' }, { name: '张三' }])
+  })
+
+  it('重复的姓名类别名不会覆盖首列姓名或单独触发表头模式', () => {
+    expect(parseRosterEntries('姓名,username,工号\n张三,user42,7')).toEqual([{ name: '张三', employeeId: '7' }])
+    expect(rosterTextHints('姓名,username\n张三,user42').headerMode).toBe(false)
+  })
+
   it('中文表头：姓名、工号、部门', () => {
     expect(parseRosterEntries('姓名,工号,部门\n张伟,A001,研发部\n张伟,A002,市场部')).toEqual([
       { name: '张伟', employeeId: 'A001', department: '研发部' },
@@ -96,6 +117,12 @@ describe('名单解析：表头模式', () => {
 })
 
 describe('名单回写文本：往返', () => {
+  it('名字恰好是列名别名时，回写文本再解析结果不变', () => {
+    // 第一个人放「姓名 + 头像链接」：回写后首行是「姓名,https://…」，两格且第一格是姓名别名，最容易被误判成表头
+    const roster = [{ name: '姓名', avatar: 'https://a.com/a.png' }, '员工姓名', '工号', 'name']
+    expect(parseRosterEntries(rosterEntriesToText(roster))).toEqual(normalizeRoster(roster))
+  })
+
   it('有身份列时输出表头，再解析得到相同数据', () => {
     const roster: RosterEntry[] = [
       { name: '张伟', employeeId: 'A001', department: '研发部' },
@@ -144,5 +171,37 @@ describe('rosterTextHints', () => {
     expect(header.headerMode).toBe(true)
     expect(header.ignoredColumns).toBe(false)
     expect(header.duplicateEmployeeIds).toEqual([])
+  })
+})
+
+describe('导入名单文件：表格表头', () => {
+  it('姓名列不在第一列：工号,员工姓名,所属部门', () => {
+    expect(parseRosterFileText('工号,员工姓名,所属部门\nF01,陈一,"产品,核心组"\nF02,陈二,技术部')).toEqual([
+      { name: '陈一', employeeId: 'F01', department: '产品,核心组' },
+      { name: '陈二', employeeId: 'F02', department: '技术部' },
+    ])
+  })
+
+  it('序号和手机号列被忽略，不会变成参与者', () => {
+    expect(parseRosterFileText('序号,姓名,手机号\n1,张三,13800000000\n2,李四,13900000000')).toEqual([
+      { name: '张三' }, { name: '李四' },
+    ])
+  })
+
+  it('满足粘贴表头规则时与 parseRosterEntries 完全一致（头像列 data URL 取整段）', () => {
+    const text = '姓名,工号,头像\n张三,A1,data:image/png;base64,AA,BB\n李四,A2,不是链接'
+    expect(parseRosterFileText(text)).toEqual(parseRosterEntries(text))
+  })
+
+  it('首行没有姓名类列名的旧格式样本与 parseRosterEntries 完全一致', () => {
+    for (const [label, text] of LEGACY) {
+      if (label.startsWith('首行')) continue // 「姓名」「姓名,职级」开头的两个样本在文件导入时按表头解析
+      expect(parseRosterFileText(text)).toEqual(parseRosterEntries(text))
+    }
+  })
+
+  it('文件第一行是“姓名”或“姓名,职级”时按表头解析', () => {
+    expect(parseRosterFileText('姓名\n张三')).toEqual([{ name: '张三' }])
+    expect(parseRosterFileText('姓名,职级\n张三,P7')).toEqual([{ name: '张三' }])
   })
 })

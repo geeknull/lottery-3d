@@ -329,3 +329,27 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     expect(failingDeps.reload).not.toHaveBeenCalled()
   })
 })
+
+describe('活动文件夹名单表头识别', () => {
+  it('名单首行有姓名列但没有工号部门列时按表头解析，序号和手机号被忽略', async () => {
+    const pkg = await parseEventFolder([
+      { path: 'roster.csv', file: makeFile('roster.csv', '序号,姓名,手机号\n1,张三,13800000000\n2,李四,13900000000') },
+    ], '序号表')
+    expect(pkg.parseErrors).toEqual([])
+    expect(pkg.roster?.map(row => row.entry)).toEqual([{ name: '张三' }, { name: '李四' }])
+  })
+
+  it('名单首行只有姓名和手机号时，表头“姓名”不会变成参与者', async () => {
+    const pkg = await parseEventFolder([
+      { path: 'roster.csv', file: makeFile('roster.csv', '姓名,手机号\n张三,1\n李四,2') },
+    ], '手机号表')
+    expect(pkg.roster?.map(row => row.entry)).toEqual([{ name: '张三' }, { name: '李四' }])
+  })
+
+  it('没有姓名类列名的名单仍按旧格式解析', async () => {
+    const pkg = await parseEventFolder([
+      { path: 'roster.csv', file: makeFile('roster.csv', '张三,研发部\n李四') },
+    ], '旧格式')
+    expect(pkg.roster?.map(row => row.entry)).toEqual([{ name: '张三' }, { name: '李四' }])
+  })
+})
