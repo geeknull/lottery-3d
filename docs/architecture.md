@@ -134,7 +134,7 @@ stateDiagram-v2
   1. **音频**：播放真实自定义音乐或 Web Audio 合成音，浏览器播放成功后仍需现场人员点击确认听到外放声音才标记就绪。
   2. **奖品图与头像**：以最大并发 8 真实加载配置中的 `idb:` 与外链图片（7 秒超时）。
   3. **离线资源**：核对 Service Worker 是否控制当前页面，以及入口页与脚本/样式是否命中 `CacheStorage`（开发服务器会提示未受离线服务控制）；外链图片未缓存时会明确提醒。
-  4. **本地存储**：探针测试 localStorage 可写性、检测 `navigator.storage.persisted()` 与 `estimate()`、核对 `___lottery___` 与 `___lottery_config___` 字符数（阈值 `4_000_000`）及配额占用（阈值 `80%`）。`navigator.storage.persist()` 仅在用户点击「申请持久保存」时调用，不在加载时自动弹窗。
+  4. **本地存储**：探针测试 localStorage 可写性、检测 `navigator.storage.persisted()` 与 `estimate()`、核对 `___lottery___`、`___lottery_config___` 与 `___lottery_rejected___` 字符数（阈值 `4_000_000`）及配额占用（阈值 `80%`）。`navigator.storage.persist()` 仅在用户点击「申请持久保存」时调用，不在加载时自动弹窗。
   5. **双屏连接**：依据真实控制窗心跳状态判定。
 
 ## 发版说明自动化

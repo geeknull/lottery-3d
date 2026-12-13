@@ -488,6 +488,53 @@ describe('replaceProgress 从验证文件恢复后的写入', () => {
     expect(page.prizeList[0]).toEqual(before.prize)
   })
 
+  const earlierBackup = JSON.stringify({ at: 1, reason: 'config-mismatch', raw: '{"旧":"进度"}' })
+
+  it.each([earlierBackup, null])('主存档写入失败时恢复原有备份状态 %s', async earlier => {
+    const backup = await backupOfTwoRounds()
+    const { page, algorithm } = await openPage()
+    algorithm.getRandomCard(page.prizeList[0])
+    if (earlier) localStorage.setItem('___lottery_rejected___', earlier)
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === '___lottery___') throw new DOMException('quota', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    })
+    expect(page.replaceProgress(backup.saved).ok).toBe(false)
+    expect(localStorage.getItem('___lottery_rejected___')).toBe(earlier)
+  })
+
+  it('主存档读回不一致时保留刚写的留底，避免丢失原场次唯一副本', async () => {
+    const backup = await backupOfTwoRounds()
+    const { page, algorithm } = await openPage()
+    algorithm.getRandomCard(page.prizeList[0])
+    const previous = localStorage.getItem('___lottery___')
+    localStorage.setItem('___lottery_rejected___', earlierBackup)
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      setItem.call(this, key, key === '___lottery___' ? value + ' ' : value)
+    })
+    expect(page.replaceProgress(backup.saved).ok).toBe(false)
+    expect(localStorage.getItem('___lottery___')).not.toBe(previous)
+    expect(JSON.parse(localStorage.getItem('___lottery_rejected___')!)).toMatchObject({ reason: 'replaced-by-restore', raw: previous })
+  })
+
+  it('恢复期间另一窗口更新了备份时，写入失败不覆盖它', async () => {
+    const backup = await backupOfTwoRounds()
+    const { page, algorithm } = await openPage()
+    algorithm.getRandomCard(page.prizeList[0])
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === '___lottery___') {
+        setItem.call(this, '___lottery_rejected___', earlierBackup)
+        throw new DOMException('quota', 'QuotaExceededError')
+      }
+      setItem.call(this, key, value)
+    })
+    expect(page.replaceProgress(backup.saved).ok).toBe(false)
+    expect(localStorage.getItem('___lottery_rejected___')).toBe(earlierBackup)
+  })
+
   it('别的窗口先写入更新的进度时拒绝', async () => {
     const backup = await backupOfTwoRounds()
     const { page, algorithm } = await openPage()
