@@ -24,7 +24,7 @@ export function setCountdownEnabled(on: boolean): void {
 export interface CountdownDeps {
   onTick: (n: number) => void // n>0 数字，0=GO，-1=隐藏
   wait: (ms: number) => Promise<void>
-  beep?: (count: number) => void
+  beep?: (count: number, seconds: number) => void
 }
 
 // 倒计时驱动逻辑：从 from 数到 1，再 GO，再隐藏
@@ -33,11 +33,12 @@ export async function runCountdown(from: number, deps: CountdownDeps, signal?: A
     for (let n = from; n >= 1; n--) {
       if (signal?.aborted) return
       deps.onTick(n)
-      deps.beep?.(n)
+      deps.beep?.(n, STEP_MS / 1000)
       await deps.wait(STEP_MS)
     }
     if (signal?.aborted) return
     deps.onTick(0) // GO
+    deps.beep?.(0, GO_MS / 1000)
     await deps.wait(GO_MS)
   } finally {
     deps.onTick(-1) // 隐藏；场景卸载/失败也不会留下数字

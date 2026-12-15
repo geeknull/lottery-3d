@@ -33,10 +33,17 @@ describe('runCountdown', () => {
     expect(ticks).toEqual([3, 2, 1, 0, -1])
   })
 
-  it('每个倒数数字触发一次 beep（GO 与隐藏不发声）', async () => {
-    let beeps = 0
-    await runCountdown(3, { onTick: () => {}, wait: async () => {}, beep: () => beeps++ })
-    expect(beeps).toBe(3)
+  it('每个数字和 GO 都在字幕更新时起拍，隐藏字幕不发声', async () => {
+    const events: string[] = []
+    await runCountdown(3, {
+      onTick: n => events.push('字幕' + n),
+      beep: (n, seconds) => events.push('起拍' + n + '/' + seconds),
+      wait: async ms => { events.push('等待' + ms) },
+    })
+    expect(events).toEqual([
+      '字幕3', '起拍3/0.8', '等待800', '字幕2', '起拍2/0.8', '等待800',
+      '字幕1', '起拍1/0.8', '等待800', '字幕0', '起拍0/0.5', '等待500', '字幕-1',
+    ])
   })
 
   it('每步之间等待（数字之间 + GO 停留）', async () => {

@@ -243,6 +243,36 @@ export function note(
   oscillator(ctx, accent, t, f * (sustained ? 1.004 : 2), length)
 }
 
+// 倒数采用固定的短促击音，即使第一拍的乐器还没解码，字幕也有清晰的起音。
+export function signal(track: Layer, t: number, midi: number, level: number) {
+  const { ctx } = track
+  const hz = 440 * 2 ** ((midi - 69) / 12)
+  for (const [ratio, gain, tail] of [[1, 1, 0.52], [2, 0.45, 0.29], [3.01, 0.21, 0.14]]) {
+    const env = envelope(ctx, t, 0.003, level * gain, 0.055, tail)
+    route(track, env, 0, true)
+    oscillator(ctx, env, t, hz * ratio, 0.06 + tail)
+  }
+}
+
+// 把短噪声从低频扫到高频，在下一次重拍前收掉。
+export function swell(track: Layer, t: number, duration: number, level: number) {
+  const { ctx } = track
+  const end = t + duration
+  const env = envelope(ctx, t, duration * 0.88, level, duration * 0.88, duration * 0.12)
+  route(track, env, 0, false)
+  const pass = ctx.createBiquadFilter()
+  pass.type = 'bandpass'
+  pass.frequency.setValueAtTime(360, t)
+  pass.frequency.exponentialRampToValueAtTime(4600, end)
+  pass.Q.value = 0.8
+  pass.connect(env)
+  const source = ctx.createBufferSource()
+  source.buffer = track.noise
+  source.connect(pass)
+  source.start(t)
+  source.stop(end)
+}
+
 export function beat(track: Layer, kind: 'kick' | 'low' | 'rim' | 'snare' | 'hat' | 'air', time: number, level: number, pan = 0) {
   const { ctx } = track
   const t = Math.max(ctx.currentTime + 0.002, time)

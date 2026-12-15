@@ -4,6 +4,7 @@ const synthState = vi.hoisted(() => ({
   handles: [] as Array<{
     preset: string
     phase: string
+    countdown: ReturnType<typeof vi.fn>
     setPhase: ReturnType<typeof vi.fn>
     setPreset: ReturnType<typeof vi.fn>
     stop: ReturnType<typeof vi.fn>
@@ -30,6 +31,7 @@ vi.mock('./lottery-music-synth', async (importOriginal) => {
       const handle = {
         preset,
         phase,
+        countdown: vi.fn(),
         setPhase: vi.fn((next: string) => { handle.phase = next }),
         setPreset: vi.fn((next: string) => { handle.preset = next }),
         stop: vi.fn(),
@@ -40,6 +42,8 @@ vi.mock('./lottery-music-synth', async (importOriginal) => {
   }
 })
 
+import { playCountdown } from './lottery-countdown'
+import { setSoundEnabled } from './lottery-sound'
 import STATUS from './lottery-status'
 import {
   DEFAULT_MUSIC_PRESET,
@@ -107,7 +111,7 @@ describe('抽奖阶段到音乐阶段映射', () => {
     expect(mapLotteryPhaseToMusic('init')).toBe('idle')
     expect(mapLotteryPhaseToMusic('idle')).toBe('idle')
     expect(mapLotteryPhaseToMusic('transitioning')).toBe('idle')
-    expect(mapLotteryPhaseToMusic('preparing')).toBe('spinning')
+    expect(mapLotteryPhaseToMusic('preparing')).toBe('countdown')
     expect(mapLotteryPhaseToMusic('spinning')).toBe('spinning')
     expect(mapLotteryPhaseToMusic('revealing')).toBe('suspense')
     expect(mapLotteryPhaseToMusic('presenting')).toBe('idle')
@@ -117,7 +121,7 @@ describe('抽奖阶段到音乐阶段映射', () => {
 })
 
 describe('内置动态合成播放与阶段联动', () => {
-  it('准备和滚动共用节拍，揭晓时留悬念，名单定格才庆祝 5.5 秒', async () => {
+  it('倒数和滚动分别起拍，揭晓时留悬念，名单定格才庆祝 5.5 秒', async () => {
     setMusicPreset('neon-party')
     await startMusic()
     expect(isMusicPlaying()).toBe(true)
@@ -128,20 +132,37 @@ describe('内置动态合成播放与阶段联动', () => {
     expect(handle.phase).toBe('idle')
 
     STATUS.setPhase('preparing')
-    expect(handle.setPhase).toHaveBeenCalledWith('spinning')
+    expect(handle.setPhase).toHaveBeenCalledWith('countdown')
+    expect(handle.countdown).not.toHaveBeenCalled()
 
     STATUS.setPhase('spinning')
-    expect(handle.setPhase).toHaveBeenCalledTimes(1)
+    expect(handle.setPhase).toHaveBeenCalledTimes(2)
 
     STATUS.setPhase('revealing')
     vi.advanceTimersByTime(6000)
-    expect(handle.setPhase.mock.calls).toEqual([['spinning'], ['suspense']])
+    expect(handle.setPhase.mock.calls).toEqual([['countdown'], ['spinning'], ['suspense']])
 
     STATUS.setPhase('presenting')
     vi.advanceTimersByTime(5499)
     expect(handle.phase).toBe('reveal')
     vi.advanceTimersByTime(1)
-    expect(handle.setPhase.mock.calls).toEqual([['spinning'], ['suspense'], ['reveal'], ['idle']])
+    expect(handle.setPhase.mock.calls).toEqual([['countdown'], ['spinning'], ['suspense'], ['reveal'], ['idle']])
+  })
+
+  it('关闭独立音效后内置配乐仍与真实字幕同步，切入滚动前不偷跑', async () => {
+    setSoundEnabled(false)
+    await startMusic()
+    STATUS.setPhase('preparing')
+    const handle = synthState.handles[0]
+    await vi.advanceTimersByTimeAsync(900)
+    expect(handle.countdown).not.toHaveBeenCalled()
+    const running = playCountdown()
+    await vi.advanceTimersByTimeAsync(2900)
+    await running
+    expect(handle.countdown.mock.calls).toEqual([[3, 0.8], [2, 0.8], [1, 0.8], [0, 0.5]])
+    expect(handle.phase).toBe('countdown')
+    STATUS.setPhase('spinning')
+    expect(handle.phase).toBe('spinning')
   })
 
   it('停抽校验失败或演出被卸载时不会庆祝', async () => {

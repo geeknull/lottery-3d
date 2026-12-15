@@ -66,7 +66,8 @@ export function setMusicPreset(preset: MusicPresetId): void {
 
 // 停止时先锁定 revealing，奖池校验可能失败。只有揭晓后首次定格才播放庆祝段。
 export function mapLotteryPhaseToMusic(phase: LotteryPhase, previous?: LotteryPhase): MusicPhase {
-  if (phase === 'preparing' || phase === 'spinning') return 'spinning'
+  if (phase === 'preparing') return 'countdown'
+  if (phase === 'spinning') return 'spinning'
   if (phase === 'revealing') return 'suspense'
   if (phase === 'presenting' && previous === 'revealing') return 'reveal'
   return 'idle'
@@ -78,6 +79,11 @@ export function isMusicPlaying(): boolean {
 
 export function isBuiltinMusicPlaying(): boolean {
   return playing && synth !== null
+}
+
+// 直接跟随字幕起拍，避免预先按时钟猜测舞台准备耗时。
+export function playMusicCount(count: number, seconds: number) {
+  synth?.countdown(count, seconds)
 }
 
 function attachStatusToSynth(handle: DynamicSynthHandle, initial: LotteryPhase): () => void {

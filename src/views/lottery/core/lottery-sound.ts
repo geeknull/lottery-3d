@@ -1,6 +1,7 @@
 // 默认只开音效。无配乐时用一段短小的节奏和终止句，开启音乐后让出主旋律。
 import { beat, createStudio, layer, note, retire, type Layer, type Studio } from './lottery-audio-core'
-import { getMusicPreset, isBuiltinMusicPlaying, isMusicPlaying, type MusicPresetId } from './lottery-music'
+import { getMusicPreset, isBuiltinMusicPlaying, isMusicPlaying, playMusicCount, subscribeMusic, type MusicPresetId } from './lottery-music'
+import { countIn, roll, rollUnit } from './lottery-roll'
 import STATUS from './lottery-status'
 
 export const SOUND_KEY = '___lottery_sound___'
@@ -8,6 +9,7 @@ const listeners = new Set<() => void>()
 let studio: Studio | null = null
 let track: Layer | null = null
 let timer: number | undefined
+let detachMusic: (() => void) | undefined
 
 export function subscribeSound(listener: () => void): () => void {
   listeners.add(listener)
@@ -28,7 +30,7 @@ export function setSoundEnabled(on: boolean): void {
   } catch { /* 存储受限时保留原行为 */ }
   if (!on) {
     silence()
-  } else if (STATUS.getPhase() === 'spinning' && timer === undefined) startSpinTicks()
+  } else if (STATUS.getPhase() === 'spinning' && !detachMusic) startSpinTicks()
   listeners.forEach(fn => fn())
 }
 
@@ -39,8 +41,7 @@ export function toggleSound(): boolean {
 }
 
 function silence() {
-  window.clearTimeout(timer)
-  timer = undefined
+  stopSpinTicks()
   studio?.close()
   studio = null
   track = null
@@ -62,51 +63,35 @@ function cue(play: (voice: Layer, t: number, preset: MusicPresetId) => void) {
   } catch { /* 音频设备不可用不阻断抽奖 */ }
 }
 
-export function playTick(count = 3): void {
+export function playTick(count = 3, span = 0.8): void {
+  // 内置配乐独立响应字幕，关闭音效也能听到配乐倒数。外部音乐只加无调性重音。
+  if (isBuiltinMusicPlaying()) return playMusicCount(count, span)
   cue((v, t, preset) => {
-    const level = isMusicPlaying() ? 0.52 : 1
-    beat(v, 'low', t, 0.30 * level)
-    if (isMusicPlaying()) beat(v, 'rim', t, 0.27)
-    else {
-      const base = preset === 'neon-party' ? 60 : 62
-      const midi = base + (count === 3 ? 0 : count === 2 ? 4 : 7)
-      note(v, 'keys', t, midi, 0.13, 0.45)
-      note(v, 'keys', t + 0.014, midi + 12, 0.095, 0.18, 0.15)
+    if (!isMusicPlaying()) {
+      v.output.gain.value = 0.88
+      countIn(v, t, preset, count, span)
+    } else {
+      beat(v, 'low', t, 0.19)
+      beat(v, count ? 'rim' : 'snare', t, 0.28)
     }
   })
 }
 
-function drumRoll(v: Layer, t: number, preset: MusicPresetId, step: number) {
-  // 内置乐曲已有完整鼓组，自定义音乐的拍速未知，只在开抽时做一次过渡。
-  if (isMusicPlaying()) {
-    if (step === 0) beat(v, 'air', t, 0.052)
-    return
-  }
-  const s = step % 8
-  const bar = Math.floor(step / 8)
-  if (s === 0 || s === 3 || s === 4 || s === 6) {
-    beat(v, preset === 'neon-party' ? 'kick' : 'low', t, s === 0 || s === 4 ? 0.25 : 0.14)
-  }
-  if (s === 2 || s === 7) beat(v, 'rim', t, 0.18, 0.15)
-  if (s === 0) note(v, 'drum', t, 64, 0.49, 0.41)
-  if (preset === 'game-show') {
-    const pulse = bar % 2 ? [45, 52, 57, 62, 45, 57, 64, 62] : [47, 54, 59, 62, 47, 59, 66, 62]
-    if (s % 4 === 0) note(v, 'short', t, pulse[s], 0.13, 0.18, -0.12)
-    if (s === 0 || s === 4) note(v, 'bass', t, pulse[s] - 12, 0.22, 0.32)
-    note(v, s % 2 ? 'harp' : 'mallet', t, pulse[s] + (s % 4 === 0 ? 12 : 0), 0.17, s % 2 ? 0.23 : 0.32, 0.12)
-    if (s === 0) note(v, 'strings', t, bar % 2 ? 64 : 66, 1.24, 0.13)
-  } else if (preset === 'neon-party') {
-    note(v, 'bass', t, [38, 50, 45, 50, 38, 48, 45, 48][s], 0.09, s % 2 ? 0.16 : 0.28)
-    if (s % 2) beat(v, 'hat', t, 0.12, -0.21)
-  } else {
-    note(v, 'harp', t, [50, 57, 62, 66, 57, 62, 69, 66][s], 0.24, 0.34, s % 2 ? 0.2 : -0.2)
-    if (s === 2 || s === 6) beat(v, 'low', t + 0.105, 0.11)
-  }
-}
-
 export function startSpinTicks(): void {
   stopSpinTicks()
+  if (!isSoundEnabled()) return
+  // 只有独立音效需要滚动节拍。配乐开关变化时交接，避免同时运行两套鼓点。
+  function sync() {
+    if (isMusicPlaying()) endRoll()
+    else if (timer === undefined) startRoll()
+  }
+  detachMusic = subscribeMusic(sync)
+  sync()
+}
+
+function startRoll() {
   cue((v, start) => {
+    v.output.gain.value = 0.82
     let step = 0
     let next = start
     function pulse() {
@@ -120,8 +105,10 @@ export function startSpinTicks(): void {
         // 依据音频时钟修正定时误差。后台恢复时不补打积压的鼓点。
         if (next < now || next > now + 0.1) next = now + 0.012
         if (!isSoundEnabled()) return
-        drumRoll(v, next, getMusicPreset(), step)
-        const interval = Math.max(0.204, 0.265 - 0.003 * step++)
+        const preset = getMusicPreset()
+        const interval = rollUnit(step, preset)
+        roll(v, next, preset, step, interval, false)
+        step++
         next += interval
         timer = window.setTimeout(pulse, (next - now - 0.045) * 1000)
       } catch { /* 非关键音频失败不影响抽奖 */ }
@@ -131,7 +118,12 @@ export function startSpinTicks(): void {
 }
 
 export function stopSpinTicks(): void {
-  if (timer === undefined) return
+  detachMusic?.()
+  detachMusic = undefined
+  endRoll()
+}
+
+function endRoll() {
   window.clearTimeout(timer)
   timer = undefined
   if (track) {
