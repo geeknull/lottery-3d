@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
 import lotteryConfig from '../core/lottery-config'
+import STATUS from '../core/lottery-status'
+import { ownsShowcaseLayout } from '../core/lottery-showcase'
 import {
   clearUserConfig, configHash, loadUserConfig, parseRosterText, parseRosterEntries, parseRosterFileText, rosterTextHints, hasRosterIdentity,
   rosterEntriesToText, decodeTextFile, parseConfigJson, exportConfigFile, exportWinnersCsv, exportRejectedProgress,
@@ -42,6 +44,7 @@ import './lottery-config-panel.scss'
 
 interface Props {
   onClose: () => void
+  controlConnected?: boolean
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -53,7 +56,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
   })
 }
 
-export default function LotteryConfigPanel({ onClose }: Props) {
+export default function LotteryConfigPanel({ onClose, controlConnected = false }: Props) {
+  const controlConnectedRef = useRef(controlConnected)
+  useEffect(() => { controlConnectedRef.current = controlConnected }, [controlConnected])
   const [folderImportPkg, setFolderImportPkg] = useState<ParsedFolderPackage | null>(null)
   const [showSkillDialog, setShowSkillDialog] = useState(false)
   const [folderDragging, setFolderDragging] = useState(false)
@@ -319,11 +324,30 @@ export default function LotteryConfigPanel({ onClose }: Props) {
     toast('配置已载入面板，请检查后点「保存并应用」生效')
   }
 
-  async function handleResetProgress() {
-    if (await appConfirm('重置所有抽奖进度？已抽中奖名单与历史将清空，但保留当前配置。此操作不可恢复。', { confirmText: '重置进度' })) {
-      lotteryConfig.clearLocalStorage()
-      location.reload()
+  function canReset() {
+    if (controlConnectedRef.current) {
+      toast('请先退出双屏控制，再重置')
+      return false
     }
+    if (!STATUS.isWait() && !ownsShowcaseLayout()) {
+      toast('请等待当前抽奖或舞台切换结束后再重置')
+      return false
+    }
+    return !lotteryConfig.isProgressStale()
+  }
+
+  async function handleResetProgress() {
+    if (!canReset()) return
+    const confirmed = await appConfirm(
+      `重置抽奖进度？\n本场已有 ${lotteryConfig.cardListWinAll.length} 人中奖。重置会清空中奖记录和抽奖历史。\n已保存的活动配置、舞台外观和音乐会保留。`,
+      { confirmText: '重置进度', destructive: true, warning: '此操作无法撤销。已发布的公证卡将失效，未保存的修改会丢失。' },
+    )
+    if (!confirmed || !canReset()) return
+    if (!lotteryConfig.clearLocalStorage()) {
+      toast('未能清空抽奖进度，请检查浏览器存储权限后重试', 7000)
+      return
+    }
+    location.reload()
   }
 
   async function handleRestoreDefaults() {
@@ -611,7 +635,7 @@ export default function LotteryConfigPanel({ onClose }: Props) {
             <input ref={configFileRef} type="file" accept=".json" hidden onChange={handleConfigFile} />
             <button type="button" onClick={() => exportWinnersCsv(lotteryConfig.prizeList, lotteryConfig.cardList)}>导出中奖名单 CSV</button>
             {rejectedProgress && <button type="button" onClick={() => exportRejectedProgress(rejectedProgress)}>导出未恢复的旧进度</button>}
-            <button type="button" className="danger" onClick={handleResetProgress}>重置抽奖进度</button>
+            <button type="button" className="danger" disabled={saving || folderParsing} onClick={handleResetProgress}>重置抽奖进度</button>
             <button type="button" onClick={handleRestoreDefaults}>恢复默认配置</button>
           </div>
         </footer>

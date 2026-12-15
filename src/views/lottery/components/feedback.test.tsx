@@ -30,6 +30,24 @@ describe('toast', () => {
 })
 
 describe('appConfirm', () => {
+  it('危险操作聚焦取消，Tab 在确认框内循环，Escape 取消并还原焦点', async () => {
+    render(<><button>操作入口</button><FeedbackHost /></>)
+    const trigger = screen.getByText('操作入口')
+    trigger.focus()
+    let result: Promise<boolean>
+    act(() => { result = appConfirm('清空记录？', { destructive: true }) })
+    const cancel = screen.getByText('取消')
+    const confirm = screen.getByText('确定')
+    expect(document.activeElement).toBe(cancel)
+    fireEvent.keyDown(cancel, { key: 'Tab' })
+    expect(document.activeElement).toBe(confirm)
+    fireEvent.keyDown(confirm, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(cancel)
+    fireEvent.keyDown(cancel, { key: 'Escape' })
+    await expect(result!).resolves.toBe(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('点「确定」resolve true 并关闭对话框', async () => {
     render(<FeedbackHost />)
     let result: Promise<boolean>

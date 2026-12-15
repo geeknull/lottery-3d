@@ -39,7 +39,7 @@ export interface LotteryConfig {
   getLocalStorage(): void;
   getRejectedProgress(): string | null; // 最近一次无法恢复的旧进度备份（JSON 文本），没有时为 null
   takeRejectedNotice(): boolean; // 本次启动有旧进度被拒绝时返回 true，只返回一次
-  clearLocalStorage(): void;
+  clearLocalStorage(): boolean; // 成功后当前场次只读，调用方须刷新
   // 用已通过 planProgressRestore 的存档替换正式进度。失败时存储和内存都不变；成功后由调用方刷新页面。
   replaceProgress(saved: SavedProgress): { ok: true } | { ok: false; reason: string };
 }
@@ -370,11 +370,16 @@ const lotteryConfig: LotteryConfig = {
     return { ok: true };
   },
   clearLocalStorage() {
-    if (rehearsal) return;
+    if (rehearsal || checkProgressStale()) return false;
     try {
       localStorage.removeItem(localStorageKey);
-      knownRevision = 0;
-    } catch { /* 未清除时保留原有版本，避免错误重置多窗口检查 */ }
+      if (localStorage.getItem(localStorageKey) !== null) return false;
+      // 刷新前仍可能有异步公证计算回调，不能把上一场的记录写回去。
+      progressStale = true;
+      return true;
+    } catch {
+      return false;
+    }
   },
 };
 

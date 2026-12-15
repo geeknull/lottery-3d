@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import './feedback.scss'
 
 // 界面内的轻提示与确认对话框，替代原生 alert/confirm。
@@ -12,6 +12,7 @@ interface ToastItem {
 interface ConfirmState {
   message: string
   warning?: string
+  destructive?: boolean
   confirmText: string
   cancelText: string
   resolve: (ok: boolean) => void
@@ -21,6 +22,7 @@ export interface ConfirmOptions {
   confirmText?: string
   cancelText?: string
   warning?: string // 红字提醒（如会替换已有结果），显示在正文下面
+  destructive?: boolean // 不可逆的操作放在取消右侧，与上一步的「继续」错开
 }
 
 interface HostApi {
@@ -44,7 +46,7 @@ export function appConfirm(message: string, options: ConfirmOptions = {}): Promi
     return Promise.resolve(window.confirm(warning ? `${message}\n\n${warning}` : message)) // Host 未挂载时兜底
   }
   return new Promise<boolean>(resolve => {
-    hostApi!.showConfirm({ message, warning, confirmText, cancelText, resolve })
+    hostApi!.showConfirm({ message, warning, confirmText, cancelText, destructive: options.destructive, resolve })
   })
 }
 
@@ -53,6 +55,18 @@ let toastSeed = 0
 export function FeedbackHost() {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  // 两次确认可能复用同一个节点，每一步都重新聚焦取消，避免按住回车直接清空。
+  useLayoutEffect(() => {
+    if (!confirmState) return
+    const previous = document.activeElement
+    cancelRef.current?.focus()
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
+    }
+  }, [confirmState])
 
   useEffect(() => {
     hostApi = {
@@ -77,6 +91,18 @@ export function FeedbackHost() {
     setConfirmState(null)
   }
 
+  function handleKeyDown(event: React.KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      // 「仅引用」等选项也会触发操作，不能当作取消。
+      if (confirmState?.cancelText === '取消') closeConfirm(false)
+    } else if (event.key === 'Tab') {
+      event.preventDefault()
+      const next = document.activeElement === cancelRef.current ? confirmRef : cancelRef
+      next.current?.focus()
+    }
+  }
+
   return (
     <div className="feedback-host">
       {toasts.length > 0 && (
@@ -88,12 +114,12 @@ export function FeedbackHost() {
       )}
       {confirmState && (
         <div className="confirm-mask">
-          <div className="confirm-dialog">
-            <p className="confirm-message">{confirmState.message}</p>
+          <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-message" onKeyDown={handleKeyDown}>
+            <p className="confirm-message" id="confirm-message">{confirmState.message}</p>
             {confirmState.warning && <p className="confirm-warning" role="alert">{confirmState.warning}</p>}
-            <div className="confirm-btns">
-              <button className="primary" onClick={() => closeConfirm(true)}>{confirmState.confirmText}</button>
-              <button onClick={() => closeConfirm(false)}>{confirmState.cancelText}</button>
+            <div className={'confirm-btns' + (confirmState.destructive ? ' destructive' : '')}>
+              <button ref={confirmRef} type="button" className="primary" onClick={() => closeConfirm(true)}>{confirmState.confirmText}</button>
+              <button ref={cancelRef} type="button" onClick={() => closeConfirm(false)}>{confirmState.cancelText}</button>
             </div>
           </div>
         </div>
