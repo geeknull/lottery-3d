@@ -4,11 +4,11 @@
 
 **开源抽奖大屏** · 12 套舞台 · 离线可用
 
-**[试抽一轮](https://lottery.geeknull.cn/?mode=rehearsal)** · [正式抽奖](https://lottery.geeknull.cn/) · [现场指南](docs/event-guide.md) · [开发](#本地运行)
+**[试抽一轮](https://lottery.geeknull.cn/?mode=rehearsal)** · [正式抽奖](https://lottery.geeknull.cn/) · [指南](docs/event-guide.md) · [开发](#本地运行)
 
 [![恒星日冕舞台，三等奖每轮抽取 10 位。点击进入独立彩排](docs/images/hero-stage.jpg)](https://lottery.geeknull.cn/?mode=rehearsal)
 
-按 <kbd>空格</kbd> 开始，滚动后再按一次揭晓。<br>
+按 <kbd>空格</kbd> 开始，滚动后再按一次。<br>
 彩排与正式场共用外观，进度独立。
 
 </div>
@@ -72,7 +72,7 @@ pnpm dev
 
 打开 [localhost:8080](http://localhost:8080/)。运行 `pnpm build` 生成 `dist/`，通过 [HTTP 服务预览](docs/event-guide.md#本地离线构建预览)。
 
-[架构](docs/architecture.md) · [性能基准](docs/performance/README.md) · [开发测试](AGENTS.md) · [文档目录](docs/README.md)
+[架构](docs/architecture.md) · [性能](docs/performance/README.md) · [开发测试](AGENTS.md) · [文档目录](docs/README.md)
 
 ---
 
