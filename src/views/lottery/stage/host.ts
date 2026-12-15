@@ -15,8 +15,8 @@ import { bindStage, currentStage, original, registerStageLoader } from './driver
 import { loadPainter } from './registry'
 
 const themes: Record<SceneId, ThemeId> = {
-  corona: 'obsidian', mobius: 'slate', lantern: 'obsidian', landscape: 'paper', corridor: 'classic',
-  newspaper: 'paper', 'photo-wall': 'slate', fireworks: 'cyan', 'double-helix': 'violet',
+  corona: 'obsidian', mobius: 'festive', lantern: 'obsidian', landscape: 'paper', corridor: 'classic',
+  newspaper: 'paper', 'photo-wall': 'slate', fireworks: 'cyan', 'double-helix': 'obsidian',
   'golden-fan': 'crimson', original: 'classic', evolution: 'classic',
 }
 

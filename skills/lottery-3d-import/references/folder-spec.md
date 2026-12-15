@@ -31,7 +31,7 @@
 | `musicFile` | 目录内相对路径，如 `music/opening.mp3` | 否 |
 | `clearCustomMusic` | `true` 时清除已有自定义音乐并回到内置动态曲风 | 否 |
 
-舞台 ID 可选 `corona`（恒星日冕）、`evolution`（星光名片）、`mobius`（莫比乌斯环）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`photo-wall`（全员合影）、`fireworks`（海港焰火）、`double-helix`（声浪双螺旋）、`golden-fan`（金扇）、`original`（原版）。
+舞台 ID 可选 `corona`（恒星日冕）、`evolution`（星光名片）、`mobius`（剧院启幕）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`photo-wall`（全员合影）、`fireworks`（海港焰火）、`double-helix`（万人现场）、`golden-fan`（金扇）、`original`（原版）。
 
 使用 `build --scene corona --scene-by-prize '{"特等奖":"fireworks"}'` 时，特等奖优先使用海港焰火，其余奖项使用恒星日冕。奖项 ID 通常为奖项名，重名时按原顺序加 `-2`、`-3` 等后缀并跳过已用 ID。未附奖项表时由浏览器在预览中核对已有奖项。即使加 `--merge`，指定 `--scene-by-prize` 也会替换整份奖项舞台设置，传 `'{}'` 可清空，省略则保留。
 
