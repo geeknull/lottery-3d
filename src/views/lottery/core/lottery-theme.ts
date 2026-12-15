@@ -253,7 +253,8 @@ export function getThemeMeta(id?: ThemeId): ThemeMeta {
 }
 
 let sceneTheme: ThemeId = DEFAULT_THEME
-let unsavedTheme: ThemeId | undefined
+// undefined 表示读取存储，null 表示删除手选配色失败后仅在当前窗口跟随场景。
+let unsavedTheme: ThemeId | null | undefined
 
 // 有手动选择时始终尊重用户的主题，场景推荐色只作为未配置时的默认值。
 export function syncSceneTheme(id: ThemeId) {
@@ -264,14 +265,23 @@ export function syncSceneTheme(id: ThemeId) {
   listeners.forEach(fn => fn())
 }
 
-export function loadTheme(): ThemeId {
-  if (unsavedTheme) return unsavedTheme
+function manualTheme(): ThemeId | null {
+  if (unsavedTheme !== undefined) return unsavedTheme
   try {
     const saved = localStorage.getItem(THEME_KEY)
-    return isThemeId(saved) ? saved : sceneTheme
+    return isThemeId(saved) ? saved : null
   } catch {
-    return sceneTheme
+    return null
   }
+}
+
+export function loadTheme(): ThemeId {
+  return manualTheme() ?? sceneTheme
+}
+
+// 手选了与场景相同的预设也属于固定配色，不能只比较当前主题 ID。
+export function isFollowingSceneTheme(): boolean {
+  return manualTheme() === null && countCustomColors(currentCustomColors) === 0
 }
 
 export function loadCustomColors(): CustomColors {
@@ -348,20 +358,29 @@ function syncDocumentTheme(id: ThemeId, colors: CustomColors = currentCustomColo
   document.documentElement.style.colorScheme = effectiveScheme
 }
 
-// 切换到任意预设主题时，同时清空已叠加的自定义三色槽，避免用户调乱后无法一键回到干净预设
-export function applyTheme(id: ThemeId): void {
-  if (countCustomColors(currentCustomColors) > 0) {
+// 选择预设或恢复跟随时一次性清掉自定义色槽，只通知一次订阅者。
+function setThemePreference(id: ThemeId | null): void {
+  if (id === null || countCustomColors(currentCustomColors) > 0) {
     currentCustomColors = {}
     try {
       localStorage.removeItem(CUSTOM_COLORS_KEY)
     } catch { /* 静默 */ }
   }
-  syncDocumentTheme(id, currentCustomColors)
+  syncDocumentTheme(id ?? sceneTheme)
   try {
-    localStorage.setItem(THEME_KEY, id)
+    if (id === null) localStorage.removeItem(THEME_KEY)
+    else localStorage.setItem(THEME_KEY, id)
     unsavedTheme = undefined
   } catch { unsavedTheme = id }
   listeners.forEach(fn => fn())
+}
+
+export function applyTheme(id: ThemeId): void {
+  setThemePreference(id)
+}
+
+export function followSceneTheme(): void {
+  setThemePreference(null)
 }
 
 // 增量更新自定义三色槽（舞台底色 / 强调色 / 中奖卡色），传入 null 表示该槽位恢复主题默认；不清空抽奖进度，不参与 configHash
