@@ -63,7 +63,24 @@ export function FeedbackHost() {
     if (!confirmState) return
     const previous = document.activeElement
     cancelRef.current?.focus()
+    // 点击说明文字后焦点可能离开弹窗，此时仍要拦住 Tab 和 Escape。
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        // 「仅引用」等选项也会触发操作，不能当作取消。
+        if (confirmState?.cancelText === '取消') {
+          confirmState.resolve(false)
+          setConfirmState(null)
+        }
+      } else if (event.key === 'Tab') {
+        event.preventDefault()
+        const next = document.activeElement === cancelRef.current ? confirmRef : cancelRef
+        next.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
+      document.removeEventListener('keydown', onKeyDown, true)
       if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
   }, [confirmState])
@@ -91,18 +108,6 @@ export function FeedbackHost() {
     setConfirmState(null)
   }
 
-  function handleKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      // 「仅引用」等选项也会触发操作，不能当作取消。
-      if (confirmState?.cancelText === '取消') closeConfirm(false)
-    } else if (event.key === 'Tab') {
-      event.preventDefault()
-      const next = document.activeElement === cancelRef.current ? confirmRef : cancelRef
-      next.current?.focus()
-    }
-  }
-
   return (
     <div className="feedback-host">
       {toasts.length > 0 && (
@@ -114,7 +119,7 @@ export function FeedbackHost() {
       )}
       {confirmState && (
         <div className="confirm-mask">
-          <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-message" onKeyDown={handleKeyDown}>
+          <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-message">
             <p className="confirm-message" id="confirm-message">{confirmState.message}</p>
             {confirmState.warning && <p className="confirm-warning" role="alert">{confirmState.warning}</p>}
             <div className={'confirm-btns' + (confirmState.destructive ? ' destructive' : '')}>

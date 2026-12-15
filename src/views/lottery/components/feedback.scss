@@ -62,6 +62,7 @@
   box-shadow: var(--shadow-panel), inset 0 1px 0 var(--surface-highlight);
 
   .confirm-message {
+    overflow-wrap: anywhere;
     text-wrap: balance;
     font-size: 15px;
     line-height: 1.65;

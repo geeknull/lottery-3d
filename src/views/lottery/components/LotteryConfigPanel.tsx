@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
-import lotteryConfig from '../core/lottery-config'
+import lotteryConfig, { isActivityStale } from '../core/lottery-config'
 import STATUS from '../core/lottery-status'
 import { ownsShowcaseLayout } from '../core/lottery-showcase'
+import { restoreFactorySettings } from '../core/factory-reset'
 import {
-  clearUserConfig, configHash, loadUserConfig, parseRosterText, parseRosterEntries, parseRosterFileText, rosterTextHints, hasRosterIdentity,
+  configHash, loadUserConfig, parseRosterText, parseRosterEntries, parseRosterFileText, rosterTextHints, hasRosterIdentity,
   rosterEntriesToText, decodeTextFile, parseConfigJson, exportConfigFile, exportWinnersCsv, exportRejectedProgress,
   PERF_WARN_ROSTER,
 } from '../core/config-store'
@@ -63,9 +64,8 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
   const [showSkillDialog, setShowSkillDialog] = useState(false)
   const [folderDragging, setFolderDragging] = useState(false)
   const [folderParsing, setFolderParsing] = useState(false)
-  useOnEscape(() => {
-    if (!folderImportPkg && !showSkillDialog) onClose()
-  })
+  const [factoryStatus, setFactoryStatus] = useState<'pending' | string[] | null>(null)
+  const [writingMedia, setWritingMedia] = useState(false)
   // 初始值取当前生效的配置（用户配置或内置默认）
   const [title, setTitle] = useState(lotteryConfig.headerTitle)
   const [prizes, setPrizes] = useState<PrizeConfig[]>(() =>
@@ -84,6 +84,10 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
   const musicPreset = useSyncExternalStore(subscribeMusic, getMusicPreset)
   const musicPlaying = useSyncExternalStore(subscribeMusic, isMusicPlaying)
   const [saving, setSaving] = useState(false)
+  const resetDisabled = saving || folderParsing || writingMedia
+  useOnEscape(() => {
+    if (!folderImportPkg && !showSkillDialog && !factoryStatus && !resetDisabled) onClose()
+  })
   const [avatarStyle, setAvatarStyle] = useState(() => loadUserConfig()?.avatarStyle ?? DEFAULT_AVATAR_STYLE)
   const [avatarAutoDowngrade, setAvatarAutoDowngrade] = useState(() => loadUserConfig()?.avatarAutoDowngrade ?? false)
   const rosterFileRef = useRef<HTMLInputElement>(null)
@@ -160,6 +164,17 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
   async function handleExportConfig() {
     const cfg = buildConfig()
     if (!cfg) return
+    setWritingMedia(true)
+    try {
+      await exportConfig(cfg)
+    } catch {
+      toast('配置导出失败，请检查图片和浏览器存储权限后重试')
+    } finally {
+      setWritingMedia(false)
+    }
+  }
+
+  async function exportConfig(cfg: UserLotteryConfig) {
     const persisted = await persistConfigImages(cfg) // 统一成 idb 引用形态
     const hasImg = collectConfigImageRefs(persisted).length > 0
     if (!hasImg) {
@@ -177,6 +192,7 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    setWritingMedia(true)
     try {
       await putMusic(await readFileAsDataUrl(file))
       setCustomMusic(true)
@@ -184,14 +200,23 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
       toast('背景音乐已更新，点右上角音乐按钮播放')
     } catch {
       toast('音乐保存失败：文件可能过大或本地存储已满')
+    } finally {
+      setWritingMedia(false)
     }
   }
 
   async function handleClearMusic() {
-    await clearMusic()
-    setCustomMusic(false)
-    await refreshMusicSource()
-    toast('已恢复内置合成音乐')
+    setWritingMedia(true)
+    try {
+      await clearMusic()
+      setCustomMusic(false)
+      await refreshMusicSource()
+      toast('已恢复内置合成音乐')
+    } catch {
+      toast('音乐清除失败，请检查浏览器存储权限后重试')
+    } finally {
+      setWritingMedia(false)
+    }
   }
 
   function handleSelectMusicPreset(preset: MusicPresetId) {
@@ -333,7 +358,7 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
       toast('请等待当前抽奖或舞台切换结束后再重置')
       return false
     }
-    return !lotteryConfig.isProgressStale()
+    return !isActivityStale()
   }
 
   async function handleResetProgress() {
@@ -350,10 +375,29 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
     location.reload()
   }
 
-  async function handleRestoreDefaults() {
-    if (!(await appConfirm('恢复内置默认配置并清空抽奖进度，确定吗？', { confirmText: '恢复默认' }))) return
-    clearUserConfig()
-    lotteryConfig.clearLocalStorage()
+  async function handleFactoryReset() {
+    if (!canReset()) return
+    const proceed = await appConfirm(
+      '恢复出厂设置？\n将清空当前浏览器在本站保存的活动配置、名单、中奖记录、旧进度备份、图片、音乐和全部偏好。',
+      { confirmText: '继续', warning: '请先导出需要保留的配置、中奖名单和验证文件。' },
+    )
+    if (!proceed || !canReset()) return
+    const confirmed = await appConfirm(
+      `确认清空「${lotteryConfig.headerTitle}」的全部本地数据？\n清空后将重新载入内置示例和恒星日冕场景。`,
+      { confirmText: '确认清空', destructive: true, warning: '此操作无法撤销。已下载的文件和离线程序会保留。' },
+    )
+    if (!confirmed || !canReset()) return
+    setFactoryStatus('pending')
+    const result = await restoreFactorySettings()
+    if (result.status === 'blocked') {
+      setFactoryStatus(null)
+      toast('未能清空抽奖进度，已停止恢复出厂设置。请检查浏览器存储权限后重试', 7000)
+      return
+    }
+    if (result.status === 'partial') {
+      setFactoryStatus(result.failed)
+      return
+    }
     location.reload()
   }
 
@@ -366,16 +410,34 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
     ? (sampleEntry.employeeId ?? sampleEntry.department ?? '')
     : ''
 
+  if (factoryStatus) {
+    return (
+      <div className="lottery-config-panel">
+        <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-label="恢复出厂设置">
+          {factoryStatus === 'pending' ? <p role="status">正在清除本地数据…</p> : (
+            <>
+              <p className="confirm-message">抽奖进度已清空，部分数据未能清除。</p>
+              <p className="confirm-warning">请检查浏览器存储权限，刷新后再试。未清除的项目包括{factoryStatus.join('、')}。</p>
+              <div className="confirm-btns">
+                <button type="button" className="primary" onClick={() => location.reload()}>刷新页面</button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <>
-      <div className="lottery-config-panel" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="lottery-config-panel" onClick={e => { if (!resetDisabled && e.target === e.currentTarget) onClose() }}>
       <div className="config-shell" role="dialog" aria-modal="true" aria-label="抽奖配置">
         <header className="config-header">
           <div>
             <h2 className="panel-title">活动配置</h2>
             <p className="field-hint config-subtitle">标题、名单与奖项规则需保存后生效（改动会重置进度）；图片、头像风格与揭晓节奏不清空进度。</p>
           </div>
-          <button type="button" className="close-btn" aria-label="关闭" onClick={onClose}>✖</button>
+          <button type="button" className="close-btn" aria-label="关闭" disabled={resetDisabled} onClick={onClose}>✖</button>
         </header>
 
         <div className="config-layout">
@@ -477,10 +539,10 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
                 <button type="button" onClick={() => void toggleMusic()}>
                   {musicPlaying ? '暂停音乐' : '试听当前音乐'}
                 </button>
-                <button type="button" onClick={() => musicFileRef.current?.click()}>上传背景音乐</button>
+                <button type="button" disabled={writingMedia} onClick={() => musicFileRef.current?.click()}>上传背景音乐</button>
                 <input ref={musicFileRef} type="file" accept="audio/*" hidden onChange={handleMusicFile} />
                 {customMusic
-                  ? <button type="button" onClick={handleClearMusic}>恢复内置合成音乐</button>
+                  ? <button type="button" disabled={writingMedia} onClick={handleClearMusic}>恢复内置合成音乐</button>
                   : <span className="inline-status">当前：内置合成音乐（{MUSIC_PRESETS.find(p => p.id === musicPreset)?.name}）</span>}
               </div>
               {customMusic && (
@@ -609,6 +671,13 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
                 <input ref={rosterFileRef} type="file" accept=".txt,.csv,.xlsx" hidden onChange={handleRosterFile} />
               </div>
             </section>
+            <section className="factory-reset" aria-label="危险操作">
+              <div>
+                <h3>危险操作</h3>
+                <p>清空本站的活动、抽奖记录、图片、音乐和偏好。仅需重抽时，请用「重置抽奖进度」。</p>
+              </div>
+              <button type="button" disabled={resetDisabled} onClick={handleFactoryReset}>恢复出厂设置</button>
+            </section>
           </div>
 
           <aside className="config-preview-aside" aria-label="中奖卡实时预览">
@@ -630,13 +699,12 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
             : '当前名单与奖项规则未变，保存后保留中奖进度。'}</p>
           <div className="panel-action-row">
             <button type="button" className="primary" disabled={saving} onClick={handleSave}>{saving ? '保存中…' : '保存并应用'}</button>
-            <button type="button" onClick={handleExportConfig}>导出配置 JSON</button>
+            <button type="button" disabled={writingMedia} onClick={handleExportConfig}>导出配置 JSON</button>
             <button type="button" onClick={() => configFileRef.current?.click()}>导入配置 JSON</button>
             <input ref={configFileRef} type="file" accept=".json" hidden onChange={handleConfigFile} />
             <button type="button" onClick={() => exportWinnersCsv(lotteryConfig.prizeList, lotteryConfig.cardList)}>导出中奖名单 CSV</button>
             {rejectedProgress && <button type="button" onClick={() => exportRejectedProgress(rejectedProgress)}>导出未恢复的旧进度</button>}
-            <button type="button" className="danger" disabled={saving || folderParsing} onClick={handleResetProgress}>重置抽奖进度</button>
-            <button type="button" onClick={handleRestoreDefaults}>恢复默认配置</button>
+            <button type="button" className="danger" disabled={resetDisabled} onClick={handleResetProgress}>重置抽奖进度</button>
           </div>
         </footer>
       </div>

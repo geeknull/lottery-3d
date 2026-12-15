@@ -200,3 +200,24 @@ test('断网首次切换所有舞台，绘制场景与星光名片均能开抽�
   await expect(page.locator('.element.prize')).toHaveCount(2)
   expect(await savedData(page)).toEqual(final)
 })
+
+test('断网恢复出厂设置仍能加载默认场景并重新抽奖', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await context.setOffline(true)
+  await drawOneRound(page)
+  await closeBanner(page)
+  await page.locator('.config-btn').click()
+  await page.getByRole('button', { name: '恢复出厂设置' }).click()
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().isNavigationRequest()),
+    page.getByRole('button', { name: '确认清空' }).click(),
+  ])
+  expect(response.fromServiceWorker()).toBe(true)
+  await waitStageReady(page)
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'corona')
+  await expect(page.locator('.lottery-header')).toHaveText('幸运大抽奖')
+  expect(await savedData(page)).toEqual({ config: null, progress: null })
+  await drawOneRound(page)
+  expect((await savedData(page)).progress.drawLog).toHaveLength(1)
+})

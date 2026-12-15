@@ -1,6 +1,7 @@
 // 用户自定义抽奖配置的读写、导入导出，以及中奖名单 CSV 导出
 import type { Prize, PrizePresentation } from './lottery-types';
 import { isRehearsal } from './rehearsal';
+import { removeStoredItem } from './storage-remove';
 import { formatCsvField, parseCsvRecords, stripBom } from './csv';
 import type { CsvRecord } from './csv';
 
@@ -33,7 +34,7 @@ export interface UserLotteryConfig {
   avatarAutoDowngrade?: boolean; // 大名单自动降级为轻量头像
 }
 
-const CONFIG_KEY = '___lottery_config___';
+export const CONFIG_KEY = '___lottery_config___';
 
 // Large rosters need an on-device rehearsal; this threshold is a prompt, not a frame-rate claim.
 export const PERF_WARN_ROSTER = 1000;
@@ -103,11 +104,8 @@ export function saveUserConfig(cfg: UserLotteryConfig): boolean {
   }
 }
 
-export function clearUserConfig(): void {
-  if (isRehearsal()) return;
-  try {
-    localStorage.removeItem(CONFIG_KEY);
-  } catch { /* 存储受限时不阻断页面操作 */ }
+export function clearUserConfig(): boolean {
+  return !isRehearsal() && removeStoredItem(CONFIG_KEY);
 }
 
 // 第二列形如 http(s)://、data:image/ 或 idb: 才认作头像，避免误吞 Excel 粘贴的部门列

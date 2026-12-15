@@ -84,6 +84,11 @@ export async function deleteImage(ref: string): Promise<void> {
   await withStore('readwrite', store => store.delete(ref))
 }
 
+// 出厂清理也要覆盖配置不再引用的图片，无需先逐条读取。
+export function clearImages(): Promise<void> {
+  return withStore('readwrite', store => store.clear())
+}
+
 // 垃圾回收：单事务删除所有不在 usedRefs 里的图片（配置不再引用的）
 export async function gcImages(usedRefs: string[]): Promise<void> {
   const used = new Set(usedRefs.filter(isImageRef))
