@@ -1,181 +1,164 @@
 import { H, W, clamp, pi, places, prizeLine, sans, step, tau, type Frame, type ScenePainter } from '../stage/art'
 
-const { sin, cos, abs, max, min, hypot } = Math
-const blue = '#375dec'
-const ink = '#101628'
-const band = 132
-const capacity = 29
+const { sin, cos, abs, min, hypot, floor } = Math
+const blue = '#314eda'
+const ink = '#101b49'
 
-// 中心线绕满一周时，横截面只旋转半周，两侧边缘自然首尾相接。
-function projection(phase: number, pitch: number) {
-  const tilt = sin(pitch), lift = cos(pitch)
-  return (t: number, v: number) => {
-    const twist = t * .5 + phase
-    const x = (478 + v * cos(twist)) * cos(t)
-    const y = (456 + v * cos(twist)) * sin(t)
-    const z = v * sin(twist) + 49 * sin(t * 2 + .72)
-    const depth = y * tilt + z * lift
-    const scale = 1850 / (1850 - depth)
-    return { x: 1.08 * x * scale, y: (y * lift - z * tilt) * scale, z: depth, scale }
+// 中心线的前后两段只在屏幕上交叉。沿切线的法平面转半圈，走完一周正好交换带子的两边。
+export function mobiusSection(t: number, sway: number) {
+  const s = sin(t), k = cos(t)
+  const lift = 236 + 10 * sway
+  const dx = 610 * k * (.72 + .84 * s * s), dy = -2 * lift * cos(2 * t), dz = -304 * s
+  const speed = hypot(dx, dy)
+  const angle = t / 2 + .76 - .49 * k + (.49 + .18 * sway) * s
+  const normal = cos(angle), along = -sin(angle) * dz / hypot(speed, dz)
+  const scale = 1 + .14 * k
+  const width = 92 * scale / speed
+  return {
+    x: 610 * s * (.72 + .28 * s * s), y: -lift * sin(2 * t), z: 304 * k,
+    vx: width * (-dy * normal + dx * along), vy: width * (dx * normal + dy * along),
+    dx, dy, normal, scale,
   }
 }
 
-type Project = ReturnType<typeof projection>
-type Point = ReturnType<Project>
-interface Face {
-  a: Point
-  b: Point
-  z: number
-  t: number
-}
+type Section = ReturnType<typeof mobiusSection>
 
-// 在边缘转向背面或被前方带面覆盖时隐藏整张名牌，避免从缝中露出半个字。
-function covered(p: Point, patches: Face[]) {
-  return patches.some(({ a, b, z }) => {
-    if (z < p.z + 92) return false
-    const dx = b.x - a.x, dy = b.y - a.y
-    const u = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / max(1, dx * dx + dy * dy))
-    return hypot(a.x + u * dx - p.x, a.y + u * dy - p.y) < 35
-  })
-}
-
-function sheen(hue: number, brightness: number) {
-  return 'hsl(' + hue + ' 96% ' + max(22, min(96, brightness)) + '%)'
-}
-
-const mobius: ScenePainter = ({ c, glow, grad, line, lettering, alpha, layer }) => {
-  let turns = 0
-  let previous = 0
+const mobius: ScenePainter = ({ c, glow, grad, lettering, alpha, layer, star }) => {
+  let turns = 0, previous = 0
 
   function background() {
-    c.fillStyle = grad(0, 0, 1320, 960, [[0, '#f3f9ff'], [.48, '#e1f0ff'], [.84, '#eae8ff'], [1, '#fff3fe']])
+    c.fillStyle = grad(0, 0, 1460, 960, [[0, '#d1eaff'], [.36, '#f5fcff'], [.8, '#ecebff'], [1, '#ffeffc']])
     c.fillRect(0, 0, W, H)
-    glow(1230, 192, 658, 490, '#b2d6ff', .88)
+    glow(1290, 132, 619, 450, '#bcd6ff', .93)
+    glow(323, 678, 610, 461, '#b0e9ff', .8)
+    glow(800, 455, 832, 463, '#ffffff', .97)
+    glow(805, 801, 721, 89, '#576cce', .39)
   }
 
-  function drawFace({ a, b, t }: Face, project: Project, dt: number, phase: number, low: boolean) {
-    const a2 = project(t + dt, -band), b2 = project(t + dt, band)
-    // 色带沿投影后横截面法线插值，避免转折处出现斜向接缝。
-    const nx = b.x - a.x, ny = b.y - a.y
-    const tx = a2.x - a.x + b2.x - b.x, ty = a2.y - a.y + b2.y - b.y
-    const slope = (tx * nx + ty * ny) / max(.001, tx * tx + ty * ty)
-    const key = t + phase * 2, direction = cos(t / 2 + phase)
-    const spec = (.5 + .5 * cos(t * 5 + turns * tau)) ** 8
-    const lum = 48 + 18 * sin(key * 2 - .53) + spec * 18 + 9 * sin(key * 4)
-    const hue = 221 + 34 * sin(key) + 18 * cos(key * 3)
-    const mix = grad(a.x, a.y, b.x - tx * slope, b.y - ty * slope, [
-      [0, '#fdfdff'], [.02, sheen(hue - 28 * direction, lum + 28)],
-      [.06, sheen(hue + 44 * direction, lum + 9)], [.19, sheen(hue + 12 * direction, lum + 19)],
-      [.46, sheen(hue, lum)], [.65, sheen(hue - 9 * direction, lum - 8)],
-      [.84, sheen(hue - 25 * direction, lum + 12)], [.975, sheen(hue - 46 * direction, lum + 28)],
-      [1, '#fafefe'],
-    ])
+  function strip(points: Section[], a: number, b: number, color: string | CanvasGradient) {
     c.beginPath()
-    c.moveTo(a.x, a.y)
-    c.lineTo(a2.x, a2.y)
-    c.lineTo(b2.x, b2.y)
-    c.lineTo(b.x, b.y)
+    for (const p of points) c.lineTo(p.x + a * p.vx, p.y + a * p.vy)
+    for (let i = points.length - 1; i >= 0; i--) {
+      const p = points[i]!
+      c.lineTo(p.x + b * p.vx, p.y + b * p.vy)
+    }
     c.closePath()
-    c.fillStyle = mix
+    c.fillStyle = color
     c.fill()
-    c.strokeStyle = mix
-    c.lineWidth = .74
-    c.stroke()
+  }
+
+  function surface(points: Section[], front: boolean, low: boolean) {
+    const silk = front
+      ? grad(-518, 0, 517, 0, [[0, '#526dff'], [.084, '#41e4ff'], [.16, '#3788ff'], [.36, '#1234cd'],
+        [.53, '#2755ff'], [.66, '#9674ff'], [.8, '#eeb6ff'], [.88, '#9d89ff'], [1, '#28bbff']])
+      : grad(-518, 0, 517, 0, [[0, '#526dff'], [.12, '#9783ff'], [.33, '#2439be'], [.47, '#071249'],
+        [.58, '#141578'], [.78, '#773dee'], [.92, '#47e9ff'], [1, '#28bbff']])
+    strip(points, -1, 1, silk)
+    // 整段绘制细丝，让高光在转弯处连续，避免逐块着色形成接缝。
+    const n = low ? 8 : 17
+    // 右端的正反边交换，接合处两道反光需同色、同宽。
+    const reflection = grad(-610, 0, 515, 0, [[0, '#defeff'], [.5, '#a0faff'], [1, '#caf7ff']])
+    const opposite = grad(300, 0, 515, 0, [[0, '#edd4ffa6'], [1, '#caf7ff']])
+    for (let i = 0; i < n; i++) {
+      const u = i / n
+      const v = .13 + u * .86
+      alpha(u * 3.1 / n, () => {
+        strip(points, 1, v, reflection)
+        strip(points, -1, -v, opposite)
+      })
+    }
+    // 反光沿切线扫过正面，留出背面交叉处的投影。
+    if (front) {
+      const x = 274 * sin(turns * tau + .6)
+      const shine = grad(x - 154, -89, x + 154, 89, [
+        [0, '#e2fdff00'], [.4, '#94f0ff26'], [.57, '#feffff88'], [1, '#a4dcff00'],
+      ])
+      strip(points, -1, 1, shine)
+    }
+    const glint = grad(-610, -221, 610, 254, [[0, '#ffb0f9'], [.24, '#f8feff'], [.51, '#a3faff'], [.78, '#ffffff'], [1, '#ffb8ec']])
     for (const side of [-1, 1]) {
-      for (const edge of low ? [6, 78] : [1, 6, 13, 78]) {
-        const offset = (band - edge) * side
-        const p = project(t, offset), q = project(t + dt, offset)
-        line(p.x, p.y, q.x, q.y, edge === 6 ? '#2e3fcc99' : '#efffff8c', edge === 1 ? 2.2 : 1.2)
+      strip(points, side * .99, side * 1.014, '#5264b5')
+      strip(points, side * .948, side, glint)
+      strip(points, side * .77, side * .782, '#f5ffff90')
+      if (!low) strip(points, side * .882, side * .904, '#f5ffffaa')
+    }
+  }
+
+  function labels(frame: Frame, front: boolean, sway: number) {
+    const slots = min(20, frame.population)
+    // 剩余人数很少时让名牌留在前段，避免一起转到不可见的背面。
+    const few = slots <= 4
+    for (let i = 0; i < slots; i++) {
+      const lap = turns + (i + .47) / slots
+      const t = few ? (i - (slots - 1) / 2) * .39 + .19 * sway : lap * tau + pi
+      const p = mobiusSection(t, sway)
+      if ((p.z >= 0) !== front) continue
+      const open = step(.33, .66, abs(p.normal)) * step(.05, .28, abs(p.z / 304))
+      // 名牌穿过背面交叉点时整张淡出，避免遮住前面的丝带。
+      const visible = front ? open : open * step(132, 204, abs(p.x))
+      alpha(visible, () => {
+        c.translate(p.x, p.y)
+        c.rotate(Math.atan(p.dy / p.dx))
+        c.scale(p.scale, p.scale)
+        c.beginPath()
+        c.roundRect(-49, -22, 98, 44, 12)
+        c.fillStyle = '#081969a6'
+        c.fill()
+        c.strokeStyle = '#ffffff9e'
+        c.lineWidth = 1.4
+        c.stroke()
+        const slot = few ? i : i - floor(lap) * slots
+        lettering(frame.person(slot).name, 0, 1, 28, '#ffffff', sans, 650, 1, 'center', 87)
+      })
+    }
+  }
+
+  function ribbon(frame: Frame, open: number) {
+    const sway = sin(turns * tau)
+    const n = frame.low ? 66 : 135
+    for (const front of [false, true]) {
+      // 前后两段在转弯处重叠约两个像素，消除抗锯齿的透底细线。
+      const start = front ? 1.5 * pi - .004 : pi / 2
+      const points = Array.from({ length: n + 1 }, (_, i) => mobiusSection(start + (front ? pi + .008 : pi) * i / n, sway))
+      surface(points, front, frame.low)
+      for (let j = 0; j < 6; j++) {
+        const t = (turns + j / 3) * tau
+        if ((cos(t) >= 0) !== front) continue
+        const p = mobiusSection(t, sway)
+        const x = p.x + p.vx, y = p.y + p.vy
+        glow(x, y, 96, 58, '#edffff', .94)
+        star(x, y, 16 + 7 * sin(t * 3))
       }
+      alpha(1 - open, () => labels(frame, front, sway))
     }
   }
 
-  function drawLabels(frame: Frame, project: Project, faces: Face[]) {
-    if (!frame.population) return
-    for (let i = 0; i < capacity; i++) {
-      const lap = i / capacity + turns * .8 + .018
-      const t = tau * lap
-      const p = project(t, 0), q = project(t + .02, 0)
-      const a = project(t, -band), b = project(t, band)
-      const dx = q.x - p.x, dy = q.y - p.y
-      const nx = b.x - a.x, ny = b.y - a.y
-      const length = hypot(dx, dy), width = hypot(nx, ny)
-      const openness = abs(nx * dy - ny * dx) / max(.01, width * length)
-      if (length < 4.4 || width < 49 || openness < .43 || covered(p, faces)) continue
-      c.save()
-      c.translate(p.x, p.y)
-      c.rotate(Math.atan2(dy, dx) + (dx < 0 ? pi : 0))
-      c.scale(min(length / 10, p.scale), min(width / 212, p.scale) * openness)
-      c.fillStyle = '#132478a8'
-      c.strokeStyle = '#f5fdffbe'
-      c.lineWidth = 1.2
-      c.beginPath()
-      c.roundRect(-44, -19, 88, 38, 8)
-      c.fill()
-      c.stroke()
-      const slot = i + (frame.population > capacity ? Math.floor(lap) * capacity : 0)
-      lettering(frame.person(slot).name, 0, 1, 23, '#ffffff', sans, 600, 0, 'center', 81)
-      c.restore()
-    }
-  }
-
-  function ribbon(frame: Frame) {
-    const enter = step(.04, .63, frame.reveal)
-    const pivot = 1050 - 250 * frame.spin
-    const scale = .786 + .14 * frame.spin + 1.08 * enter
-    glow(pivot, 773, 612, 92, '#5674dd', .46 * (1 - enter))
-    c.save()
-    c.translate(pivot, 409 - 25 * frame.spin + enter * 36)
-    c.scale(scale, scale)
-    c.rotate(-.28 + .13 * sin(turns * tau) - .23 * enter)
-    const phase = .62 + turns * pi
-    const project = projection(phase, 1.03 + .15 * sin(turns * tau) + .12 * enter)
-    const parts = frame.low ? 108 : 208, dt = tau / parts
-    const faces = Array.from({ length: parts }, (_, index) => {
-      const t = index * dt
-      return { t, a: project(t, -band), b: project(t, band), z: project(t, 0).z }
-    })
-    faces.sort((a, b) => a.z - b.z)
-    for (const face of faces) drawFace(face, project, dt * 1.08, phase, frame.low)
-    alpha(1 - enter, () => drawLabels(frame, project, faces))
-    c.restore()
-    glow(800, 415, 860, 528, '#fbffff', sin(pi * enter) * .72)
-    alpha(step(.3, .67, frame.reveal) * .57, () => {
-      c.fillStyle = '#eaf0ff'
-      c.fillRect(0, 0, W, H)
-    })
-  }
-
-  function plaques(frame: Frame) {
-    const { winners, reveal, gift, title } = frame
+  function result(frame: Frame) {
+    const { winners, reveal } = frame
     const solo = winners.length === 1
-    const prism = grad(0, 0, 1450, 640, [[0, '#3b50ff'], [.31, '#3cbdff'], [.53, '#2c50e7'], [.72, '#5940dc'], [1, '#ec81c4']])
-    if (!solo) alpha(step(.43, .72, reveal), () => {
-      lettering(prizeLine(frame), 800, 149, 62, ink, sans, 650, 2, 'center', 1330)
+    if (!winners.length || winners.length > 12) return
+    alpha(step(.36, .64, reveal), () => {
+      lettering(prizeLine(frame), 800, 142, 57, blue, sans, 650, 4, 'center', 1250)
+      if (solo) lettering('恭喜获奖', 800, 713, 46, blue, sans, 650, 13)
     })
-    winners.forEach(({ label }, i) => {
+    winners.forEach(({ label, name }, i) => {
       const { x, y, rows, cols } = places(winners.length, i)
-      const dx = min(520, 1480 / cols), dy = rows === 3 ? 187 : 252
-      const w = solo ? 955 : .86 * dx, h = solo ? 548 : .75 * dy
-      const progress = step(.43 + i * .01, .84 + i * .01, reveal)
+      const dx = min(529, 1492 / cols), dy = rows === 3 ? 186 : 238
+      const w = solo ? 1100 : .9 * dx, h = solo ? 325 : .78 * dy
+      const progress = step(.33 + i * .017, .78 + i * .017, reveal)
       alpha(progress, () => {
-        c.translate(789 + x * dx, (solo ? 440 : 491 + y * dy) + 77 * (1 - progress))
-        c.scale(.86 + .14 * progress, .86 + .14 * progress)
-        const pearl = grad(-w / 2, -h / 2, w / 2, h / 2, [[0, '#fcfeff'], [.64, '#eef4ff'], [1, '#bccfff']])
-        for (let j = 5; j >= 0; j--) {
-          c.fillStyle = j ? prism : pearl
-          c.beginPath()
-          c.roundRect(-w / 2 + j * 4, -h / 2 + j * 4, w, h, h * .21)
-          c.fill()
-          c.strokeStyle = '#ffffffbc'
-          c.lineWidth = 1.9
-          c.stroke()
-        }
-        if (solo) {
-          lettering(title, 0, -h * .32, 54, blue, sans, 600, 3, 'center', w * .85)
-          lettering(gift || '恭喜获奖', 0, h * .31, 53, ink, sans, 600, 4, 'center', w * .85)
-        }
-        lettering(label, 0, 0, solo ? 179 : min(102, w / 3.8, h * .5), ink, sans, 750, solo ? 12 : 3, 'center', w * .89)
+        c.translate(800 + x * dx, (solo ? 445 : 493 + y * dy) + 75 * (1 - progress))
+        c.beginPath()
+        c.roundRect(-w / 2, -h / 2, w, h, h * .23)
+        c.fillStyle = grad(-w / 2, -h / 2, w / 2, h / 2, [[0, '#ffffff'], [.7, '#f8fcffed'], [1, '#d6e6ff']])
+        c.fill()
+        c.strokeStyle = '#ffffff'
+        c.lineWidth = 4
+        c.stroke()
+        const tag = label.slice(name.length)
+        const size = solo ? 195 : min(103, w / 3.7, h * .52)
+        lettering(name, 0, tag ? -h * .14 : 1, size, ink, sans, 750, solo ? 14 : 3, 'center', w * .91)
+        if (tag) lettering(tag, 0, h * .29, h * .21, blue, sans, 600, 0, 'center', w * .91)
       })
     })
   }
@@ -184,19 +167,24 @@ const mobius: ScenePainter = ({ c, glow, grad, line, lettering, alpha, layer }) 
     const { title, gift, event, count, spin, reveal, elapsed } = frame
     const dt = clamp((elapsed - previous) / 100) * .1
     previous = elapsed
-    turns += dt * (.04 + .64 * spin) * (1 - step(0, .58, reveal))
+    const open = step(.04, .58, reveal)
+    turns += dt * (.029 + .32 * spin) * (1 - open)
     layer('mist', background)
-    ribbon(frame)
-    alpha(1 - step(0, .47, spin), () => {
-      lettering(event, 79, 286, 42, blue, sans, 650, 1, 'left', 435)
-      lettering(title, 69, 433, 155, ink, sans, 800, 0, 'left', 457)
-      lettering((gift ? gift + '  ·  ' : '') + count + ' 位', 79, 578, 43, ink, sans, 550, 1, 'left', 442)
+    alpha(1 - .68 * open, () => {
+      c.translate(800, 445)
+      const size = .96 + .09 * spin + .54 * open
+      c.scale(size, size)
+      c.rotate(-.052 + .03 * sin(turns * tau) - open * .2)
+      ribbon(frame, open)
     })
-    alpha(step(.72, 1, spin) * (1 - step(0, .24, reveal)), () => {
-      glow(800, 390, 322, 124, '#f7fbff', .96)
-      lettering(title + '  ·  ' + count + ' 位', 800, 390, 49, ink, sans, 650, 1, 'center', 412)
+    alpha(1 - step(0, .26, reveal), () => {
+      lettering(event, 419, 420, 29, blue, sans, 600, 3, 'center', 228)
+      lettering(title, 419, 488, 69, ink, sans, 800, 1, 'center', 237)
+      lettering(gift || '本轮抽取', 1181, 377, 29, blue, sans, 600, 3, 'center', 230)
+      lettering(count + ' 位', 1181, 449, 71, ink, sans, 750, 0, 'center', 240)
     })
-    if (frame.winners.length > 0 && frame.winners.length <= 12) plaques(frame)
+    glow(800, 430, 914, 560, '#ffffff', sin(pi * open))
+    result(frame)
   }
 }
 
