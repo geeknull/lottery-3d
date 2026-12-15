@@ -1,0 +1,1 @@
+var e=1200;function t(e){return e===`ceremonial`?3e3:1600}var n={3:[0,.442],2:[0,.311,.572],1:[0,.204,.371,.512]};function r(e){return .338+.263*Math.exp(-e/2.53)}function i(e){return .105+.044*Math.exp(-e/2.35)}export{t as a,r as i,e as n,i as r,n as t};

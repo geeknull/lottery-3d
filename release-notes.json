@@ -1,0 +1,8 @@
+{
+  "version": "306",
+  "build": "b5b2cf6",
+  "breaking": false,
+  "notes": [
+    "feat: 五套配乐跟随十二个舞台切换，支持试听完整一轮抽奖 (#39)"
+  ]
+}
