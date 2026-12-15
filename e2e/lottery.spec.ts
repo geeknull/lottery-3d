@@ -305,10 +305,13 @@ test.describe('背景音乐', () => {
   test.use(REDUCED_MOTION)
 
   test('桌面和窄屏均能完整显示三个曲风的名称和说明', async ({ page }) => {
-    await gotoFresh(page)
+    await gotoFresh(page, { storage: { ___lottery_music_preset___: 'game-show' } })
     await page.locator('.config-btn').click()
     const options = page.locator('.music-preset-option')
     await expect(options).toHaveCount(3)
+    const selected = page.locator('.music-preset-option[aria-pressed="true"]')
+    await expect(selected.locator('.music-preset-name')).toHaveText('临界心跳')
+    await expect(selected.locator('.music-preset-desc')).toHaveText('低频心跳，倒数加速后骤停')
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 844 })
       await expect(options.first()).toBeVisible()
@@ -323,8 +326,8 @@ test.describe('背景音乐', () => {
     }
   })
 
-  test('乐器文件不可用时用合成音色继续播放', async ({ page }) => {
-    await gotoFresh(page)
+  test('国风新潮的乐器文件不可用时用合成音色继续播放', async ({ page }) => {
+    await gotoFresh(page, { storage: { ___lottery_music_preset___: 'neo-chinese' } })
     await page.route('**/stage-instruments.mp3', route => route.fulfill({ status: 503 }))
     const probe = await page.evaluateHandle(() => {
       const start = OscillatorNode.prototype.start
@@ -343,9 +346,11 @@ test.describe('背景音乐', () => {
     await expect(btn).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('点击音乐按钮切换播放状态，且不再请求已失效的外链', async ({ page }) => {
+  test('顶栏播放和暂停默认临界心跳，不请求乐器采样或已失效的外链', async ({ page }) => {
     const badRequests: string[] = []
-    page.on('request', r => { if (r.url().includes('music.163.com')) badRequests.push(r.url()) })
+    page.on('request', r => {
+      if (r.url().includes('music.163.com') || r.url().endsWith('/stage-instruments.mp3')) badRequests.push(r.url())
+    })
     await gotoFresh(page)
 
     const btn = page.locator('.music-box')
@@ -355,7 +360,7 @@ test.describe('背景音乐', () => {
     await btn.click()
     await expect(btn).toHaveAttribute('aria-pressed', 'false')
 
-    expect(badRequests, '不应再请求已失效的网易云外链').toHaveLength(0)
+    expect(badRequests).toEqual([])
   })
 
   test('配置面板切换内置曲风即时生效、持久化不清空进度，且与顶栏播放态同步', async ({ page }) => {
@@ -365,7 +370,7 @@ test.describe('背景音乐', () => {
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
 
     await page.locator('.config-btn').click()
-    const defaultOpt = page.locator('.music-preset-option', { hasText: '综艺心跳' })
+    const defaultOpt = page.locator('.music-preset-option', { hasText: '临界心跳' })
     const chineseOpt = page.locator('.music-preset-option', { hasText: '国风新潮' })
     await expect(defaultOpt).toHaveAttribute('aria-pressed', 'true')
 

@@ -6,7 +6,7 @@ vi.mock('./lottery-audio-core', () => ({
   beat: vi.fn(), signal: vi.fn(), note: vi.fn(), swell: vi.fn(),
 }))
 
-describe.each(['game-show', 'neo-chinese', 'neon-party'] as const)('%s 抽奖节奏', preset => {
+describe.each(['neo-chinese', 'neon-party'] as const)('%s 抽奖节奏', preset => {
   it('每个数字开头给出提示音，鼓点从两拍加密到四拍、八拍，不挤入下一格', () => {
     const track = {} as Layer
     for (const [count, hits] of [[3, 2], [2, 4], [1, 8]]) {

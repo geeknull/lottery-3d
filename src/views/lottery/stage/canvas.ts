@@ -3,6 +3,7 @@ import { drawing } from './drawing'
 import type { StageDriver, RevealResult } from './driver'
 import { winnerGroup } from './groups'
 import type { stageData } from './data'
+import { revealDurationMs, type HeartbeatStep } from '../core/heartbeat-timing'
 
 interface Source {
   event: string
@@ -40,6 +41,7 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
   let slow = 0
   let since = 0
   let duration = 0
+  let heartbeat: { cue: HeartbeatStep | null; started: number; since: number } | undefined
   let finish: (() => void) | undefined
   let paint: ReturnType<ScenePainter>
   let candidates = source.candidates()
@@ -112,6 +114,8 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
   function render(now: number) {
     if (disposed || failed) return
     const reduced = !!motion?.matches
+    // GO 结束后若未进入旋转，下一帧按取消处理，不能把光圈带到下一轮。
+    if (reduced || (phase === 'idle' && heartbeat?.cue === null)) heartbeat = undefined
     const age = Math.max(0, now - since)
     const reveal = phase === 'revealing' ? (reduced ? 1 : Math.min(1, age / duration)) : phase === 'presenting' ? 1 : 0
     const spin = phase === 'idle' ? 0 : phase === 'spinning' && !reduced ? step(0, 820, age) : 1
@@ -120,6 +124,11 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
       paint({
         ...candidates, title, event: source.event, gift: '', phase, elapsed, spin, reveal, winners,
         count: winners.length || candidates.count, compact, low, reduced,
+        heartbeat: heartbeat && {
+          cue: heartbeat.cue,
+          ageMs: Math.max(0, now - heartbeat.since),
+          totalMs: Math.max(0, now - heartbeat.started),
+        },
       })
       c.restore()
     } catch {
@@ -140,7 +149,7 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
     raf = 0
     if (disposed || failed) return
     const delta = now - last
-    if (last && delta < (phase === 'idle' ? 40 : 15) && !motion?.matches && phase !== 'presenting') { requestDraw(); return }
+    if (last && delta < (phase === 'idle' && !heartbeat ? 40 : 15) && !motion?.matches && phase !== 'presenting') { requestDraw(); return }
     if (!motion?.matches && last) elapsed += Math.max(0, Math.min(100, delta))
     last = now
     // 同一轮持续掉帧才降档，避免首帧解码或窗口切换引起误判。
@@ -158,6 +167,8 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
     if (disposed) return
     finish?.()
     since = performance.now()
+    if (heartbeat?.cue === null && (next === 'spinning' || next === 'revealing')) heartbeat.since = since
+    else heartbeat = undefined
     last = 0
     slow = 0
     phase = next
@@ -181,7 +192,7 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
     async reveal(result, signal) {
       if (disposed || signal.aborted) return
       if (failed || motion?.matches) { switchPhase('presenting', result); return }
-      duration = result.presentation === 'ceremonial' ? 3000 : 1600
+      duration = revealDurationMs(result.presentation)
       switchPhase('revealing', result)
       if (failed) return
       await new Promise<void>(resolve => {
@@ -194,6 +205,29 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
         signal.addEventListener('abort', end, { once: true })
       })
     },
+  }
+
+  if (painter.supportsHeartbeat) {
+    driver.heartbeat = cue => {
+      if (disposed || failed || motion?.matches || phase !== 'idle' || width <= 1 || height <= 1 || c.isContextLost?.()) {
+        heartbeat = undefined
+        return false
+      }
+      if (cue === null) {
+        // 不在 GO 和紧接着的 spin 之间插入一张待机画面。
+        if (heartbeat?.cue === 0) heartbeat.cue = null
+        else heartbeat = undefined
+        requestDraw()
+        return true
+      }
+      const now = performance.now()
+      const started = cue === 'prepare' || !heartbeat ? now : heartbeat.started
+      heartbeat = { cue, started, since: now }
+      // 数字与提示音同一拍出现，不等下一次待机刷新。
+      render(now)
+      requestDraw()
+      return !failed
+    }
   }
 
   resize()

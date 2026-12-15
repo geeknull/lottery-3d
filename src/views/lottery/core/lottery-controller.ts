@@ -8,7 +8,8 @@ import { toast } from '../components/feedback'
 import { bus } from './event-bus'
 import { ownsShowcaseLayout, stopShowcase } from './lottery-showcase'
 import { ensureSeedCommit } from './lottery-fairness'
-import { startSpinTicks, stopSpinTicks, playReveal } from './lottery-sound'
+import { startSpinTicks, stopSpinTicks, playBrake, playReveal, resetSoundEngine } from './lottery-sound'
+import { stopMusic } from './lottery-music'
 import { isCountdownEnabled, playCountdown } from './lottery-countdown'
 import { notifyLotteryChange } from './lottery-store'
 import { getStageAppearance } from './stage-appearance'
@@ -37,7 +38,8 @@ export function disposeControllerFlow(): void {
   preparation?.abort()
   preparation = null
   stopShowcase()
-  stopSpinTicks()
+  resetSoundEngine()
+  stopMusic()
   bus.emit('countdown', -1)
   STATUS.setPhase('init')
 }
@@ -80,6 +82,7 @@ async function playResult(result: RevealResult, replay = false): Promise<boolean
   presentation = current
   STATUS.setPhase('revealing')
   try {
+    playBrake(result.presentation)
     await currentStage().reveal(result, current.abort.signal, replay)
     if (presentation !== current) return true
   } catch {
@@ -123,7 +126,9 @@ async function start(): Promise<boolean> {
     if (version !== flowVersion) return false
     await currentStage().prepare(abort.signal)
     if (version !== flowVersion) return false
-    if (isCountdownEnabled() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) await playCountdown(3, abort.signal)
+    if (isCountdownEnabled() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      await playCountdown(3, abort.signal, currentStage().heartbeat)
+    }
     if (version !== flowVersion) return false
     await currentStage().spin(abort.signal)
     if (version !== flowVersion) return false

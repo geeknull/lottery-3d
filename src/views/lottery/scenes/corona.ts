@@ -1,4 +1,5 @@
 import { H, W, clamp, lerp, pi, places, rand, sans, serif, step, tau, type Frame, type ScenePainter } from '../stage/art'
+import { createHeartbeatLight, heartbeatMotion } from './corona-heartbeat'
 
 const { sin, cos, max, min } = Math
 const radius = 342
@@ -16,7 +17,9 @@ const belts = Array.from({ length: 17 }, (_, row) => {
 })
 const seats = belts.reduce((n, belt) => n + belt.columns, 0)
 
-const corona: ScenePainter = ({ c, layer, alpha, dot, line, glow, star, grad, lettering }) => {
+const corona: ScenePainter = art => {
+  const { c, layer, alpha, dot, line, glow, star, grad, lettering } = art
+  const heartbeatLight = createHeartbeatLight(art)
   let turn = 0
   let previous = 0
   const foil = (y: number, size: number) => grad(0, y - size / 2, 0, y + size / 2,
@@ -130,12 +133,7 @@ const corona: ScenePainter = ({ c, layer, alpha, dot, line, glow, star, grad, le
     }
   }
 
-  function planet(frame: Frame, eclipse: number) {
-    const speed = frame.spin
-    c.save()
-    c.translate(1105 - speed * 305, 446 - speed * 24)
-    const scale = 1 + speed * .115 + eclipse * .34
-    c.scale(scale, scale)
+  function planet(frame: Frame, speed: number, eclipse: number) {
     glow(0, 0, radius * 1.65, radius * 1.65, '#ffb064', .74)
     const halo = c.createRadialGradient(0, 0, radius * .97, 0, 0, radius * 1.5)
     halo.addColorStop(0, '#ffe3a4')
@@ -166,7 +164,6 @@ const corona: ScenePainter = ({ c, layer, alpha, dot, line, glow, star, grad, le
     glow(x, y, 175, 165, '#ff9125', .76)
     glow(x, y, 240, 6, '#ffdf8f', 1)
     star(x, y, 32)
-    c.restore()
   }
 
   function horizon(frame: Frame) {
@@ -226,13 +223,21 @@ const corona: ScenePainter = ({ c, layer, alpha, dot, line, glow, star, grad, le
   }
 
   return frame => {
-    const { elapsed, reveal, spin, title, count, gift, event, winners } = frame
-    const dt = clamp((elapsed - previous) / 100) * .1
+    const { elapsed, reveal, title, count, gift, event, winners } = frame
+    const pulse = frame.heartbeat && !frame.reduced ? heartbeatMotion(frame.heartbeat) : undefined
+    const spin = pulse?.gather ?? frame.spin
+    const dt = clamp((elapsed - previous) / 100) * .1 * (pulse?.tempo ?? 1)
     previous = elapsed
     turn += dt * (.056 + 3.9 * spin) * (1 - step(0, .38, reveal))
     layer('sky', background)
     const eclipse = step(.05, .38, reveal)
-    alpha(1 - eclipse, () => planet(frame, eclipse))
+    const x = 1105 - spin * 305, y = 446 - spin * 24
+    const scale = (1 + spin * .115 + eclipse * .34) * (pulse?.scale ?? 1)
+    alpha(1 - eclipse, () => {
+      c.translate(x, y)
+      c.scale(scale, scale)
+      planet(frame, spin, eclipse)
+    })
     alpha(1 - step(0, .56, spin), () => {
       star(115, 256, 16)
       line(150, 256, 203, 256, gold, 1.6)
@@ -241,13 +246,17 @@ const corona: ScenePainter = ({ c, layer, alpha, dot, line, glow, star, grad, le
       if (gift) lettering(gift, 105, 551, 51, ivory, sans, 500, 1, 'left', 514)
       lettering('本轮 ' + count + ' 位', 105, gift ? 642 : 552, 43, gold, sans, 500, 1, 'left', 488)
     })
-    alpha(step(.62, 1, spin) * (1 - eclipse), () => {
+    if (!pulse || pulse.cue === null) alpha(step(.62, 1, spin) * (1 - eclipse), () => {
       glow(800, 848, 551, 80, night, .99)
       lettering(title + '   ·   ' + count + ' 位', 800, 847, 51, ivory, serif, 600, 4, 'center', 870)
     })
     alpha(step(.25, .4, reveal), () => horizon(frame))
     if (winners.length > 0 && winners.length <= 12) present(frame)
+    if (pulse) alpha(1 - step(.02, .31, reveal), () => {
+      c.translate(x, y)
+      heartbeatLight(frame, pulse, radius * scale)
+    })
   }
 }
 
-export default corona
+export default Object.assign(corona, { supportsHeartbeat: true })

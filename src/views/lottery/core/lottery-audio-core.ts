@@ -69,7 +69,22 @@ function noiseBuffer(ctx: AudioContext, channels: number, seconds: number) {
   return buffer
 }
 
-function releaseContext(ctx: AudioContext) {
+// 两类音源共用设备兼容逻辑。心跳直接接入输出端，无需请求或解码乐器库。
+export function openContext(): AudioContext | null {
+  let ctx: AudioContext | undefined
+  try {
+    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctor) return null
+    ctx = new Ctor()
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
+    return ctx
+  } catch {
+    if (ctx) releaseContext(ctx)
+    return null
+  }
+}
+
+export function releaseContext(ctx: AudioContext) {
   try { void ctx.close().catch(() => {}) } catch { /* 音频设备可能已断开 */ }
 }
 
@@ -82,13 +97,9 @@ function fade(node: GainNode, now: number, seconds: number) {
 }
 
 export function createStudio(level: number): Studio | null {
-  let created: AudioContext | undefined
+  const ctx = openContext()
+  if (!ctx) return null
   try {
-    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctor) return null
-    const ctx = new Ctor()
-    created = ctx
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
     loadInstruments(ctx)
     const master = ctx.createGain()
     master.gain.value = level
@@ -134,7 +145,7 @@ export function createStudio(level: number): Studio | null {
       },
     }
   } catch {
-    if (created) releaseContext(created)
+    releaseContext(ctx)
     return null
   }
 }

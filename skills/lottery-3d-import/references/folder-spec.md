@@ -21,7 +21,7 @@
 | `headerTitle` | 非空字符串 | 是 |
 | `theme` | `paper`（宣纸素白）/ `slate`（晴空雾灰）/ `crimson`（朱红纸金）/ `obsidian`（曜石素黑）/ `cyan`（深空极光）/ `festive`（盛典红金）/ `violet`（星云紫金）/ `emerald`（翡翠鎏金）/ `classic`（经典赛博）/ `amber`（琥珀终端）/ `synthwave`（霓虹品红）/ `matrix`（矩阵翠绿） | 否 |
 | `customColors` | `{ stageBg?, accent?, winnerBg? }`（`#RRGGBB` 或 `null`），或 `null` 恢复默认 | 否 |
-| `musicPreset` | `game-show`（综艺心跳）/ `neon-party`（霓虹派对）/ `neo-chinese`（国风新潮） | 否 |
+| `musicPreset` | `game-show`（临界心跳）/ `neon-party`（霓虹派对）/ `neo-chinese`（国风新潮） | 否 |
 | `avatarStyle` | `letter-rich`（渐变首字）/ `fun-emoji`（表情）/ `letter`（纯色首字）/ `bottts`（机器人） | 否 |
 | `avatarAutoDowngrade` | `boolean`（超过 500 人自动降级轻量首字头像） | 否 |
 | `sound` / `countdown` | `boolean` | 否 |

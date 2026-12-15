@@ -495,7 +495,7 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
 
             <section>
               <h3>抽奖音效与蓄力</h3>
-              <p className="field-hint">音效与背景音乐彼此独立，可在右上角喇叭按钮或此处随时单独静音；倒计时为开抽前 3-2-1 蓄力。点击立即生效，无需保存。</p>
+              <p className="field-hint">音效和背景音乐可分别静音。关闭倒计时会跳过开抽前的蓄势和倒数。开关立即生效。</p>
               <div className="toggle-row">
                 <label className="sound-toggle">
                   <input

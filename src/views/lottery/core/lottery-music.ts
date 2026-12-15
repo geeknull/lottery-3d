@@ -28,6 +28,7 @@ const REVEAL_SETTLE_MS = 5500
 
 let audioEl: HTMLAudioElement | null = null
 let synth: DynamicSynthHandle | null = null
+let activePreset: MusicPresetId | null = null
 let playing = false
 let playGeneration = 0
 let unsubStatus: (() => void) | null = null
@@ -58,9 +59,7 @@ export function setMusicPreset(preset: MusicPresetId): void {
   try {
     localStorage.setItem(MUSIC_PRESET_KEY, preset)
   } catch { /* 存储受限时保留内存切换能力 */ }
-  if (synth) {
-    synth.setPreset(preset)
-  }
+  if (synth && activePreset !== preset) startBuiltin(preset)
   notifyMusicChange()
 }
 
@@ -82,8 +81,12 @@ export function isBuiltinMusicPlaying(): boolean {
 }
 
 // 直接跟随字幕起拍，避免预先按时钟猜测舞台准备耗时。
-export function playMusicCount(count: number, seconds: number) {
+export function playMusicCount(count: number | 'prepare', seconds: number) {
   synth?.countdown(count, seconds)
+}
+
+export function playMusicBrake(seconds: number) {
+  synth?.brake?.(seconds)
 }
 
 function attachStatusToSynth(handle: DynamicSynthHandle, initial: LotteryPhase): () => void {
@@ -111,6 +114,18 @@ function attachStatusToSynth(handle: DynamicSynthHandle, initial: LotteryPhase):
     unsubscribe()
     window.clearTimeout(settleTimer)
   }
+}
+
+// 换曲风时按当前舞台进入对应段落。名单已经定格时从暖场开始，避免再奏一次中奖音。
+function startBuiltin(preset: MusicPresetId) {
+  const initial = STATUS.getPhase()
+  const next = createDynamicSynth(preset, mapLotteryPhaseToMusic(initial))
+  unsubStatus?.()
+  synth?.stop()
+  synth = next
+  playing = !!next
+  activePreset = next ? preset : null
+  unsubStatus = next ? attachStatusToSynth(next, initial) : null
 }
 
 // 开始播放：优先自定义音乐（循环），失败或无自定义则退回内置动态 Web Audio 编曲。
@@ -145,14 +160,7 @@ export async function startMusic(): Promise<void> {
     }
   }
 
-  const initial = STATUS.getPhase()
-  synth = createDynamicSynth(getMusicPreset(), mapLotteryPhaseToMusic(initial))
-  if (synth) {
-    unsubStatus = attachStatusToSynth(synth, initial)
-    playing = true
-  } else {
-    playing = false
-  }
+  startBuiltin(getMusicPreset())
   notifyMusicChange()
 }
 
@@ -167,6 +175,7 @@ export function stopMusic(): void {
   if (synth) {
     synth.stop()
     synth = null
+    activePreset = null
   }
   if (playing) {
     playing = false

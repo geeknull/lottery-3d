@@ -22,7 +22,7 @@ function createFakeAudioContext() {
   class FakeAudioContext {
     state = 'running'
     sampleRate = 44100
-    currentTime = 1.0
+    get currentTime() { return 1 + performance.now() / 1000 }
     destination = node()
     resume = vi.fn(async () => {})
     close = vi.fn(async () => { this.state = 'closed' })
@@ -50,10 +50,12 @@ function createFakeAudioContext() {
       getChannelData: () => new Float32Array(len),
       numberOfChannels: ch,
       length: len,
+      duration: len / this.sampleRate,
     }))
     createBufferSource = vi.fn(() => ({
       ...node(),
       buffer: null,
+      playbackRate: param(),
       start: vi.fn(() => { bufCalls.started++ }),
       stop: vi.fn(() => { bufCalls.stopped++ }),
     }))

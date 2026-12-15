@@ -1,12 +1,12 @@
 // 倒数跟随每个字幕起拍，滚动跟随舞台开始旋转。两种模式共用节奏，只有配乐加和声。
 import { beat, note, signal, swell, type Layer } from './lottery-audio-core'
-import type { MusicPresetId } from './lottery-music-synth'
+import type { SamplePreset } from './lottery-music-synth'
 
-export function countIn(track: Layer, t: number, preset: MusicPresetId, count: number, span: number) {
+export function countIn(track: Layer, t: number, preset: SamplePreset, count: number, span: number) {
   const dance = preset === 'neon-party'
   const east = preset === 'neo-chinese'
   const degree = Math.max(0, 3 - count)
-  const pitch = (east ? [62, 64, 66, 69] : dance ? [60, 62, 63, 67] : [59, 60, 61, 66])[degree]
+  const pitch = (east ? [62, 64, 66, 69] : [60, 62, 63, 67])[degree]
   const go = count === 0
   const bass = dance ? 'kick' : 'low'
   // 低鼓给出数字边界。短促的上行音型在 GO 处停住，留出滚动第一拍。
@@ -14,7 +14,7 @@ export function countIn(track: Layer, t: number, preset: MusicPresetId, count: n
   note(track, 'drum', t, 60 + degree, 0.42, east ? 0.74 : 0.55)
   note(track, 'bass', t, pitch - 24, 0.25, 0.45)
   signal(track, t, pitch + 12, go ? 0.21 : 0.175)
-  note(track, east ? 'harp' : dance ? 'keys' : 'piano', t, pitch, 0.16, 0.35, -0.12)
+  note(track, east ? 'harp' : 'keys', t, pitch, 0.16, 0.35, -0.12)
   note(track, 'strings', t, pitch - 12, 0.42, 0.18, 0.18)
   if (go) {
     beat(track, 'snare', t, 0.38)
@@ -39,15 +39,15 @@ export function countIn(track: Layer, t: number, preset: MusicPresetId, count: n
 
 // 画布启动的前 0.82 秒内加速，随后缓慢抬升封顶，长时间滚动不无限提速。
 // 每个 step 是一个十六分音符，不依赖是否开了倒数。
-export function rollUnit(step: number, preset: MusicPresetId) {
-  const base = preset === 'neon-party' ? 122 : preset === 'neo-chinese' ? 116 : 120
+export function rollUnit(step: number, preset: SamplePreset) {
+  const base = preset === 'neon-party' ? 122 : 116
   return 15 / (base + 3 * Math.min(step, 7) + 0.25 * Math.min(step, 48))
 }
 
 const PULSE = [0, 3, 6, 8, 11, 14]
 const ROOTS = [35, 35, 31, 33, 35, 38, 40, 33]
 
-export function roll(track: Layer, t: number, preset: MusicPresetId, step: number, unit: number, music: boolean) {
+export function roll(track: Layer, t: number, preset: SamplePreset, step: number, unit: number, music: boolean) {
   const dance = preset === 'neon-party'
   const east = preset === 'neo-chinese'
   const bar = Math.floor(step / 16) % 8
@@ -89,32 +89,14 @@ export function roll(track: Layer, t: number, preset: MusicPresetId, step: numbe
   }
   if (accent) {
     note(track, 'bass', t, root, strong ? unit * 2 : unit, strong ? 0.38 : 0.26)
-    if (east) note(track, 'drum', t + 0.014, 64, 0.18, 0.36, side)
+    note(track, 'drum', t + 0.014, 64, 0.18, 0.36, side)
   }
-  if (east) {
-    const pitch = [59, 62, 64, 66, 69, 66, 64, 62, 64, 66, 69, 71, 74, 71, 69, 66][s]
-    if (music || accent) note(track, 'harp', t, pitch, unit, accent ? 0.44 : 0.23, side)
-    if (music && (s === 0 || s === 6 || s === 11)) note(track, 'short', t, pitch - 12, 0.135, 0.36, -side)
-  } else {
-    const pitch = root + 12 + [0, 7, 12, 19, 12, 7, 12, 7][s % 8]
-    if (music || accent) note(track, 'short', t, pitch, unit * 0.78, accent ? 0.25 : 0.16, side)
-    if (strong) note(track, 'piano', t, root + 12, unit * 2, 0.47, -side)
-    if (s % 2 === 0) note(track, 'keys', t, root + 12, unit * 0.56, strong ? 0.51 : 0.33, -side)
-    if (s % 4 === 2) beat(track, 'rim', t, 0.11, side)
-    if (s === 0 || s === 6 || s === 12) {
-      const top = [66, 67, 69, 73, 74, 76, 79, 76][bar]
-      note(track, 'piano', t, top + (s === 6 ? 7 : 0), unit, 0.245, 0.23)
-    }
-    if (music && (s === 0 || s === 10)) {
-      note(track, 'horn', t, root + 19, unit * (s === 0 ? 6 : 2), s === 0 ? 0.32 : 0.23, -0.22)
-    }
-    if (music && s === 0) {
-      note(track, 'strings', t, root + 24, unit * 14, 0.23, 0.2)
-    }
-  }
+  const pitch = [59, 62, 64, 66, 69, 66, 64, 62, 64, 66, 69, 71, 74, 71, 69, 66][s]
+  if (music || accent) note(track, 'harp', t, pitch, unit, accent ? 0.44 : 0.23, side)
+  if (music && (s === 0 || s === 6 || s === 11)) note(track, 'short', t, pitch - 12, 0.135, 0.36, -side)
   if (music && s === 0) {
     const high = [66, 69, 71, 76, 74, 76, 79, 81][bar]
     note(track, 'strings', t, high - 12, unit * 15, 0.156, -0.19)
-    note(track, east ? 'flute' : 'strings', t, high, unit * 12, east ? 0.115 : 0.265, 0.19)
+    note(track, 'flute', t, high, unit * 12, 0.115, 0.19)
   }
 }

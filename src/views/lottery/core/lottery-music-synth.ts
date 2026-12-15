@@ -1,14 +1,16 @@
 // 以十六分音符为单位编曲。播放速度由声卡时钟控制，切换阶段不等待小节结束。
 import { beat, createStudio, layer, note, retire, type Instrument, type Layer, type Studio } from './lottery-audio-core'
+import { createHeartbeatPlayer } from './lottery-heartbeat-player'
 import { countIn, roll, rollUnit } from './lottery-roll'
 
 export const MUSIC_PRESETS = [
-  { id: 'game-show', name: '综艺心跳', desc: '钢琴暖场，弦乐推进，圆号揭晓' },
+  { id: 'game-show', name: '临界心跳', desc: '低频心跳，倒数加速后骤停' },
   { id: 'neon-party', name: '霓虹派对', desc: '电钢琴、切分贝斯和舞曲鼓点' },
   { id: 'neo-chinese', name: '国风新潮', desc: '竖琴与长笛对答，大鼓收尾' },
 ] as const
 
 export type MusicPresetId = typeof MUSIC_PRESETS[number]['id']
+export type SamplePreset = Exclude<MusicPresetId, 'game-show'>
 export const DEFAULT_MUSIC_PRESET: MusicPresetId = 'game-show'
 export type MusicPhase = 'idle' | 'countdown' | 'spinning' | 'suspense' | 'reveal'
 
@@ -18,8 +20,8 @@ export function isMusicPresetId(value: string | null | undefined): value is Musi
 
 export interface DynamicSynthHandle {
   setPhase(phase: MusicPhase): void
-  countdown(count: number, span: number): void
-  setPreset(preset: MusicPresetId): void
+  brake?(seconds: number): void
+  countdown(count: number | 'prepare', span: number): void
   stop(): void
 }
 
@@ -38,38 +40,11 @@ function phrase(track: Layer, voice: Instrument, t: number, step: number, unit: 
   }
 }
 
-// 暖场钢琴。低声部沿 D、升 C、B、G 下行，第二遍改变答句，句尾给主持人留白。
-const PIANO = [
+// 竖琴与弦乐共用的低音与和弦。
+const CHORDS = [
   [38, 57, 62, 66, 69], [37, 57, 61, 64, 71], [35, 54, 59, 62, 69], [31, 55, 59, 62, 69],
   [40, 55, 59, 64, 71], [38, 54, 57, 62, 69], [31, 55, 59, 62, 66], [33, 52, 57, 62, 64],
 ]
-const THEME: Phrase[] = [
-  [[0, 74, 4], [3, 81, 2, 0.74], [6, 78, 6], [14, 76, 2, 0.65]],
-  [[0, 73, 8], [10, 69, 3, 0.7]],
-  [[0, 71, 4], [6, 74, 7, 0.86]],
-  [[0, 69, 9], [12, 66, 2, 0.65], [14, 69, 1, 0.55]],
-  [[0, 71, 5], [6, 74, 2, 0.78], [8, 76, 6]],
-  [[0, 78, 5], [6, 76, 2, 0.66], [8, 74, 5]],
-  [[0, 71, 4], [4, 69, 2, 0.68], [8, 66, 5, 0.72]],
-  [[0, 64, 6], [8, 69, 4, 0.66]],
-]
-
-function overture(track: Layer, t: number, bar: number, s: number, unit: number) {
-  const [root, a, b, c, d] = PIANO[bar % 8]
-  if (s === 0) {
-    note(track, 'piano', t, root + 12, 1.6, 0.49, -0.14)
-    note(track, 'bass', t, root, 1.25, 0.13)
-    chord(track, 'strings', t, [b, c, d], unit * 15.5, bar % 8 < 2 ? 0.103 : 0.14)
-  }
-  if (s === 2 || s === 6 || s === 10 || (s === 14 && bar % 2 === 0)) {
-    note(track, 'piano', t, [a, c, b, d][(s - 2) / 4], 0.62, s === 2 ? 0.38 : 0.28, -0.24)
-  }
-  // 暖场开头的三个音（D、A、升 F）在定格时用更快的速度重现。
-  if (bar === 0 && s <= 6 && s % 3 === 0) {
-    note(track, 'bell', t, [74, 81, 78][s / 3], 0.52, 0.096, -0.24)
-  }
-  phrase(track, bar < 8 ? 'piano' : 'harp', t, s, unit, THEME[bar % 8], bar < 8 ? 0.51 : 0.38, 0.18)
-}
 
 // 小调九和弦与反拍电钢。低音和底鼓交替，后半拍略向后靠。
 const CLUB = [
@@ -113,7 +88,7 @@ const REEDS: Phrase[] = [
 ]
 
 function lanterns(track: Layer, t: number, bar: number, s: number, unit: number) {
-  const [root, a, b, c, d] = PIANO[[0, 5, 3, 7, 2, 4, 3, 7][bar % 8]]
+  const [root, a, b, c, d] = CHORDS[[0, 5, 3, 7, 2, 4, 3, 7][bar % 8]]
   if (s === 0) {
     chord(track, 'strings', t, [b, c, d], unit * 15, 0.118)
     note(track, 'bass', t, root, unit * 6, 0.21)
@@ -129,10 +104,9 @@ function lanterns(track: Layer, t: number, bar: number, s: number, unit: number)
 }
 
 // 两小节终止句。最后一个长音自然消失，在 5.5 秒回暖场前给报幕留空。
-function finale(track: Layer, preset: MusicPresetId, t: number, step: number, unit: number) {
+function finale(track: Layer, preset: SamplePreset, t: number, step: number, unit: number) {
   if (step >= 32) return
   const dance = preset === 'neon-party'
-  const east = preset === 'neo-chinese'
   const root = dance ? 36 : 38
   if (step === 0 || step === 12 || step === 16) {
     const bass = root + (step === 12 ? 7 : 0)
@@ -145,24 +119,33 @@ function finale(track: Layer, preset: MusicPresetId, t: number, step: number, un
   }
   if (step < 18 && step % 4 === 0 && dance) beat(track, 'kick', t, 0.37)
   if (step === 4 || step === 12) beat(track, dance ? 'snare' : 'low', t, 0.24)
-  if (east) {
+  if (!dance) {
     if (step < 7) note(track, 'harp', t, [57, 62, 64, 66, 69, 71, 74][step], 0.85, 0.44, step / 10 - 0.32)
     phrase(track, 'flute', t, step, unit, [[2, 69, 3], [6, 74, 4], [10, 76, 2], [12, 78, 3], [16, 74, 8]], 0.32, 0.15)
-  } else if (dance) {
+  } else {
     phrase(track, 'mallet', t, step, unit, [[0, 67, 2], [3, 72, 3], [6, 76, 2], [8, 79, 4], [14, 74, 2], [16, 76, 6]], 0.43, -0.15)
     if (step < 16 && step % 4 === 2) beat(track, 'hat', t, 0.13, -0.2)
-  } else {
-    if (step < 20 && step % 2 === 0) {
-      note(track, 'piano', t, [57, 62, 66, 69, 74, 81, 78, 69, 74, 78][step / 2], 0.86, 0.46, -0.22)
-    }
-    phrase(track, 'horn', t, step, unit, [[0, 57, 3], [4, 62, 5], [10, 66, 1.8], [12, 64, 3], [16, 62, 8]], 0.38, 0.18)
   }
   if (step === 16) note(track, 'bell', t, root + 43, 1.45, 0.18, 0.26)
 }
 
-const WARM_TEMPO = { 'game-show': 84, 'neon-party': 104, 'neo-chinese': 86 }
+const WARM_TEMPO = { 'neon-party': 104, 'neo-chinese': 86 }
 
 export function createDynamicSynth(initialPreset: MusicPresetId, initialPhase: MusicPhase): DynamicSynthHandle | null {
+  if (initialPreset === 'game-show') {
+    const pulse = createHeartbeatPlayer()
+    if (!pulse) return null
+    const setPhase = (phase: MusicPhase) => {
+      // 布局准备耗时不固定，等舞台实际开始蓄势或倒数再起拍。
+      if (phase === 'countdown' || phase === 'suspense') pulse.rest()
+      else if (phase === 'spinning') pulse.hit('spin')
+      else if (phase === 'reveal') pulse.hit('win')
+      else pulse.hit('idle')
+    }
+    setPhase(initialPhase)
+    return { setPhase, countdown: pulse.countdown, brake: pulse.brake, stop: pulse.stop }
+  }
+
   const studio = createStudio(0.60)
   if (!studio) return null
   try {
@@ -173,9 +156,8 @@ export function createDynamicSynth(initialPreset: MusicPresetId, initialPhase: M
   }
 }
 
-function playScore(studio: Studio, initialPreset: MusicPresetId, initialPhase: MusicPhase): DynamicSynthHandle {
+function playScore(studio: Studio, preset: SamplePreset, initialPhase: MusicPhase): DynamicSynthHandle {
   const { ctx } = studio
-  let preset = initialPreset
   let phase = initialPhase
 
   function startSection() {
@@ -213,8 +195,7 @@ function playScore(studio: Studio, initialPreset: MusicPresetId, initialPhase: M
         } else if (phase === 'reveal') finale(track, preset, next, step, unit)
         else if (phase === 'spinning') roll(track, next, preset, step, unit, true)
         else if (preset === 'neon-party') groove(track, next, bar, s, unit)
-        else if (preset === 'neo-chinese') lanterns(track, next, bar, s, unit)
-        else overture(track, next, bar, s, unit)
+        else lanterns(track, next, bar, s, unit)
         next += unit
         step++
       }
@@ -224,13 +205,11 @@ function playScore(studio: Studio, initialPreset: MusicPresetId, initialPhase: M
     }
   }
 
-  function change(nextPreset: MusicPresetId, nextPhase: MusicPhase) {
-    if (stopped || (phase === nextPhase && preset === nextPreset)) return
+  function setPhase(nextPhase: MusicPhase) {
+    if (stopped || phase === nextPhase) return
     try {
       retire(track, nextPhase === 'suspense' ? 0.075 : 0.18)
-      // 定格时切曲风保留终止句进度，防止重新奏响开头。
-      if (nextPhase !== 'reveal' || phase !== 'reveal') step = 0
-      preset = nextPreset
+      step = 0
       phase = nextPhase
       track = startSection()
       next = ctx.currentTime + 0.02
@@ -240,14 +219,13 @@ function playScore(studio: Studio, initialPreset: MusicPresetId, initialPhase: M
 
   const timer = window.setInterval(schedule, 30)
   return {
-    setPhase: value => change(preset, value),
+    setPhase,
     countdown(count, span) {
-      if (stopped || phase !== 'countdown' || ctx.state !== 'running') return
+      if (count === 'prepare' || stopped || phase !== 'countdown' || ctx.state !== 'running') return
       try {
         countIn(track, ctx.currentTime + 0.012, preset, count, span)
       } catch { /* 声卡中断不影响字幕计时 */ }
     },
-    setPreset: value => change(value, phase),
     stop() {
       if (stopped) return
       stopped = true

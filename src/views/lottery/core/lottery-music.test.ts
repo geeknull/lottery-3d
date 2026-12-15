@@ -6,7 +6,6 @@ const synthState = vi.hoisted(() => ({
     phase: string
     countdown: ReturnType<typeof vi.fn>
     setPhase: ReturnType<typeof vi.fn>
-    setPreset: ReturnType<typeof vi.fn>
     stop: ReturnType<typeof vi.fn>
   }>,
   shouldFail: false,
@@ -33,7 +32,6 @@ vi.mock('./lottery-music-synth', async (importOriginal) => {
         phase,
         countdown: vi.fn(),
         setPhase: vi.fn((next: string) => { handle.phase = next }),
-        setPreset: vi.fn((next: string) => { handle.preset = next }),
         stop: vi.fn(),
       }
       synthState.handles.push(handle)
@@ -80,9 +78,10 @@ afterEach(() => {
 })
 
 describe('内置音乐曲风持久化', () => {
-  it('默认返回综艺心跳（game-show）且暴露 3 套有效曲风', () => {
+  it('默认返回临界心跳（game-show）且暴露 3 套有效曲风', () => {
     expect(MUSIC_PRESETS.map(p => p.id)).toEqual(['game-show', 'neon-party', 'neo-chinese'])
     expect(getMusicPreset()).toBe(DEFAULT_MUSIC_PRESET)
+    expect(MUSIC_PRESETS[0].name).toBe('临界心跳')
   })
 
   it('切换曲风写入 localStorage 并通知订阅者', () => {
@@ -165,6 +164,26 @@ describe('内置动态合成播放与阶段联动', () => {
     expect(handle.phase).toBe('spinning')
   })
 
+  it('日冕蓄势仅交给临界心跳，其他曲风保持原来的时长', async () => {
+    const draw = vi.fn(() => true)
+    await startMusic()
+    STATUS.setPhase('preparing')
+    const full = playCountdown(3, undefined, draw)
+    const handle = synthState.handles[0]
+    expect(handle.countdown.mock.calls).toEqual([['prepare', 1.2]])
+    await vi.advanceTimersByTimeAsync(4100)
+    await full
+    expect(handle.countdown.mock.calls.slice(1)).toEqual([[3, 0.8], [2, 0.8], [1, 0.8], [0, 0.5]])
+
+    setMusicPreset('neon-party')
+    draw.mockClear()
+    const regular = playCountdown(3, undefined, draw)
+    await vi.advanceTimersByTimeAsync(2900)
+    await regular
+    expect(draw).not.toHaveBeenCalled()
+    expect(synthState.handles[1].countdown.mock.calls).toEqual(handle.countdown.mock.calls.slice(1))
+  })
+
   it('停抽校验失败或演出被卸载时不会庆祝', async () => {
     await startMusic()
     const handle = synthState.handles[0]
@@ -218,13 +237,20 @@ describe('内置动态合成播放与阶段联动', () => {
     expect(handle.phase).toBe('spinning')
   })
 
-  it('播放中切换内置曲风无缝调用 setPreset，无需重启合成器', async () => {
+  it('播放中切换曲风时释放旧音源，已经定格的名单不会再次庆祝', async () => {
     await startMusic()
     const handle = synthState.handles[0]
 
+    STATUS.setPhase('revealing')
+    STATUS.setPhase('presenting')
     setMusicPreset('neo-chinese')
-    expect(handle.setPreset).toHaveBeenCalledWith('neo-chinese')
-    expect(synthState.handles).toHaveLength(1)
+    expect(handle.stop).toHaveBeenCalledOnce()
+    expect(synthState.handles[1]).toMatchObject({ preset: 'neo-chinese', phase: 'idle' })
+    STATUS.setPhase('spinning')
+    expect(handle.phase).toBe('reveal')
+    expect(synthState.handles[1].phase).toBe('spinning')
+    setMusicPreset('game-show')
+    expect(synthState.handles[2]).toMatchObject({ preset: 'game-show', phase: 'spinning' })
   })
 
   it('停止音乐彻底清理 STATUS 订阅、定时器并释放合成器', async () => {

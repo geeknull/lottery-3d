@@ -1,11 +1,11 @@
 // 开始抽奖前的 3-2-1 倒计时蓄力。纯逻辑（runCountdown）可注入依赖测试，
-// 真实播放（playCountdown）走 bus 事件驱动 LotteryCountdown 组件。
+// 支持心跳光圈的舞台自行绘制数字，其余情况使用通用字幕。
 import { bus } from './event-bus'
 import { playTick } from './lottery-sound'
+import { getMusicPreset, isBuiltinMusicPlaying, isMusicPlaying } from './lottery-music'
+import { GO_MS, PREPARE_MS, STEP_MS, type HeartbeatStep } from './heartbeat-timing'
 
 export const COUNTDOWN_KEY = '___lottery_countdown___'
-const STEP_MS = 800 // 每个数字停留
-const GO_MS = 500 // GO 停留
 
 export function isCountdownEnabled(): boolean {
   try {
@@ -45,20 +45,40 @@ export async function runCountdown(from: number, deps: CountdownDeps, signal?: A
   }
 }
 
-// 真实播放：把当前数字广播给倒计时组件，用真实定时器
-export function playCountdown(from = 3, signal?: AbortSignal): Promise<void> {
-  return runCountdown(from, {
-    onTick: n => bus.emit('countdown', n),
-    wait: ms => new Promise(resolve => {
-      if (signal?.aborted) { resolve(); return }
-      const finish = () => {
-        clearTimeout(timer)
-        signal?.removeEventListener('abort', finish)
-        resolve()
+export async function playCountdown(from = 3, signal?: AbortSignal, draw?: (step: HeartbeatStep | null) => boolean) {
+  // 用同一条时间线驱动画面和声音，扣除每次同步绘制的耗时。后台恢复时不追赶积压的拍子。
+  let deadline = performance.now()
+  const wait = (ms: number) => new Promise<void>(resolve => {
+    if (signal?.aborted) { resolve(); return }
+    const finish = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', finish)
+      resolve()
+    }
+    const now = performance.now()
+    deadline = Math.max(deadline, now - 40) + ms
+    const timer = setTimeout(finish, deadline - now)
+    signal?.addEventListener('abort', finish, { once: true })
+  })
+
+  const useHeartbeat = from === 3 && !signal?.aborted && getMusicPreset() === 'game-show'
+    && (!isMusicPlaying() || isBuiltinMusicPlaying())
+  let stage = useHeartbeat && draw?.('prepare') ? draw : undefined
+  if (stage) {
+    playTick('prepare', PREPARE_MS / 1000)
+    await wait(PREPARE_MS)
+  }
+  await runCountdown(from, {
+    onTick(n) {
+      if (stage) {
+        if ((n === 3 || n === 2 || n === 1 || n === 0) && stage(n)) return
+        // 画布失效后本轮剩余数字全部走通用字幕，防止两层字幕重叠。
+        stage(null)
+        stage = undefined
       }
-      const timer = setTimeout(finish, ms)
-      signal?.addEventListener('abort', finish, { once: true })
-    }),
+      bus.emit('countdown', n)
+    },
+    wait,
     beep: playTick,
   }, signal)
 }

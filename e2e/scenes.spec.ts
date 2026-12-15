@@ -50,6 +50,50 @@ async function checkGeometry(page: Page, stage = ['.scene-art', '.stage-topbar']
   }, stage)).toEqual([])
 }
 
+for (const width of [1440, 390]) {
+  test(`临界心跳在 ${width}px 日冕舞台只绘制一组倒数，心跳逐拍加密`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await gotoFresh(page, { storage: { ...initial, ___lottery_countdown___: 'on' } })
+    // 桌面验证初始的独立音效，窄屏同时打开音乐，确保同一重拍只响一次。
+    if (width === 390) {
+      await page.locator('.compat-dismiss').click()
+      await page.locator('.music-box').click()
+    }
+    const probe = await page.evaluateHandle(() => {
+      const trace = { digits: [] as string[], beats: [0, 0, 0, 0], centered: true, doubled: false }
+      const ink = CanvasRenderingContext2D.prototype.fillText
+      const audio = AudioBufferSourceNode.prototype.start
+      CanvasRenderingContext2D.prototype.fillText = function (...args) {
+        ink.apply(this, args)
+        const [text, x, y] = args
+        if (!this.canvas.matches('.scene-art') || !['3', '2', '1', 'GO'].includes(text) || y !== 8) return
+        if (trace.digits.at(-1) !== text) trace.digits.push(text)
+        const center = this.getTransform().transformPoint({ x, y })
+        trace.centered &&= Math.abs(center.x / this.canvas.width - .5) < .05 && Math.abs(center.y / this.canvas.height - .5) < .08
+        if (document.querySelector('.countdown-num')) trace.doubled = true
+      }
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        audio.apply(this, args)
+        // 每次心跳分为两声，取第一声，区分随后的回响与周围的星尘声。
+        const digit = trace.digits.at(-1)
+        if (digit && digit !== 'GO' && Math.abs(this.playbackRate.value - .94) < .001 &&
+          Math.abs((this.buffer?.duration ?? 0) - .54) < .001) trace.beats[Number(digit)]++
+      }
+      return { trace, restore() { CanvasRenderingContext2D.prototype.fillText = ink; AudioBufferSourceNode.prototype.start = audio } }
+    })
+    await page.locator('#primaryCta').click()
+    await phase(page, 'preparing')
+    await checkGeometry(page)
+    await expect(page.locator('.lottery-wrap')).toHaveAttribute('data-stage-phase', 'spinning', { timeout: 10_000 })
+    expect(await probe.evaluate(({ trace, restore }) => {
+      restore()
+      return trace
+    })).toEqual({ digits: ['3', '2', '1', 'GO'], beats: [0, 4, 3, 2], centered: true, doubled: false })
+    await page.locator('#primaryCta').click()
+    await phase(page, 'presenting')
+  })
+}
+
 test('旧舞台偏好载入剧院启幕，停止先落盘，跳过、切换场景和重放不改变结果', { tag: '@smoke' }, async ({ page }) => {
   await gotoFresh(page, { storage: {
     ___lottery_appearance___: JSON.stringify({ sceneId: 'mobius', autoShowcase: false }),
