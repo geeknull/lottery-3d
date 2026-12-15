@@ -106,12 +106,20 @@ test.describe('中奖作废与补抽', () => {
     await expect(page.locator('.prize-item-count-text').first()).toHaveText('已抽 0/5')
     await page.locator('.show-all-win-user .close-btn').click()
 
-    // 补抽一轮，新中奖人与被作废的人不同
+    // 示例名单有同名者，用流水 ID 核对补抽资格，另行检查展示姓名。
     await drawOneRound(page)
     await closeBanner(page)
     await page.locator('.icon-action:has-text("展示中奖")').click()
     const newName = (await page.locator('.prize-win-user-name').first().textContent())?.replace('✖', '').trim()
-    expect(newName).not.toBe(voidName)
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('___lottery___')!))
+    const [first, removed, replacement] = saved.drawLog
+    expect(first.winnerNames).toEqual([voidName])
+    expect(removed).toMatchObject({ type: 'void', note: '不再参与', winnerIds: first.winnerIds })
+    expect(saved.cardListExcluded).toEqual(first.winnerIds)
+    expect(replacement.poolIds).not.toContain(first.winnerIds[0])
+    expect(replacement.winnerIds).not.toEqual(first.winnerIds)
+    expect(replacement.winnerNames).toEqual([newName])
+    expect(saved.cardListWinAll).toEqual(replacement.winnerIds)
   })
 })
 
