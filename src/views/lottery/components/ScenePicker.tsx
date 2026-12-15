@@ -100,7 +100,7 @@ export default function ScenePicker({ locked }: { locked: boolean }) {
       <span>为「{prize.name}」单独设置</span>
     </label>}
     <div className="scene-options" role="group" aria-label="舞台场景">
-      {SCENES.map(({ id, name }) => <button key={id} type="button" data-scene-id={id}
+      {SCENES.map(({ id, name }) => <button key={id} type="button" data-scene-id={id} aria-label={name}
         aria-pressed={id === selected} disabled={locked} onClick={() => choose(id)}>
         <Preview id={id} />
         <span>{name}</span>

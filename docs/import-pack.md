@@ -78,7 +78,7 @@ JSON 对象，所有字段均可选，未出现的字段保持当前配置不变
 | `musicFile` | 字符串（相对路径） | 否 | 显式指定目录内的背景音乐文件（如 `music/opening.mp3`） |
 | `clearCustomMusic` | 布尔值 | 否 | 显式设为 `true` 且未提供新音频文件时，清除已有自定义音乐并回到内置动态曲风 |
 
-`appearance.sceneId` 设置默认舞台。可选 `corona`（恒星日冕）、`evolution`（经典进化版）、`mobius`（莫比乌斯环）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`photo-wall`（全员合影）、`fireworks`（海港焰火）、`double-helix`（声浪双螺旋）、`golden-fan`（金扇）、`original`（原版）。`idleLayout` 仅控制原版和经典进化版的待机形态。
+`appearance.sceneId` 设置默认舞台。可选 `corona`（恒星日冕）、`evolution`（星光名片）、`mobius`（莫比乌斯环）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`photo-wall`（全员合影）、`fireworks`（海港焰火）、`double-helix`（声浪双螺旋）、`golden-fan`（金扇）、`original`（原版）。`idleLayout` 仅控制原版和星光名片的待机形态。
 
 `appearance.sceneByPrize` 可让指定奖项优先使用独立舞台。示例中特等奖使用海港焰火，其余奖项使用恒星日冕。键为奖项 ID，通常就是奖项名称，重名时按表格顺序加 `-2`、`-3` 等后缀并跳过已用 ID。导入时会对照预览中勾选后的奖项表校验。**提供该字段会替换整份奖项舞台设置**，写 `{}` 可清空，省略则保留现有设置。
 

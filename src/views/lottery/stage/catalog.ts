@@ -1,7 +1,7 @@
 // 固定 ID 用于外观偏好和导入包，显示名只用于界面。
 export const SCENES = [
   { id: 'corona', name: '恒星日冕' },
-  { id: 'evolution', name: '经典进化版' },
+  { id: 'evolution', name: '星光名片' },
   { id: 'mobius', name: '莫比乌斯环' },
   { id: 'lantern', name: '万家灯火' },
   { id: 'landscape', name: '千里江山' },
