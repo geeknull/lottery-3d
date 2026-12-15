@@ -65,4 +65,4 @@ node "$PACK" build --out ./prizes-patch --prizes-dir ./原始奖品图
 node "$PACK" build --out ./annual-event --merge --bgm ./开场高燃.mp3
 ```
 
-若不想准备音频文件，直接设置 `--music-preset game-show|neon-party|neo-chinese` 即可启用内置纯合成动态背景音乐（零文件、离线可用）。
+若不想准备音频文件，直接设置 `--music-preset game-show|neon-party|neo-chinese` 即可启用内置动态背景音乐（离线缓存完成后可断网使用）。

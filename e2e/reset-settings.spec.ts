@@ -52,7 +52,7 @@ test('恢复出厂设置须两次确认，清空本项目的配置、进度、�
     name: 'bgm.wav', mimeType: 'audio/wav',
     buffer: Buffer.from('UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==', 'base64'),
   })
-  await expect(page.getByRole('button', { name: '恢复内置合成音乐' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '恢复内置音乐' })).toBeVisible()
   await page.locator('.panel-actions .primary').click()
   await waitReloadReady(page, () => page.locator('.confirm-btns .primary').click())
   await drawOneRound(page)

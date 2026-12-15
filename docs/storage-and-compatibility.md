@@ -100,7 +100,7 @@
 | `navigator.locks` | 未采用 | 多窗口保护改用 `revision` + `storage` 事件，兼容内网 HTTP |
 | Service Worker / CacheStorage | PWA 离线资源预缓存 | 未受控或预缓存未完成时无法保证断网刷新，现场检查标为待确认 |
 | `clipboard.writeText` | 复制验证数据 | 失败时提示改用下载验证文件 |
-| Web Audio | 内置合成音乐与抽奖音效 | 需用户手势激活；受限时静音，不影响抽奖 |
+| Web Audio | 内置音乐与抽奖音效 | 需用户手势激活；受限时静音，不影响抽奖 |
 | `DecompressionStream` | 活动文件夹与名单 `.xlsx` 按需懒加载解析 | 缺失时明确提示改用 `.csv` 导入；不导入 `.xlsx` 时完全不加载该模块 |
 | HTTP(S) 外链头像 | 名单远程头像 | 不进入应用预缓存，断网后可能缺图；离线活动应改用活动文件夹 `avatars/` 离线入库或内置生成头像 |
 

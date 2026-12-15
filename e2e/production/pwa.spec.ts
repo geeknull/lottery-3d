@@ -37,6 +37,43 @@ async function expectRestored(page: Page, winners: string[]) {
   await expect(page.locator('.element.prize .symbol')).toHaveText(winners)
 }
 
+async function expectOfflineMusic(page: Page) {
+  // 保留原生解码和播放。只记录 45.6 秒的乐器采样，排除短噪声和合成降级音。
+  const probe = await page.evaluateHandle(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    const notes = {
+      count: 0,
+      firstAt: 0,
+      context: null as BaseAudioContext | null,
+      restore() { AudioBufferSourceNode.prototype.start = start },
+    }
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      if (!this.buffer || Math.abs(this.buffer.duration - 45.6) > 0.1) return
+      if (notes.count === 0) notes.firstAt = args[0] ?? 0
+      notes.context = this.context
+      notes.count++
+    }
+    return notes
+  })
+  const [bank] = await Promise.all([
+    page.waitForResponse(/\/stage-instruments-[\w-]+\.mp3$/),
+    page.getByRole('button', { name: '播放背景音乐', exact: true }).click(),
+  ])
+  expect(bank.fromServiceWorker()).toBe(true)
+  expect(bank.status()).toBe(200)
+  await expect.poll(() => probe.evaluate(({ context, firstAt }) =>
+    context?.state === 'running' && context.currentTime > firstAt,
+  )).toBe(true)
+
+  await page.getByRole('button', { name: '暂停背景音乐', exact: true }).click()
+  const paused = await probe.evaluate(notes => notes.count)
+  await expect.poll(() => probe.evaluate(notes => notes.context?.state)).toBe('closed')
+  expect(await probe.evaluate(notes => notes.count)).toBe(paused)
+  await probe.evaluate(notes => notes.restore())
+  await probe.dispose()
+}
+
 test.beforeEach(async ({ page, productionSite }) => {
   await productionSite.deploy('first')
   await page.goto(productionSite.url)
@@ -53,7 +90,7 @@ test.beforeEach(async ({ page, productionSite }) => {
   await waitStageReady(page)
 })
 
-test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度', async ({ page, context }) => {
+test('生产产物断网刷新后能播放内置乐器并抽奖，再次刷新保留名单和进度', async ({ page, context }) => {
   await context.setOffline(true)
   const response = await page.reload()
   expect(response?.fromServiceWorker()).toBe(true)
@@ -71,6 +108,7 @@ test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度',
     expect(icon.status).toBe(200)
   }
   await waitStageReady(page)
+  await expectOfflineMusic(page)
   await drawOneRound(page)
   await expect(page.locator('.banner-winner')).toHaveCount(1)
   await closeBanner(page)

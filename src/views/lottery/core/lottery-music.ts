@@ -1,5 +1,4 @@
-// 背景音乐播放控制：优先循环播放用户上传的自定义音乐；否则使用纯 Web Audio
-// 内置动态编曲引擎（零音频文件、离线可用），并订阅抽奖运行状态随「待机 / 滚动 / 开奖」实时变奏。
+// 背景音乐优先循环播放用户上传的音频，内置乐曲用实录采样和合成乐器随抽奖进度变奏。
 // 全部失败一律静默（音乐非关键功能，不阻断抽奖）。
 
 import { hasCustomMusic, getMusic } from './lottery-music-store'
@@ -24,7 +23,7 @@ export {
 
 export const MUSIC_PRESET_KEY = '___lottery_music_preset___'
 
-// 开奖高潮爆发持续约 5.5 秒后平滑回落到暖场能量，避免主持人发言期间持续高能轰炸
+// 从中奖名单定格起计时，庆祝段结束后回到暖场。
 const REVEAL_SETTLE_MS = 5500
 
 let audioEl: HTMLAudioElement | null = null
@@ -32,8 +31,6 @@ let synth: DynamicSynthHandle | null = null
 let playing = false
 let playGeneration = 0
 let unsubStatus: (() => void) | null = null
-let revealSettleTimer: number | null = null
-let activeMusicPhase: MusicPhase = 'idle'
 
 const listeners = new Set<() => void>()
 
@@ -67,10 +64,11 @@ export function setMusicPreset(preset: MusicPresetId): void {
   notifyMusicChange()
 }
 
-// 将抽奖状态机阶段映射为音乐编曲阶段
-export function mapLotteryPhaseToMusic(phase: LotteryPhase): MusicPhase {
+// 停止时先锁定 revealing，奖池校验可能失败。只有揭晓后首次定格才播放庆祝段。
+export function mapLotteryPhaseToMusic(phase: LotteryPhase, previous?: LotteryPhase): MusicPhase {
   if (phase === 'preparing' || phase === 'spinning') return 'spinning'
-  if (phase === 'revealing' || phase === 'presenting') return 'reveal'
+  if (phase === 'revealing') return 'suspense'
+  if (phase === 'presenting' && previous === 'revealing') return 'reveal'
   return 'idle'
 }
 
@@ -78,51 +76,35 @@ export function isMusicPlaying(): boolean {
   return playing
 }
 
-function clearRevealSettle(): void {
-  if (revealSettleTimer !== null) {
-    clearTimeout(revealSettleTimer)
-    revealSettleTimer = null
-  }
+export function isBuiltinMusicPlaying(): boolean {
+  return playing && synth !== null
 }
 
-function detachStatus(): void {
-  clearRevealSettle()
-  if (unsubStatus) {
-    unsubStatus()
-    unsubStatus = null
-  }
-}
+function attachStatusToSynth(handle: DynamicSynthHandle, initial: LotteryPhase): () => void {
+  let previous = initial
+  let active = mapLotteryPhaseToMusic(initial)
+  let settleTimer: number | undefined
 
-function syncSynthPhase(nextPhase: MusicPhase): void {
-  if (!synth) return
-  // revealing -> presenting 同属 reveal 阶段，避免二次触发开奖爆发声效
-  if (nextPhase === activeMusicPhase) return
-  activeMusicPhase = nextPhase
-  clearRevealSettle()
-  synth.setPhase(nextPhase)
-  if (nextPhase === 'reveal') {
-    revealSettleTimer = window.setTimeout(() => {
-      revealSettleTimer = null
-      if (!synth) return
-      // 仅将合成器平滑过渡回暖场，不改变 activeMusicPhase，避免仍在 presenting 时重复爆发
-      synth.setPhase('idle')
-    }, REVEAL_SETTLE_MS)
+  function sync(next: MusicPhase): void {
+    if (next === active) return
+    window.clearTimeout(settleTimer)
+    active = next
+    handle.setPhase(next)
+    if (next === 'reveal') {
+      settleTimer = window.setTimeout(() => sync('idle'), REVEAL_SETTLE_MS)
+    }
   }
-}
 
-function attachStatusToSynth(): void {
-  detachStatus()
-  const initialPhase = mapLotteryPhaseToMusic(STATUS.getPhase())
-  activeMusicPhase = initialPhase
-  if (initialPhase === 'reveal') {
-    revealSettleTimer = window.setTimeout(() => {
-      revealSettleTimer = null
-      synth?.setPhase('idle')
-    }, REVEAL_SETTLE_MS)
-  }
-  unsubStatus = STATUS.subscribe(() => {
-    syncSynthPhase(mapLotteryPhaseToMusic(STATUS.getPhase()))
+  const unsubscribe = STATUS.subscribe(() => {
+    const phase = STATUS.getPhase()
+    const next = mapLotteryPhaseToMusic(phase, previous)
+    previous = phase
+    sync(next)
   })
+  return () => {
+    unsubscribe()
+    window.clearTimeout(settleTimer)
+  }
 }
 
 // 开始播放：优先自定义音乐（循环），失败或无自定义则退回内置动态 Web Audio 编曲。
@@ -153,14 +135,14 @@ export async function startMusic(): Promise<void> {
     } catch {
       audioEl = null
       if (gen !== playGeneration) return
-      // 自定义音乐播放失败（格式不支持/自动播放被拦），退回内置动态合成音
+      // 自定义音乐播放失败（格式不支持或自动播放被拦），退回内置配乐
     }
   }
 
-  const initialPhase = mapLotteryPhaseToMusic(STATUS.getPhase())
-  synth = createDynamicSynth(getMusicPreset(), initialPhase)
+  const initial = STATUS.getPhase()
+  synth = createDynamicSynth(getMusicPreset(), mapLotteryPhaseToMusic(initial))
   if (synth) {
-    attachStatusToSynth()
+    unsubStatus = attachStatusToSynth(synth, initial)
     playing = true
   } else {
     playing = false
@@ -170,7 +152,8 @@ export async function startMusic(): Promise<void> {
 
 export function stopMusic(): void {
   playGeneration++
-  detachStatus()
+  unsubStatus?.()
+  unsubStatus = null
   if (audioEl) {
     try { audioEl.pause() } catch { /* 忽略 */ }
     audioEl = null

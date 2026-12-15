@@ -44,6 +44,7 @@ import STATUS from './lottery-status'
 import {
   DEFAULT_MUSIC_PRESET,
   getMusicPreset,
+  isBuiltinMusicPlaying,
   isMusicPlaying,
   mapLotteryPhaseToMusic,
   MUSIC_PRESET_KEY,
@@ -108,16 +109,19 @@ describe('抽奖阶段到音乐阶段映射', () => {
     expect(mapLotteryPhaseToMusic('transitioning')).toBe('idle')
     expect(mapLotteryPhaseToMusic('preparing')).toBe('spinning')
     expect(mapLotteryPhaseToMusic('spinning')).toBe('spinning')
-    expect(mapLotteryPhaseToMusic('revealing')).toBe('reveal')
-    expect(mapLotteryPhaseToMusic('presenting')).toBe('reveal')
+    expect(mapLotteryPhaseToMusic('revealing')).toBe('suspense')
+    expect(mapLotteryPhaseToMusic('presenting')).toBe('idle')
+    expect(mapLotteryPhaseToMusic('presenting', 'transitioning')).toBe('idle')
+    expect(mapLotteryPhaseToMusic('presenting', 'revealing')).toBe('reveal')
   })
 })
 
 describe('内置动态合成播放与阶段联动', () => {
-  it('启动后订阅 STATUS 自动变奏，revealing -> presenting 不重复触发爆发，5.5 秒后平滑回落', async () => {
+  it('准备和滚动共用节拍，揭晓时留悬念，名单定格才庆祝 5.5 秒', async () => {
     setMusicPreset('neon-party')
     await startMusic()
     expect(isMusicPlaying()).toBe(true)
+    expect(isBuiltinMusicPlaying()).toBe(true)
     expect(synthState.handles).toHaveLength(1)
     const handle = synthState.handles[0]
     expect(handle.preset).toBe('neon-party')
@@ -130,17 +134,67 @@ describe('内置动态合成播放与阶段联动', () => {
     expect(handle.setPhase).toHaveBeenCalledTimes(1)
 
     STATUS.setPhase('revealing')
-    expect(handle.setPhase).toHaveBeenLastCalledWith('reveal')
-    expect(handle.setPhase).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(6000)
+    expect(handle.setPhase.mock.calls).toEqual([['spinning'], ['suspense']])
 
-    // 紧接进入 presenting 同属 reveal 阶段，不二次触发开奖爆发
     STATUS.setPhase('presenting')
-    expect(handle.setPhase).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(5499)
+    expect(handle.phase).toBe('reveal')
+    vi.advanceTimersByTime(1)
+    expect(handle.setPhase.mock.calls).toEqual([['spinning'], ['suspense'], ['reveal'], ['idle']])
+  })
 
-    // 5.5 秒后自动回落暖场，避免长时间高能轰炸
-    vi.advanceTimersByTime(5600)
-    expect(handle.setPhase).toHaveBeenLastCalledWith('idle')
-    expect(handle.setPhase).toHaveBeenCalledTimes(3)
+  it('停抽校验失败或演出被卸载时不会庆祝', async () => {
+    await startMusic()
+    const handle = synthState.handles[0]
+    STATUS.setPhase('spinning')
+    STATUS.setPhase('revealing')
+    STATUS.setPhase('idle')
+    STATUS.setPhase('revealing')
+    STATUS.setPhase('init')
+    expect(handle.setPhase.mock.calls).toEqual([['spinning'], ['suspense'], ['idle'], ['suspense'], ['idle']])
+  })
+
+  it('定格时打开音乐、换场和切组都不庆祝，主动重放仍可庆祝', async () => {
+    STATUS.setPhase('presenting')
+    await startMusic()
+    const handle = synthState.handles[0]
+    expect(handle.phase).toBe('idle')
+    STATUS.setPhase('transitioning')
+    STATUS.setPhase('presenting')
+    expect(handle.setPhase).not.toHaveBeenCalled()
+    STATUS.setPhase('revealing')
+    STATUS.setPhase('presenting')
+    STATUS.setPhase('transitioning')
+    STATUS.setPhase('presenting')
+    vi.advanceTimersByTime(6000)
+    expect(handle.setPhase.mock.calls).toEqual([['suspense'], ['reveal'], ['idle']])
+  })
+
+  it('演出时开启音乐并跳过，立即重放时从本次定格重新计时', async () => {
+    STATUS.setPhase('revealing')
+    await startMusic()
+    const handle = synthState.handles[0]
+    expect(handle.phase).toBe('suspense')
+    STATUS.setPhase('presenting')
+    vi.advanceTimersByTime(1000)
+    STATUS.setPhase('revealing')
+    STATUS.setPhase('presenting')
+    vi.advanceTimersByTime(4500)
+    expect(handle.phase).toBe('reveal')
+    vi.advanceTimersByTime(1000)
+    expect(handle.setPhase.mock.calls).toEqual([['reveal'], ['suspense'], ['reveal'], ['idle']])
+  })
+
+  it('下一轮开抽会取消上一轮的回落计时', async () => {
+    await startMusic()
+    const handle = synthState.handles[0]
+    STATUS.setPhase('revealing')
+    STATUS.setPhase('presenting')
+    STATUS.setPhase('preparing')
+    STATUS.setPhase('spinning')
+    vi.advanceTimersByTime(6000)
+    expect(handle.phase).toBe('spinning')
   })
 
   it('播放中切换内置曲风无缝调用 setPreset，无需重启合成器', async () => {
@@ -157,8 +211,10 @@ describe('内置动态合成播放与阶段联动', () => {
     const handle = synthState.handles[0]
 
     STATUS.setPhase('revealing')
+    STATUS.setPhase('presenting')
     stopMusic()
     expect(isMusicPlaying()).toBe(false)
+    expect(isBuiltinMusicPlaying()).toBe(false)
     expect(handle.stop).toHaveBeenCalledTimes(1)
 
     // 停止后再变阶段或超时都不再调用旧合成器
@@ -190,6 +246,7 @@ describe('自定义音乐优先级与降级', () => {
     await startMusic()
     expect(isMusicPlaying()).toBe(true)
     expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(isBuiltinMusicPlaying()).toBe(false)
     expect(synthState.handles).toHaveLength(0)
 
     // 清除自定义音乐并刷新音源时切回内置动态合成
@@ -197,6 +254,7 @@ describe('自定义音乐优先级与降级', () => {
     musicStore.data = null
     await refreshMusicSource()
     expect(pauseSpy).toHaveBeenCalled()
+    expect(isBuiltinMusicPlaying()).toBe(true)
     expect(synthState.handles).toHaveLength(1)
     expect(isMusicPlaying()).toBe(true)
   })
@@ -215,6 +273,7 @@ describe('自定义音乐优先级与降级', () => {
     musicStore.data = 'data:audio/mp3;base64,BAD='
 
     await startMusic()
+    expect(isBuiltinMusicPlaying()).toBe(true)
     expect(isMusicPlaying()).toBe(true)
     expect(synthState.handles).toHaveLength(1)
   })

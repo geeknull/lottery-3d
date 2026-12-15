@@ -304,6 +304,45 @@ test.describe('对话框键盘可达', () => {
 test.describe('背景音乐', () => {
   test.use(REDUCED_MOTION)
 
+  test('桌面和窄屏均能完整显示三个曲风的名称和说明', async ({ page }) => {
+    await gotoFresh(page)
+    await page.locator('.config-btn').click()
+    const options = page.locator('.music-preset-option')
+    await expect(options).toHaveCount(3)
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect(options.first()).toBeVisible()
+      const fits = await options.evaluateAll(buttons => buttons.every(button => {
+        const rect = button.getBoundingClientRect()
+        const title = button.querySelector('.music-preset-name')!.getBoundingClientRect()
+        const desc = button.querySelector('.music-preset-desc')!.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= window.innerWidth &&
+          button.scrollWidth <= button.clientWidth && title.bottom <= desc.top && desc.bottom <= rect.bottom
+      }))
+      expect(fits, `${width}px 下曲风文字越界或重叠`).toBe(true)
+    }
+  })
+
+  test('乐器文件不可用时用合成音色继续播放', async ({ page }) => {
+    await gotoFresh(page)
+    await page.route('**/stage-instruments.mp3', route => route.fulfill({ status: 503 }))
+    const probe = await page.evaluateHandle(() => {
+      const start = OscillatorNode.prototype.start
+      const notes = { count: 0 }
+      OscillatorNode.prototype.start = function (...args) {
+        start.apply(this, args)
+        notes.count++
+      }
+      return notes
+    })
+    const btn = page.locator('.music-box')
+    const [bank] = await Promise.all([page.waitForResponse('**/stage-instruments.mp3'), btn.click()])
+    expect(bank.status()).toBe(503)
+    await expect.poll(() => probe.evaluate(notes => notes.count)).toBeGreaterThan(0)
+    await btn.click()
+    await expect(btn).toHaveAttribute('aria-pressed', 'false')
+  })
+
   test('点击音乐按钮切换播放状态，且不再请求已失效的外链', async ({ page }) => {
     const badRequests: string[] = []
     page.on('request', r => { if (r.url().includes('music.163.com')) badRequests.push(r.url()) })
@@ -312,7 +351,7 @@ test.describe('背景音乐', () => {
     const btn = page.locator('.music-box')
     await expect(btn).toHaveAttribute('aria-pressed', 'false')
     await btn.click()
-    await expect(btn).toHaveAttribute('aria-pressed', 'true') // 无自定义音乐时启动内置合成音
+    await expect(btn).toHaveAttribute('aria-pressed', 'true') // 无自定义音乐时启动内置音乐
     await btn.click()
     await expect(btn).toHaveAttribute('aria-pressed', 'false')
 

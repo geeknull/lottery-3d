@@ -24,7 +24,7 @@ export function setCountdownEnabled(on: boolean): void {
 export interface CountdownDeps {
   onTick: (n: number) => void // n>0 数字，0=GO，-1=隐藏
   wait: (ms: number) => Promise<void>
-  beep?: () => void
+  beep?: (count: number) => void
 }
 
 // 倒计时驱动逻辑：从 from 数到 1，再 GO，再隐藏
@@ -33,7 +33,7 @@ export async function runCountdown(from: number, deps: CountdownDeps, signal?: A
     for (let n = from; n >= 1; n--) {
       if (signal?.aborted) return
       deps.onTick(n)
-      deps.beep?.()
+      deps.beep?.(n)
       await deps.wait(STEP_MS)
     }
     if (signal?.aborted) return
@@ -58,6 +58,6 @@ export function playCountdown(from = 3, signal?: AbortSignal): Promise<void> {
       const timer = setTimeout(finish, ms)
       signal?.addEventListener('abort', finish, { once: true })
     }),
-    beep: () => playTick(),
+    beep: playTick,
   }, signal)
 }
