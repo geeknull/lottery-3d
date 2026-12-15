@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 import { ROSTER_COLUMN_ALIASES } from '../../../src/views/lottery/core/config-store.ts'
+import { DEFAULT_MUSIC_PRESET, MUSIC_PRESETS } from '../../../src/views/lottery/core/music-presets'
 import { SCENES } from '../../../src/views/lottery/stage/catalog'
 import {
   buildEventFolder,
@@ -180,12 +181,38 @@ describe('lottery-pack CLI 核心能力', () => {
     expect(validation.errors.join()).toContain('appearance.sceneByPrize')
   })
 
-  it('init 创建的标准模板文件夹能直接通过 validate 校验', () => {
+  it.each(MUSIC_PRESETS)('生成和校验支持浏览器中的「$name」选项', async ({ id }) => {
+    const result = await buildEventFolder({ out: workDir, musicPreset: id })
+    expect(result.validation.errors).toEqual([])
+    expect(JSON.parse(readFileSync(join(workDir, 'event.json'), 'utf8'))).toEqual({ musicPreset: id })
+  })
+
+  it('命令行列出全部配乐，增量换场保留固定曲目，指定 auto 才恢复跟随舞台', () => {
+    const script = join(import.meta.dirname, 'lottery-pack.mjs')
+    const help = execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' })
+    expect(help).toContain(MUSIC_PRESETS.map(p => p.id).join(' | '))
+    const build = (...args) => {
+      execFileSync(process.execPath, [script, 'build', '--out', workDir, '--merge', ...args])
+      return JSON.parse(readFileSync(join(workDir, 'event.json'), 'utf8'))
+    }
+    build('--music-preset', 'neon-party')
+    expect(build('--scene', 'mobius').musicPreset).toBe('neon-party')
+    expect(build('--music-preset', 'auto')).toEqual({ appearance: { sceneId: 'mobius' }, musicPreset: 'auto' })
+  })
+
+  it('生成和独立校验都拦截未知曲风', async () => {
+    await expect(buildEventFolder({ out: workDir, musicPreset: 'unknown' })).rejects.toThrow('--music-preset')
+    writeFileSync(join(workDir, 'event.json'), JSON.stringify({ musicPreset: 'unknown' }))
+    expect(validateEventFolder(workDir).errors.join()).toContain('musicPreset')
+  })
+
+  it('init 创建的完整模板采用默认配乐并通过 validate 校验', () => {
     const outDir = join(workDir, 'tpl')
     const initRes = initEventFolder(outDir, { preset: 'full', title: '测试模板' })
     expect(initRes.createdFiles).toContain('event.json')
     expect(initRes.createdFiles).toContain('roster.csv')
     expect(initRes.createdFiles).toContain('prizes.csv')
+    expect(JSON.parse(readFileSync(join(outDir, 'event.json'), 'utf8')).musicPreset).toBe(DEFAULT_MUSIC_PRESET)
 
     const val = validateEventFolder(outDir)
     expect(val.ok).toBe(true)

@@ -31,7 +31,7 @@ const README_CONTENT = `lottery-3d 活动文件夹模板
 const EVENT_JSON_CONTENT = JSON.stringify({
   headerTitle: '2026 年度盛典抽奖',
   theme: 'festive',
-  musicPreset: 'neo-chinese',
+  musicPreset: 'auto',
   sound: true,
   countdown: true,
   avatarStyle: 'letter-rich',

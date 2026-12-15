@@ -19,7 +19,7 @@ const REMOTE_OR_REF_RX = /^(https?:\/\/|data:image\/|idb:)/i
 
 const VALID_THEMES = new Set(['paper', 'slate', 'crimson', 'obsidian', 'cyan', 'festive', 'violet', 'emerald', 'classic', 'amber', 'synthwave', 'matrix'])
 const VALID_AVATAR_STYLES = new Set(['letter-rich', 'fun-emoji', 'letter', 'bottts'])
-const VALID_MUSIC_PRESETS = new Set(['game-show', 'neon-party', 'neo-chinese'])
+const VALID_MUSIC_PRESETS = new Set(['auto', 'game-show', 'neon-party', 'neo-chinese', 'gala', 'film'])
 const VALID_SCENES = new Set([
   'corona', 'evolution', 'mobius', 'lantern', 'landscape', 'corridor', 'newspaper', 'photo-wall',
   'fireworks', 'double-helix', 'golden-fan', 'original',
@@ -940,7 +940,7 @@ export function initEventFolder(outDir, { preset = 'standard', title = '2026 年
       ? {
           headerTitle: title,
           theme: 'festive',
-          musicPreset: 'neo-chinese',
+          musicPreset: 'auto',
           sound: true,
           countdown: true,
           avatarStyle: 'letter-rich',
@@ -1232,8 +1232,8 @@ export async function buildEventFolder(opts) {
     if (!VALID_THEMES.has(opts.theme)) throw new Error(`无效 --theme：${opts.theme}`)
     metaPatch.theme = opts.theme
   }
-  if (opts.musicPreset) {
-    if (!VALID_MUSIC_PRESETS.has(opts.musicPreset)) throw new Error(`无效 --music-preset：${opts.musicPreset}`)
+  if (opts.musicPreset !== undefined) {
+    if (!VALID_MUSIC_PRESETS.has(opts.musicPreset)) throw new Error(`无效 --music-preset：${opts.musicPreset}（可选：${[...VALID_MUSIC_PRESETS].join(' / ')}）`)
     metaPatch.musicPreset = opts.musicPreset
   }
   if (opts.avatarStyle) {
@@ -1598,7 +1598,7 @@ async function runFeishuImport(opts) {
 
   // 可选顺带写入活动元信息与奖项/音乐
   if (opts.title || opts.theme || opts.scene !== undefined || opts.sceneByPrize !== undefined || opts.layout ||
-      opts.musicPreset || opts.avatarStyle || opts.prizes || opts.prizesDir || opts.bgm) {
+      opts.musicPreset !== undefined || opts.clearCustomMusic || opts.avatarStyle || opts.prizes || opts.prizesDir || opts.bgm) {
     await buildEventFolder({ ...opts, roster: undefined, merge: true })
   }
 
@@ -1682,7 +1682,9 @@ build 常用选项：
   --scene <id>                默认舞台（${[...VALID_SCENES].join(' | ')}）
   --scene-by-prize <json>     按奖项替换舞台设置，如 '{"特等奖":"fireworks"}'，用 '{}' 清空
   --layout <id>               原版和星光名片默认形态（sphere | helix | grid | table）
-  --music-preset <id>         内置动态曲风（game-show | neon-party | neo-chinese）
+  --music-preset <id>         内置配乐（${[...VALID_MUSIC_PRESETS].join(' | ')}）
+                              auto 跟随舞台，其他 ID 固定曲目，增量导入时省略保留原选择
+  --clear-custom-music        未提供新音频文件时清除已上传的音乐，恢复内置配乐
   --avatar-style <id>         默认生成头像风格（letter-rich | fun-emoji | letter | bottts）
   --dedupe                    按工号（或姓名+部门）保序去重
   --strip-list-prefix         清理无表头接龙文本前的序号（如 "1. 张三"）
