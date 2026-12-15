@@ -1,6 +1,7 @@
 // 舞台外观与布局参数：全部即时生效、独立于主题配色与抽奖进度，改动绝不清空已抽结果。
 import { isSceneId, type SceneId } from '../stage/catalog'
 import { setTableSwayEnabled } from '../3d/idle-orbit'
+import { removeStoredItem } from './storage-remove'
 
 export type IdleLayout = 'sphere' | 'helix' | 'grid' | 'table'
 export type PrizeDock = 'bottom' | 'left' | 'top'
@@ -47,7 +48,7 @@ export const DEFAULT_STAGE_APPEARANCE: StageAppearance = {
   backdropStars: 'auto',
 }
 
-const STORAGE_KEY = '___lottery_appearance___'
+export const STAGE_APPEARANCE_KEY = '___lottery_appearance___'
 const LAYOUTS = new Set<IdleLayout>(['sphere', 'helix', 'grid', 'table'])
 const DOCKS = new Set<PrizeDock>(['bottom', 'left', 'top'])
 const ACTION_DOCKS = new Set<ActionDock>(['bottom', 'with-prizes'])
@@ -95,7 +96,7 @@ function normalize(raw: unknown): StageAppearance {
 
 export function loadStageAppearance(): StageAppearance {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(STAGE_APPEARANCE_KEY)
     if (!raw) return { ...DEFAULT_STAGE_APPEARANCE }
     return normalize(JSON.parse(raw))
   } catch {
@@ -123,19 +124,29 @@ export function subscribeStageAppearance(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function updateStageAppearance(patch: Partial<StageAppearance>, mode: 'live' | 'reload' = 'live'): StageAppearance {
-  const next = normalize({ ...current, ...patch })
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // 外观偏好持久化失败不影响抽奖核心功能
-  }
-  // 刷新会中断旧舞台发起的场景加载，失败回退可能覆盖刚导入的默认场景。
-  if (mode === 'reload') return next
+function applyStageAppearance(next: StageAppearance): StageAppearance {
   current = next
   applyToDom(current)
   listeners.forEach(fn => fn())
   return current
+}
+
+export function updateStageAppearance(patch: Partial<StageAppearance>, mode: 'live' | 'reload' = 'live'): StageAppearance {
+  const next = normalize({ ...current, ...patch })
+  try {
+    localStorage.setItem(STAGE_APPEARANCE_KEY, JSON.stringify(next))
+  } catch {
+    // 外观偏好持久化失败不影响抽奖核心功能
+  }
+  // 刷新会中断旧舞台发起的场景加载，失败回退可能覆盖刚导入的默认场景。
+  return mode === 'reload' ? next : applyStageAppearance(next)
+}
+
+// 删除旧偏好，避免下次加载时把空对象当成需要保留原版的旧配置。
+export function resetStageAppearance(): boolean {
+  const saved = removeStoredItem(STAGE_APPEARANCE_KEY)
+  applyStageAppearance({ ...DEFAULT_STAGE_APPEARANCE, sceneByPrize: {} })
+  return saved
 }
 
 export function initStageAppearance(): StageAppearance {
