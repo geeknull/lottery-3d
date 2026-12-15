@@ -73,13 +73,13 @@ async function expectOfflineMusic(page: Page) {
     firstSynth?.context.state === 'running' && firstSynth.context.currentTime > firstSynth.at,
   )).toBe(true)
   await page.locator('.config-btn').click()
-  await expect(page.locator('.music-preset-option', { hasText: '临界心跳' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.music-preset-option', { hasText: '跟随舞台' })).toHaveAttribute('aria-pressed', 'true')
   expect(requests).toEqual([])
 
   // 断网播放中切换曲风，首次使用实录乐器时才从离线缓存读取。
   const [bank] = await Promise.all([
     page.waitForResponse(bankUrl),
-    page.locator('.music-preset-option', { hasText: '国风新潮' }).click(),
+    page.locator('.music-preset-option', { hasText: '山河鼓鸣' }).click(),
   ])
   expect(bank.fromServiceWorker()).toBe(true)
   expect(bank.status()).toBe(200)

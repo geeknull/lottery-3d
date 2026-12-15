@@ -1,5 +1,6 @@
 import { createLotteryScene, syncSceneLayout } from '../3d/3d'
 import { prefersReducedMotion } from '../3d/stage-motion'
+import { syncSceneMusic } from '../core/lottery-music'
 import { syncSceneTheme, type ThemeId } from '../core/lottery-theme'
 import { bus } from '../core/event-bus'
 import type { LotteryConfig } from '../core/lottery-config'
@@ -100,6 +101,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
     }
     if (active) {
       syncSceneTheme(themes[active])
+      syncSceneMusic(active)
       host.dataset.scene = active
       onScene(active)
     }

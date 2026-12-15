@@ -1,21 +1,22 @@
-// 默认只开音效。内置音乐接管节奏时，独立音效不重复播放。
-import { beat, createStudio, layer, note, retire, type Layer, type Studio } from './lottery-audio-core'
-import { getMusicPreset, isBuiltinMusicPlaying, isMusicPlaying, playMusicBrake, playMusicCount, subscribeMusic, type MusicPresetId } from './lottery-music'
+// 默认只开音效。配乐开启后由同一份谱面接管节奏，避免两份倒数和两次中奖音。
+import { beat, createStudio, layer, note, retire, type Studio, type Layer } from './lottery-audio-core'
+import {
+  acquireStagePlayer, getActiveMusicPreset, isBuiltinMusicPlaying, isMusicPlaying,
+  playMusicBrake, playMusicCount, subscribeMusic,
+} from './lottery-music'
+import type { DynamicSynthHandle, MusicPhase } from './lottery-music-synth'
+import type { ScoreId } from './music-presets'
 import { revealDurationMs } from './heartbeat-timing'
 import type { PrizePresentation } from './lottery-types'
-import { createHeartbeatPlayer } from './lottery-heartbeat-player'
-import type { SamplePreset } from './lottery-music-synth'
-import { countIn, roll, rollUnit } from './lottery-roll'
 import STATUS from './lottery-status'
 
 export const SOUND_KEY = '___lottery_sound___'
 const listeners = new Set<() => void>()
-let pulse: ReturnType<typeof createHeartbeatPlayer> = null
-let detachPulse: (() => void) | undefined
-let studio: Studio | null = null
-let track: Layer | null = null
-let timer: number | undefined
+let effects: { preset: ScoreId; player: DynamicSynthHandle } | undefined
 let detachMusic: (() => void) | undefined
+let releaseTimer: number | undefined
+let external: Studio | null = null
+let accent: Layer | null = null
 
 export function subscribeSound(listener: () => void): () => void {
   listeners.add(listener)
@@ -35,7 +36,7 @@ export function setSoundEnabled(on: boolean): void {
     localStorage.setItem(SOUND_KEY, on ? 'on' : 'off')
   } catch { /* 存储受限时保留原行为 */ }
   if (!on) {
-    silence()
+    resetSoundEngine()
   } else if (STATUS.getPhase() === 'spinning' && !detachMusic) startSpinTicks()
   listeners.forEach(fn => fn())
 }
@@ -46,160 +47,101 @@ export function toggleSound(): boolean {
   return next
 }
 
-function releasePulse() {
-  detachPulse?.()
-  detachPulse = undefined
-  pulse?.stop()
-  pulse = null
-}
-
-function heartbeat() {
-  if (!pulse && isSoundEnabled() && !isMusicPlaying()) {
-    pulse = createHeartbeatPlayer()
-    if (pulse) {
-      detachPulse = subscribeMusic(() => {
-        if (isMusicPlaying() || getMusicPreset() !== 'game-show') releasePulse()
-      })
-    }
-  }
-  return pulse
-}
-
-function silence() {
-  stopSpinTicks()
-  releasePulse()
-  studio?.close()
-  studio = null
-  track = null
+function stopEffects() {
+  window.clearTimeout(releaseTimer)
+  effects?.player.stop()
+  effects = undefined
+  if (accent) retire(accent, .05)
+  accent = null
 }
 
 export function resetSoundEngine(): void {
-  silence()
+  detachMusic?.()
+  detachMusic = undefined
+  stopEffects()
+  external?.close()
+  external = null
 }
 
-function cue(play: (voice: Layer, t: number, preset: MusicPresetId) => void) {
+// 配乐开关在滚动中也可操作。播放上传的音乐时不加带旋律的声部。
+function followMusic() {
+  detachMusic ??= subscribeMusic(() => {
+    const phase = STATUS.getPhase()
+    const keepCue = (phase === 'preparing' || phase === 'revealing') && isBuiltinMusicPlaying()
+    if ((isMusicPlaying() && !keepCue) || effects?.preset !== getActiveMusicPreset()) stopEffects()
+    if (!isMusicPlaying() && phase === 'spinning') effect('spinning')
+  })
+}
+
+function effect(phase: MusicPhase) {
+  if (!isSoundEnabled()) return
+  if (isMusicPlaying() && !isBuiltinMusicPlaying()) return
+  followMusic()
+  window.clearTimeout(releaseTimer)
+  const preset = getActiveMusicPreset()
+  if (effects?.preset === preset) {
+    effects.player.setPhase(phase)
+  } else {
+    stopEffects()
+    const player = acquireStagePlayer(preset, phase)
+    if (player) effects = { preset, player }
+  }
+  return effects?.player
+}
+
+// 上传的背景音乐保留自己的速度和调性，只标记数字边界与名单定格。
+function mark(count?: number) {
   if (!isSoundEnabled()) return
   try {
-    if (!studio || studio.ctx.state === 'closed') studio = createStudio(0.57)
-    if (!studio) return
-    if (studio.ctx.state === 'suspended') void studio.ctx.resume().catch(() => {})
-    if (track) retire(track, 0.08)
-    track = layer(studio, 0.59)
-    play(track, studio.ctx.currentTime + 0.012, getMusicPreset())
-  } catch { /* 音频设备不可用不阻断抽奖 */ }
+    if (!external || external.ctx.state === 'closed') external = createStudio(.57)
+    if (!external) return
+    if (external.ctx.state === 'suspended') void external.ctx.resume().catch(() => {})
+    if (accent) retire(accent, .065)
+    accent = layer(external, .45)
+    const t = external.ctx.currentTime + .012
+    if (count !== undefined) {
+      beat(accent, 'low', t, .19)
+      beat(accent, count ? 'rim' : 'snare', t, .28)
+    } else {
+      beat(accent, 'low', t, .29)
+      note(accent, 'drum', t, 60, .95, .53)
+      note(accent, 'cymbal', t, 61, 1.16, .133, .22)
+    }
+  } catch { /* 音频失败不阻断抽奖 */ }
 }
 
-export function playTick(count: number | 'prepare' = 3, span = 0.8): void {
-  // 内置配乐独立响应字幕，关闭音效也能听到配乐倒数。外部音乐只加无调性重音。
-  if (isBuiltinMusicPlaying()) return playMusicCount(count, span)
-  if (!isMusicPlaying() && getMusicPreset() === 'game-show') return heartbeat()?.countdown(count)
-  if (count === 'prepare') return
-  cue((v, t, preset) => {
-    if (!isMusicPlaying() && preset !== 'game-show') {
-      v.output.gain.value = 0.88
-      countIn(v, t, preset, count, span)
-    } else {
-      beat(v, 'low', t, 0.19)
-      beat(v, count ? 'rim' : 'snare', t, 0.28)
-    }
-  })
+export function playTick(count: number | 'prepare' = 3, span = .8): void {
+  const player = effect('countdown')
+  if (player) player.countdown(count, span)
+  else if (isBuiltinMusicPlaying()) playMusicCount(count, span)
+  else if (isMusicPlaying() && count !== 'prepare') mark(count)
 }
 
 export function startSpinTicks(): void {
-  if (detachMusic) stopSpinTicks()
   if (!isSoundEnabled()) return
-  // 只有独立音效需要滚动节拍。配乐开关变化时交接，避免同时运行两套鼓点。
-  let active: MusicPresetId | undefined
-  function sync() {
-    const next = isMusicPlaying() ? undefined : getMusicPreset()
-    if (next === active) return
-    endRoll()
-    active = next
-    if (next === 'game-show') heartbeat()?.hit('spin')
-    else if (next) startRoll(next)
-  }
-  detachMusic = subscribeMusic(sync)
-  sync()
-}
-
-function startRoll(preset: SamplePreset) {
-  cue((v, start) => {
-    v.output.gain.value = 0.82
-    let step = 0
-    let next = start
-    function pulse() {
-      if (track !== v || v.ctx.state === 'closed') return
-      if (v.ctx.state !== 'running') {
-        timer = window.setTimeout(pulse, 200)
-        return
-      }
-      try {
-        const now = v.ctx.currentTime
-        // 依据音频时钟修正定时误差。后台恢复时不补打积压的鼓点。
-        if (next < now || next > now + 0.1) next = now + 0.012
-        if (!isSoundEnabled()) return
-        const interval = rollUnit(step, preset)
-        roll(v, next, preset, step, interval, false)
-        step++
-        next += interval
-        timer = window.setTimeout(pulse, (next - now - 0.045) * 1000)
-      } catch { /* 非关键音频失败不影响抽奖 */ }
-    }
-    pulse()
-  })
+  followMusic()
+  if (!isMusicPlaying()) effect('spinning')
 }
 
 export function stopSpinTicks(): void {
-  detachMusic?.()
-  detachMusic = undefined
-  endRoll()
-  pulse?.rest()
+  if (STATUS.getPhase() === 'revealing') effects?.player.setPhase('suspense')
+  else resetSoundEngine()
 }
 
-function endRoll() {
-  window.clearTimeout(timer)
-  timer = undefined
-  if (track) {
-    try { retire(track, 0.095) } catch { /* 设备断开后也允许正常停抽 */ }
-    track = null
-  }
-}
-
-// 在结果已保存、舞台开始揭晓时收住滚动。重放也走同一个入口。
+// 只在结果已保存后安排揭晓，跳过时会淡出所有尚未响起的声音。
 export function playBrake(presentation: PrizePresentation) {
-  const seconds = revealDurationMs(presentation) / 1000
-  if (isBuiltinMusicPlaying()) playMusicBrake(seconds)
-  else if (!isMusicPlaying() && getMusicPreset() === 'game-show') heartbeat()?.brake(seconds)
+  const span = revealDurationMs(presentation) / 1000
+  // 揭晓只安排一次。音效开启时保留这一段，主持人中途暂停配乐也不会切断尾拍。
+  const player = effect('suspense')
+  if (player) player.brake(span)
+  else if (isBuiltinMusicPlaying()) playMusicBrake(span)
 }
 
-// 只有中奖名单定格才调用。主持人上传的音乐保留原调性，配无固定音高的鼓和镲。
 export function playReveal(): void {
-  if (getMusicPreset() === 'game-show') {
-    if (!isMusicPlaying()) return heartbeat()?.hit('win')
-    if (isBuiltinMusicPlaying()) return
-  }
-  cue((v, t, preset) => {
-    if (isBuiltinMusicPlaying()) {
-      beat(v, 'air', t, 0.038, 0.17)
-      return
-    }
-    beat(v, 'low', t, 0.29)
-    note(v, 'drum', t, 60, 0.95, 0.53)
-    note(v, 'cymbal', t, 61, 1.16, 0.133, 0.22)
-    if (isMusicPlaying()) return
-    const dance = preset === 'neon-party'
-    const root = dance ? 48 : 50
-    const lead = dance ? 'keys' : 'harp'
-    note(v, 'bass', t, root - 12, 0.9, 0.29)
-    for (const offset of [7, 12, 16, 19]) {
-      note(v, dance ? 'keys' : 'strings', t, root + offset, 1.5, 0.25, offset < 15 ? -0.28 : 0.28)
-    }
-    const motif = preset === 'neo-chinese' ? [7, 12, 14, 16, 19, 24] : [7, 12, 16, 19, 24]
-    motif.forEach((offset, i) => {
-      note(v, lead, t + i * (motif.length === 6 ? 0.087 : 0.11), root + offset, 1.18, 0.55, -0.28 + i * 0.105)
-    })
-    note(v, 'bell', t + 0.455, root + 31, 1.4, 0.19, 0.24)
-    if (dance) beat(v, 'snare', t + 0.44, 0.24)
-    else note(v, 'flute', t + 0.44, root + 12, 0.93, 0.25, 0.1)
-  })
+  if (isBuiltinMusicPlaying()) return resetSoundEngine()
+  if (isMusicPlaying()) mark()
+  else effect('reveal')
+  // 让尾音自然结束。连续开抽时复用设备，避免上下文过多。
+  window.clearTimeout(releaseTimer)
+  releaseTimer = window.setTimeout(resetSoundEngine, 5500)
 }

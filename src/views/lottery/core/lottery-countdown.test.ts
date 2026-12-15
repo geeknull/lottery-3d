@@ -75,7 +75,7 @@ describe('runCountdown', () => {
       const running = playCountdown(3, abort.signal)
       abort.abort()
       await running
-      expect(onTick.mock.calls).toEqual([[3], [-1]])
+      expect(onTick.mock.calls).toEqual([[{ prepareMs: 1200 }], [-1]])
       expect(vi.getTimerCount()).toBe(0)
     } finally {
       bus.off('countdown', onTick)

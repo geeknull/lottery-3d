@@ -49,7 +49,7 @@
 
 - <kbd>空格</kbd>、<kbd>Enter</kbd>、<kbd>PageUp</kbd>、<kbd>PageDown</kbd> 或 <kbd>B</kbd> 均可开始或停止抽奖。
 - <kbd>F</kbd> 切换全屏，<kbd>R</kbd> 复位 3D 视角。打开面板或输入文字时，全局快捷键暂停。
-- 背景音乐和抽奖音效可分别静音。在「[配置](docs/images/config-music.jpg)」里切换曲风或上传本地音乐。
+- 五套内置配乐默认跟随舞台。在「[配置](docs/images/config-music.jpg)」里试听一轮、固定曲目或上传本地音乐。背景音乐与抽奖音效可分别静音。
 
 </details>
 

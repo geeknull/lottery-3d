@@ -5,6 +5,7 @@ const synthState = vi.hoisted(() => ({
     preset: string
     phase: string
     countdown: ReturnType<typeof vi.fn>
+    brake: ReturnType<typeof vi.fn>
     setPhase: ReturnType<typeof vi.fn>
     stop: ReturnType<typeof vi.fn>
   }>,
@@ -31,6 +32,7 @@ vi.mock('./lottery-music-synth', async (importOriginal) => {
         preset,
         phase,
         countdown: vi.fn(),
+        brake: vi.fn(),
         setPhase: vi.fn((next: string) => { handle.phase = next }),
         stop: vi.fn(),
       }
@@ -41,11 +43,16 @@ vi.mock('./lottery-music-synth', async (importOriginal) => {
 })
 
 import { playCountdown } from './lottery-countdown'
-import { setSoundEnabled } from './lottery-sound'
+import { playBrake, playReveal, playTick, resetSoundEngine, setSoundEnabled, startSpinTicks, stopSpinTicks } from './lottery-sound'
 import STATUS from './lottery-status'
 import {
   DEFAULT_MUSIC_PRESET,
   getMusicPreset,
+  getActiveMusicPreset,
+  syncSceneMusic,
+  getMusicPreview,
+  startMusicPreview,
+  stopMusicPreview,
   isBuiltinMusicPlaying,
   isMusicPlaying,
   mapLotteryPhaseToMusic,
@@ -67,21 +74,25 @@ beforeEach(() => {
   synthState.shouldFail = false
   musicStore.custom = false
   musicStore.data = null
-  STATUS.setPhase('idle')
   stopMusic()
+  syncSceneMusic('corona')
+  STATUS.setPhase('idle')
 })
 
 afterEach(() => {
+  resetSoundEngine()
   stopMusic()
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
 describe('内置音乐曲风持久化', () => {
-  it('默认返回临界心跳（game-show）且暴露 3 套有效曲风', () => {
-    expect(MUSIC_PRESETS.map(p => p.id)).toEqual(['game-show', 'neon-party', 'neo-chinese'])
+  it('默认跟随舞台，日冕使用临界心跳，并提供五套独立曲风', () => {
+    expect(MUSIC_PRESETS.map(p => p.id)).toEqual(['auto', 'game-show', 'neon-party', 'neo-chinese', 'gala', 'film'])
     expect(getMusicPreset()).toBe(DEFAULT_MUSIC_PRESET)
-    expect(MUSIC_PRESETS[0].name).toBe('临界心跳')
+    expect(DEFAULT_MUSIC_PRESET).toBe('auto')
+    expect(getActiveMusicPreset()).toBe('game-show')
+    expect(MUSIC_PRESETS[1].name).toBe('临界心跳')
   })
 
   it('切换曲风写入 localStorage 并通知订阅者', () => {
@@ -156,15 +167,15 @@ describe('内置动态合成播放与阶段联动', () => {
     await vi.advanceTimersByTimeAsync(900)
     expect(handle.countdown).not.toHaveBeenCalled()
     const running = playCountdown()
-    await vi.advanceTimersByTimeAsync(2900)
+    await vi.advanceTimersByTimeAsync(4100)
     await running
-    expect(handle.countdown.mock.calls).toEqual([[3, 0.8], [2, 0.8], [1, 0.8], [0, 0.5]])
+    expect(handle.countdown.mock.calls).toEqual([['prepare', 1.2], [3, 0.8], [2, 0.8], [1, 0.8], [0, 0.5]])
     expect(handle.phase).toBe('countdown')
     STATUS.setPhase('spinning')
     expect(handle.phase).toBe('spinning')
   })
 
-  it('日冕蓄势仅交给临界心跳，其他曲风保持原来的时长', async () => {
+  it('仅临界心跳由日冕接管字幕，其他曲风自带 0.8 秒蓄势', async () => {
     const draw = vi.fn(() => true)
     await startMusic()
     STATUS.setPhase('preparing')
@@ -178,10 +189,10 @@ describe('内置动态合成播放与阶段联动', () => {
     setMusicPreset('neon-party')
     draw.mockClear()
     const regular = playCountdown(3, undefined, draw)
-    await vi.advanceTimersByTimeAsync(2900)
+    await vi.advanceTimersByTimeAsync(3700)
     await regular
     expect(draw).not.toHaveBeenCalled()
-    expect(synthState.handles[1].countdown.mock.calls).toEqual(handle.countdown.mock.calls.slice(1))
+    expect(synthState.handles[1].countdown.mock.calls).toEqual([['prepare', .8], ...handle.countdown.mock.calls.slice(1)])
   })
 
   it('停抽校验失败或演出被卸载时不会庆祝', async () => {
@@ -323,5 +334,94 @@ describe('自定义音乐优先级与降级', () => {
     expect(isBuiltinMusicPlaying()).toBe(true)
     expect(isMusicPlaying()).toBe(true)
     expect(synthState.handles).toHaveLength(1)
+  })
+})
+
+describe('跟随舞台与试听', () => {
+  it.each([false, true])('音效开启，倒数、滚动和慢揭晓中切换背景音乐不断拍（初始播放 %s）', async (playing) => {
+    setMusicPreset('gala')
+    STATUS.setPhase('preparing')
+    if (playing) await startMusic()
+    playTick('prepare')
+    const player = synthState.handles[0]
+    if (playing) stopMusic()
+    else await startMusic()
+    playTick(3)
+    if (playing) await startMusic()
+    else stopMusic()
+    expect(player.countdown).toHaveBeenCalledTimes(2)
+    startSpinTicks()
+    STATUS.setPhase('spinning')
+    if (playing) stopMusic()
+    else await startMusic()
+    STATUS.setPhase('revealing')
+    stopSpinTicks()
+    playBrake('ceremonial')
+    await vi.advanceTimersByTimeAsync(500)
+    if (playing) await startMusic()
+    else stopMusic()
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(synthState.handles).toHaveLength(1)
+    expect(player.brake).toHaveBeenCalledExactlyOnceWith(3)
+    expect(player.stop).not.toHaveBeenCalled()
+    STATUS.setPhase('presenting')
+    playReveal()
+    expect(player.setPhase.mock.calls.filter(([phase]) => phase === 'reveal')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(5500)
+    if (playing) expect(player.phase).toBe('idle')
+    else expect(player.stop).toHaveBeenCalledOnce()
+  })
+
+  it('按实际挂载的场景选曲，同曲不重启，固定后跨场保留', async () => {
+    await startMusic()
+    syncSceneMusic('landscape')
+    syncSceneMusic('lantern')
+    expect(synthState.handles.map(h => h.preset)).toEqual(['game-show', 'neo-chinese'])
+    expect(synthState.handles[0].stop).toHaveBeenCalledOnce()
+    expect(localStorage.getItem(MUSIC_PRESET_KEY)).toBeNull()
+    setMusicPreset('film')
+    syncSceneMusic('mobius')
+    expect(getActiveMusicPreset()).toBe('film')
+    setMusicPreset('auto')
+    expect(getActiveMusicPreset()).toBe('gala')
+    expect(synthState.handles.map(h => h.preset)).toEqual(['game-show', 'neo-chinese', 'film', 'gala'])
+  })
+
+  it('试听完整一轮只安排音频，保留原有播放状态和抽奖阶段', async () => {
+    setMusicPreset('film')
+    expect(startMusicPreview()).toBe(true)
+    expect(getMusicPreview()).toBe('暖场')
+    expect(startMusicPreview()).toBe(false)
+    const handle = synthState.handles[0]
+    await vi.advanceTimersByTimeAsync(5800)
+    expect(getMusicPreview()).toBe('倒数 3')
+    await vi.advanceTimersByTimeAsync(15000)
+    expect(handle.countdown.mock.calls).toEqual([['prepare', .8], [3, .8], [2, .8], [1, .8], [0, .5]])
+    expect(handle.setPhase.mock.calls).toEqual([['countdown'], ['spinning'], ['suspense'], ['reveal']])
+    expect(handle.brake).toHaveBeenCalledExactlyOnceWith(1.6)
+    expect(handle.stop).toHaveBeenCalledOnce()
+    expect(getMusicPreview()).toBe('')
+    expect(isMusicPlaying()).toBe(false)
+    expect(STATUS.getPhase()).toBe('idle')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('停止试听恢复暖场，开抽立即中止试听，旧计时器不能再庆祝', async () => {
+    await startMusic()
+    startMusicPreview()
+    const old = synthState.handles.at(-1)!
+    stopMusicPreview()
+    expect(isMusicPlaying()).toBe(true)
+    expect(old.stop).toHaveBeenCalledOnce()
+    startMusicPreview()
+    const interrupted = synthState.handles.at(-1)!
+    await vi.advanceTimersByTimeAsync(8300)
+    STATUS.setPhase('preparing')
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(interrupted.stop).toHaveBeenCalledOnce()
+    expect(interrupted.setPhase).not.toHaveBeenCalledWith('reveal')
+    expect(getMusicPreview()).toBe('')
+    expect(synthState.handles.at(-1)!.phase).toBe('countdown')
+    expect(startMusicPreview()).toBe(false)
   })
 })

@@ -15,11 +15,15 @@ import { collectConfigImageRefs, persistConfigImages, inlineConfigImages } from 
 import { isImageRef } from '../core/image-store'
 import { formatCsvField } from '../core/csv'
 import { configChangesProgress, currentResetConfirmMessage, describeProgressReset, makeConfigApplication, prepareConfig, shortResetReasons } from '../core/config-apply'
-import { isSoundEnabled, setSoundEnabled, subscribeSound } from '../core/lottery-sound'
+import { isSoundEnabled, setSoundEnabled, subscribeSound, resetSoundEngine } from '../core/lottery-sound'
 import { isCountdownEnabled, setCountdownEnabled } from '../core/lottery-countdown'
 import { hasCustomMusic, putMusic, clearMusic } from '../core/lottery-music-store'
 import {
+  getActiveMusicPreset,
   getMusicPreset,
+  getMusicPreview,
+  startMusicPreview,
+  stopMusicPreview,
   isMusicPlaying,
   MUSIC_PRESETS,
   refreshMusicSource,
@@ -28,6 +32,7 @@ import {
   toggleMusic,
   type MusicPresetId,
 } from '../core/lottery-music'
+import { musicName } from '../core/music-presets'
 import { getActiveTheme } from '../core/lottery-theme'
 import { getStageAppearance } from '../core/stage-appearance'
 import { AVATAR_STYLES, DEFAULT_AVATAR_STYLE, AVATAR_HEAVY_WARN, generateAvatarFor } from '../core/avatar-styles'
@@ -82,6 +87,9 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
   const [countdownOn, setCountdownOn] = useState(isCountdownEnabled)
   const [customMusic, setCustomMusic] = useState(hasCustomMusic)
   const musicPreset = useSyncExternalStore(subscribeMusic, getMusicPreset)
+  const activeScore = useSyncExternalStore(subscribeMusic, getActiveMusicPreset)
+  const preview = useSyncExternalStore(subscribeMusic, getMusicPreview)
+  useEffect(() => stopMusicPreview, [])
   const musicPlaying = useSyncExternalStore(subscribeMusic, isMusicPlaying)
   const [saving, setSaving] = useState(false)
   const resetDisabled = saving || folderParsing || writingMedia
@@ -220,7 +228,15 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
   }
 
   function handleSelectMusicPreset(preset: MusicPresetId) {
+    if (musicPreset === preset) return
     setMusicPreset(preset)
+  }
+
+  function previewMusic() {
+    if (preview) return stopMusicPreview()
+    if (!STATUS.isWait() && !ownsShowcaseLayout()) return toast('请等本轮演出结束后再试听')
+    resetSoundEngine()
+    if (!startMusicPreview()) toast('暂时无法播放，请检查音频设备')
   }
 
   async function handleRosterFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -519,13 +535,14 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
             <section>
               <h3>背景音乐</h3>
               <p className="field-hint">
-                内置配乐在开抽时加速，名单定格时奏响庆祝乐句。切换曲风不影响抽奖进度。
+                选择「跟随舞台」自动配乐，或固定一首。试听一轮涵盖暖场到中奖，不会抽取名单。
               </p>
               <div className="music-presets" role="group" aria-label="内置动态曲风">
                 {MUSIC_PRESETS.map(p => (
                   <button
                     key={p.id}
                     type="button"
+                    data-preset={p.id}
                     className={'music-preset-option' + (musicPreset === p.id ? ' selected' : '')}
                     aria-pressed={musicPreset === p.id}
                     onClick={() => handleSelectMusicPreset(p.id)}
@@ -536,14 +553,20 @@ export default function LotteryConfigPanel({ onClose, controlConnected = false }
                 ))}
               </div>
               <div className="inline-controls">
-                <button type="button" onClick={() => void toggleMusic()}>
-                  {musicPlaying ? '暂停音乐' : '试听当前音乐'}
+                <button type="button" onClick={previewMusic} aria-pressed={!!preview}>
+                  {preview ? '停止试听' : '试听一轮'}
+                </button>
+                <button type="button" disabled={!!preview} onClick={() => void toggleMusic()}>
+                  {musicPlaying ? '暂停音乐' : customMusic ? '播放上传的音乐' : '播放暖场'}
                 </button>
                 <button type="button" disabled={writingMedia} onClick={() => musicFileRef.current?.click()}>上传背景音乐</button>
                 <input ref={musicFileRef} type="file" accept="audio/*" hidden onChange={handleMusicFile} />
                 {customMusic
                   ? <button type="button" disabled={writingMedia} onClick={handleClearMusic}>恢复内置音乐</button>
-                  : <span className="inline-status">当前：内置音乐（{MUSIC_PRESETS.find(p => p.id === musicPreset)?.name}）</span>}
+                  : null}
+                {preview
+                  ? <span className="inline-status" role="status">{musicName(activeScore)} · {preview}</span>
+                  : !customMusic && <span className="inline-status">当前曲目　{musicName(activeScore)}</span>}
               </div>
               {customMusic && (
                 <p className="field-hint music-custom-note">

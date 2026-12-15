@@ -318,3 +318,41 @@ export function beat(track: Layer, kind: 'kick' | 'low' | 'rim' | 'snare' | 'hat
   source.start(t, air ? 0 : 0.12 + pan * 0.1)
   source.stop(t + (air ? 0.6 : 0.32))
 }
+
+// 制作有明确方向的滑音和气流。两者走干声，倒数收住时不留下长混响。
+function arc(track: Layer, t: number, duration: number, level: number, pan: number, attack: number) {
+  const env = track.ctx.createGain()
+  env.gain.setValueAtTime(0, t)
+  env.gain.linearRampToValueAtTime(level, t + Math.min(duration * 0.96, attack))
+  env.gain.linearRampToValueAtTime(0, t + duration)
+  route(track, env, pan, false)
+  return env
+}
+
+export function glide(
+  track: Layer, t: number, fromHz: number, toHz: number, duration: number, level: number,
+  pan = 0, wave: OscillatorType = 'sine', attack = 0.007,
+) {
+  const env = arc(track, t, duration, level, pan, attack)
+  const tone = oscillator(track.ctx, env, t, fromHz, duration, wave)
+  tone.frequency.setValueAtTime(fromHz, t)
+  tone.frequency.exponentialRampToValueAtTime(toHz, t + duration)
+}
+
+export function sweep(
+  track: Layer, t: number, fromHz: number, toHz: number, duration: number, level: number,
+  pan = 0, attackRatio = 0.7, q = 1,
+) {
+  const band = track.ctx.createBiquadFilter()
+  band.type = 'bandpass'
+  band.Q.value = q
+  band.frequency.setValueAtTime(fromHz, t)
+  band.frequency.exponentialRampToValueAtTime(toHz, t + duration)
+  band.connect(arc(track, t, duration, level, pan, duration * attackRatio))
+  const noise = track.ctx.createBufferSource()
+  noise.buffer = track.noise
+  noise.loop = true
+  noise.connect(band)
+  noise.start(t, 0.18 + 0.13 * pan)
+  noise.stop(t + duration)
+}

@@ -1,17 +1,14 @@
 // 背景音乐优先循环播放用户上传的音频，内置乐曲用实录采样和合成乐器随抽奖进度变奏。
 // 全部失败一律静默（音乐非关键功能，不阻断抽奖）。
 
+import { previewRound } from './music-preview'
 import { hasCustomMusic, getMusic } from './lottery-music-store'
 import STATUS, { type LotteryPhase } from './lottery-status'
+import { createDynamicSynth, type DynamicSynthHandle, type MusicPhase } from './lottery-music-synth'
 import {
-  createDynamicSynth,
-  DEFAULT_MUSIC_PRESET,
-  isMusicPresetId,
-  MUSIC_PRESETS,
-  type DynamicSynthHandle,
-  type MusicPhase,
-  type MusicPresetId,
-} from './lottery-music-synth'
+  DEFAULT_MUSIC_PRESET, isMusicPresetId, MUSIC_PRESETS, sceneMusic, type MusicPresetId, type ScoreId,
+} from './music-presets'
+import type { SceneId } from '../stage/catalog'
 
 export {
   DEFAULT_MUSIC_PRESET,
@@ -28,7 +25,9 @@ const REVEAL_SETTLE_MS = 5500
 
 let audioEl: HTMLAudioElement | null = null
 let synth: DynamicSynthHandle | null = null
-let activePreset: MusicPresetId | null = null
+let activePreset: ScoreId | null = null
+let currentScene: SceneId = 'corona'
+let volatilePreset: MusicPresetId | undefined
 let playing = false
 let playGeneration = 0
 let unsubStatus: (() => void) | null = null
@@ -46,6 +45,7 @@ export function subscribeMusic(listener: () => void): () => void {
 }
 
 export function getMusicPreset(): MusicPresetId {
+  if (volatilePreset) return volatilePreset
   try {
     const saved = localStorage.getItem(MUSIC_PRESET_KEY)
     return isMusicPresetId(saved) ? saved : DEFAULT_MUSIC_PRESET
@@ -54,13 +54,32 @@ export function getMusicPreset(): MusicPresetId {
   }
 }
 
+export function getActiveMusicPreset(): ScoreId {
+  const selected = getMusicPreset()
+  return selected === 'auto' ? sceneMusic[currentScene] : selected
+}
+
+function applyChoice() {
+  stopMusicPreview()
+  const next = getActiveMusicPreset()
+  if (synth && activePreset !== next) startBuiltin(next)
+  notifyMusicChange()
+}
+
+// 由宿主在舞台真正挂载后通知。按奖项选场和加载失败回退也会经过这里。
+export function syncSceneMusic(scene: SceneId) {
+  if (currentScene === scene) return
+  currentScene = scene
+  if (getMusicPreset() === 'auto') applyChoice()
+}
+
 export function setMusicPreset(preset: MusicPresetId): void {
   if (!isMusicPresetId(preset)) return
   try {
     localStorage.setItem(MUSIC_PRESET_KEY, preset)
-  } catch { /* 存储受限时保留内存切换能力 */ }
-  if (synth && activePreset !== preset) startBuiltin(preset)
-  notifyMusicChange()
+    volatilePreset = undefined
+  } catch { volatilePreset = preset }
+  applyChoice()
 }
 
 // 停止时先锁定 revealing，奖池校验可能失败。只有揭晓后首次定格才播放庆祝段。
@@ -86,7 +105,7 @@ export function playMusicCount(count: number | 'prepare', seconds: number) {
 }
 
 export function playMusicBrake(seconds: number) {
-  synth?.brake?.(seconds)
+  synth?.brake(seconds)
 }
 
 function attachStatusToSynth(handle: DynamicSynthHandle, initial: LotteryPhase): () => void {
@@ -116,10 +135,37 @@ function attachStatusToSynth(handle: DynamicSynthHandle, initial: LotteryPhase):
   }
 }
 
+// 音效和背景音乐分开开关，同一舞台的演奏只用一个时钟。最后一方退出才淡出。
+// 试听使用独立播放器，不参与正式演奏的交接。
+let live: { preset: ScoreId; player: DynamicSynthHandle; owners: number } | undefined
+
+export function acquireStagePlayer(preset: ScoreId, phase: MusicPhase): DynamicSynthHandle | null {
+  if (live?.preset === preset) {
+    live.player.setPhase(phase)
+  } else {
+    const player = createDynamicSynth(preset, phase)
+    if (!player) return null
+    live = { preset, player, owners: 0 }
+  }
+  const shared = live
+  shared.owners++
+  let released = false
+  return {
+    ...shared.player,
+    stop() {
+      if (released) return
+      released = true
+      if (--shared.owners) return
+      if (live === shared) live = undefined
+      shared.player.stop()
+    },
+  }
+}
+
 // 换曲风时按当前舞台进入对应段落。名单已经定格时从暖场开始，避免再奏一次中奖音。
-function startBuiltin(preset: MusicPresetId) {
+function startBuiltin(preset: ScoreId) {
   const initial = STATUS.getPhase()
-  const next = createDynamicSynth(preset, mapLotteryPhaseToMusic(initial))
+  const next = acquireStagePlayer(preset, mapLotteryPhaseToMusic(initial))
   unsubStatus?.()
   synth?.stop()
   synth = next
@@ -128,8 +174,45 @@ function startBuiltin(preset: MusicPresetId) {
   unsubStatus = next ? attachStatusToSynth(next, initial) : null
 }
 
+let previewLabel = ''
+let endPreview: ((restore: boolean) => void) | undefined
+export const getMusicPreview = () => previewLabel
+
+export function stopMusicPreview() {
+  endPreview?.(true)
+}
+
+export function startMusicPreview(): boolean {
+  if (endPreview || (!STATUS.isWait() && STATUS.getPhase() !== 'transitioning')) return false
+  const restoreMusic = isMusicPlaying()
+  stopMusic()
+  const cancel = previewRound(getActiveMusicPreset(), label => {
+    previewLabel = label
+    notifyMusicChange()
+  }, stopMusicPreview)
+  if (!cancel) {
+    if (restoreMusic) void startMusic()
+    return false
+  }
+  // 主持人关闭配置、控制窗开抽或换曲时，先释放试听的定时器，再恢复先前的音乐。
+  const unsubscribe = STATUS.subscribe(() => {
+    // 姓名卡待机轮播也使用 transitioning，不能把试听截断在第一次换形上。
+    if (!STATUS.isWait() && STATUS.getPhase() !== 'transitioning') stopMusicPreview()
+  })
+  endPreview = restore => {
+    endPreview = undefined
+    unsubscribe()
+    cancel()
+    previewLabel = ''
+    notifyMusicChange()
+    if (restore && restoreMusic) void startMusic()
+  }
+  return true
+}
+
 // 开始播放：优先自定义音乐（循环），失败或无自定义则退回内置动态 Web Audio 编曲。
 export async function startMusic(): Promise<void> {
+  endPreview?.(false)
   if (playing) return
   const gen = ++playGeneration
 
@@ -160,11 +243,12 @@ export async function startMusic(): Promise<void> {
     }
   }
 
-  startBuiltin(getMusicPreset())
+  startBuiltin(getActiveMusicPreset())
   notifyMusicChange()
 }
 
 export function stopMusic(): void {
+  endPreview?.(false)
   playGeneration++
   unsubStatus?.()
   unsubStatus = null
@@ -172,14 +256,17 @@ export function stopMusic(): void {
     try { audioEl.pause() } catch { /* 忽略 */ }
     audioEl = null
   }
-  if (synth) {
-    synth.stop()
-    synth = null
-    activePreset = null
-  }
-  if (playing) {
-    playing = false
-    notifyMusicChange()
+  const previous = synth
+  synth = null
+  activePreset = null
+  try {
+    if (playing) {
+      playing = false
+      // 滚动中先通知音效接手，保留已加速的节拍。
+      notifyMusicChange()
+    }
+  } finally {
+    previous?.stop()
   }
 }
 
@@ -195,6 +282,7 @@ export async function toggleMusic(): Promise<boolean> {
 
 // 上传自定义音乐或恢复内置音乐时，若当前正在播放则无缝切到新音源
 export async function refreshMusicSource(): Promise<void> {
+  stopMusicPreview()
   if (!playing) return
   stopMusic()
   await startMusic()

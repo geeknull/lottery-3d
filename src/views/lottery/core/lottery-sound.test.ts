@@ -118,7 +118,7 @@ describe('音频函数在无 Web Audio 环境下静默不抛', () => {
 })
 
 describe('按曲风自动搭配的抽奖音效', () => {
-  const presets: MusicPresetId[] = ['game-show', 'neon-party', 'neo-chinese']
+  const presets: MusicPresetId[] = ['game-show', 'neon-party', 'neo-chinese', 'gala', 'film']
 
   it('滚动中静音立即停止，重新打开时续响，停止抽奖后不再续响', () => {
     vi.useFakeTimers()

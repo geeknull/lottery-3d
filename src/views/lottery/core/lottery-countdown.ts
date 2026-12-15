@@ -2,8 +2,9 @@
 // 支持心跳光圈的舞台自行绘制数字，其余情况使用通用字幕。
 import { bus } from './event-bus'
 import { playTick } from './lottery-sound'
-import { getMusicPreset, isBuiltinMusicPlaying, isMusicPlaying } from './lottery-music'
-import { GO_MS, PREPARE_MS, STEP_MS, type HeartbeatStep } from './heartbeat-timing'
+import { getActiveMusicPreset, isBuiltinMusicPlaying, isMusicPlaying } from './lottery-music'
+import { prepareMs } from './music-presets'
+import { GO_MS, STEP_MS, type HeartbeatStep } from './heartbeat-timing'
 
 export const COUNTDOWN_KEY = '___lottery_countdown___'
 
@@ -61,12 +62,14 @@ export async function playCountdown(from = 3, signal?: AbortSignal, draw?: (step
     signal?.addEventListener('abort', finish, { once: true })
   })
 
-  const useHeartbeat = from === 3 && !signal?.aborted && getMusicPreset() === 'game-show'
-    && (!isMusicPlaying() || isBuiltinMusicPlaying())
-  let stage = useHeartbeat && draw?.('prepare') ? draw : undefined
-  if (stage) {
-    playTick('prepare', PREPARE_MS / 1000)
-    await wait(PREPARE_MS)
+  const preset = getActiveMusicPreset()
+  const prepare = from === 3 && !signal?.aborted && (!isMusicPlaying() || isBuiltinMusicPlaying())
+  let stage = prepare && preset === 'game-show' && draw?.('prepare') ? draw : undefined
+  if (prepare) {
+    const duration = prepareMs(preset)
+    if (!stage) bus.emit('countdown', { prepareMs: duration })
+    playTick('prepare', duration / 1000)
+    await wait(duration)
   }
   await runCountdown(from, {
     onTick(n) {
