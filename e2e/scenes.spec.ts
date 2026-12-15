@@ -50,12 +50,17 @@ async function checkGeometry(page: Page, stage = ['.scene-art', '.stage-topbar']
   }, stage)).toEqual([])
 }
 
-test('停止先落盘，切换场景、跳过和重放不改变同一轮结果', { tag: '@smoke' }, async ({ page }) => {
-  await gotoFresh(page, { storage: initial })
+test('旧舞台偏好载入剧院启幕，停止先落盘，跳过、切换场景和重放不改变结果', { tag: '@smoke' }, async ({ page }) => {
+  await gotoFresh(page, { storage: {
+    ___lottery_appearance___: JSON.stringify({ sceneId: 'mobius', autoShowcase: false }),
+  } })
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'mobius')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
   await page.locator('#primaryCta').click()
   await phase(page, 'spinning')
   await page.locator('.appearance-btn').click()
-  await expect(page.locator('[data-scene-id="mobius"]')).toBeDisabled()
+  await expect(page.locator('[data-scene-id="mobius"]')).toContainText('剧院启幕')
+  await expect(page.locator('[data-scene-id="lantern"]')).toBeDisabled()
   await page.locator('.drawer-close').click()
   await page.locator('#primaryCta').click()
   await phase(page, 'revealing')
@@ -77,10 +82,47 @@ test('停止先落盘，切换场景、跳过和重放不改变同一轮结果',
   expect(await progress(page)).toBe(saved)
 })
 
+test('旧奖项设置在剧院滚动候选人，启幕后只展示本轮保存的姓名', async ({ page }) => {
+  const roster = Array.from({ length: 30 }, (_, i) => '嘉宾' + (i + 1))
+  await gotoFresh(page, { storage: {
+    ___lottery_appearance___: JSON.stringify({ sceneId: 'corona', sceneByPrize: { 特等奖: 'mobius' } }),
+    ___lottery_config___: JSON.stringify({ version: 1, headerTitle: '年度盛典', roster,
+      prizes: [{ name: '特等奖', count: 1, everyTimeGet: 1 }] }),
+  } })
+  const canvas = page.locator('#container[data-scene="mobius"] .scene-art')
+  await canvas.evaluate((node: HTMLCanvasElement) => {
+    const ctx = node.getContext('2d')!
+    const draw = ctx.fillText.bind(ctx)
+    const seen = new Set<string>()
+    ctx.fillText = (text, x, y, limit) => {
+      draw(text, x, y, limit)
+      if (text.startsWith('嘉宾')) {
+        seen.add(text)
+        node.dataset.rolling = String(seen.size)
+        node.dataset.lastName = text
+      }
+    }
+  })
+  await page.locator('#primaryCta').click()
+  await phase(page, 'spinning')
+  await expect.poll(async () => Number(await canvas.getAttribute('data-rolling'))).toBeGreaterThan(2)
+  await page.locator('#primaryCta').click()
+  await phase(page, 'presenting')
+  const saved = await progress(page)
+  const winner = JSON.parse(saved!).drawLog[0].winnerNames[0]
+  await expect(canvas).toHaveAttribute('data-last-name', winner)
+  await expect(page.locator('.scene-results li')).toHaveText([winner])
+  await page.getByText('重放揭晓').click()
+  await phase(page, 'revealing')
+  await phase(page, 'presenting')
+  await expect(canvas).toHaveAttribute('data-last-name', winner)
+  expect(await progress(page)).toBe(saved)
+})
+
 test.describe('独立舞台与共用结果', () => {
   test.use(REDUCED_MOTION)
 
-  test('旧音乐舞台设置载入万人现场，切换莫比乌斯环后 12 位同名者的工号完整且互不遮挡', async ({ page }) => {
+  test('旧音乐舞台载入万人现场，切换剧院启幕后宽窄屏均完整展示 12 位同名者的工号且互不遮挡', async ({ page }) => {
     const roster = Array.from({ length: 12 }, (_, i) => ({ name: '李欣', employeeId: 'ID' + (100 + i) }))
     await gotoFresh(page, { storage: {
       ___lottery_appearance___: JSON.stringify({ sceneId: 'double-helix', autoShowcase: false }),
@@ -91,22 +133,27 @@ test.describe('独立舞台与共用结果', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'obsidian')
     await drawOneRound(page)
     const saved = await progress(page)
-    for (const width of [1440, 390]) {
-      if (width === 390) {
+    for (const id of ['double-helix', 'mobius']) {
+      if (id === 'mobius') {
         await page.getByText('切换场景').click()
         await expect(page.locator('[data-scene-id="double-helix"]')).toContainText('万人现场')
-        await selectScene(page, 'mobius')
+        await selectScene(page, id)
         await page.locator('.drawer-close').click()
       }
-      // 在下一次尺寸更新时读取实际画布文字坐标，同时检查视觉名单和读屏名单。
+      // 尺寸更新后重新检查每个工号的画布坐标，不能沿用上一个视口的数据。
       const canvas = page.locator('.scene-art')
       await canvas.evaluate((node: HTMLCanvasElement) => {
         const context = node.getContext('2d')!
         const draw = context.fillText.bind(context)
         const boxes = new Map<string, DOMRect>()
+        let width = 0
         context.fillText = (text, x, y, limit) => {
           draw(text, x, y, limit)
           if (!text.startsWith('（ID')) return
+          if (width !== node.width) {
+            boxes.clear()
+            width = node.width
+          }
           const pos = context.getTransform()
           const point = pos.transformPoint({ x, y })
           const m = context.measureText(text)
@@ -116,14 +163,16 @@ test.describe('独立舞台与共用结果', () => {
           const all = [...boxes.values()]
           const clear = all.every((r, i) => r.left >= 0 && r.top >= 0 && r.right <= node.width && r.bottom <= node.height &&
             all.slice(i + 1).every(b => r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top))
-          node.dataset.visibleIds = clear ? String(boxes.size) : '遮挡'
+          node.dataset.visibleIds = clear ? innerWidth + ':' + boxes.size : '遮挡'
         }
       })
-      await page.setViewportSize({ width, height: 844 })
-      await expect(canvas).toHaveAttribute('data-visible-ids', '12')
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        await expect(canvas).toHaveAttribute('data-visible-ids', width + ':12')
+        await checkGeometry(page)
+      }
       const names = await page.locator('.scene-results li').allTextContents()
       expect(new Set(names)).toEqual(new Set(roster.map(row => '李欣（' + row.employeeId + '）')))
-      await checkGeometry(page)
       expect(await progress(page)).toBe(saved)
     }
   })

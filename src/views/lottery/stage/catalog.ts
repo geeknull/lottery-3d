@@ -2,7 +2,7 @@
 export const SCENES = [
   { id: 'corona', name: '恒星日冕' },
   { id: 'evolution', name: '星光名片' },
-  { id: 'mobius', name: '莫比乌斯环' },
+  { id: 'mobius', name: '剧院启幕' },
   { id: 'lantern', name: '万家灯火' },
   { id: 'landscape', name: '千里江山' },
   { id: 'corridor', name: '无限光廊' },
