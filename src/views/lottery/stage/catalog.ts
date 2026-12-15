@@ -9,7 +9,7 @@ export const SCENES = [
   { id: 'newspaper', name: '头版时刻' },
   { id: 'photo-wall', name: '全员合影' },
   { id: 'fireworks', name: '海港焰火' },
-  { id: 'double-helix', name: '声浪双螺旋' },
+  { id: 'double-helix', name: '万人现场' },
   { id: 'golden-fan', name: '金扇' },
   { id: 'original', name: '原版' },
 ] as const

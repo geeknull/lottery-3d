@@ -80,6 +80,54 @@ test('停止先落盘，切换场景、跳过和重放不改变同一轮结果',
 test.describe('独立舞台与共用结果', () => {
   test.use(REDUCED_MOTION)
 
+  test('旧音乐舞台设置载入万人现场，切换莫比乌斯环后 12 位同名者的工号完整且互不遮挡', async ({ page }) => {
+    const roster = Array.from({ length: 12 }, (_, i) => ({ name: '李欣', employeeId: 'ID' + (100 + i) }))
+    await gotoFresh(page, { storage: {
+      ___lottery_appearance___: JSON.stringify({ sceneId: 'double-helix', autoShowcase: false }),
+      ___lottery_config___: JSON.stringify({ version: 1, headerTitle: '年度盛典', roster,
+        prizes: [{ name: '年度特别贡献奖', count: 12, everyTimeGet: 12 }] }),
+    } })
+    await expect(page.locator('#container')).toHaveAttribute('data-scene', 'double-helix')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'obsidian')
+    await drawOneRound(page)
+    const saved = await progress(page)
+    for (const width of [1440, 390]) {
+      if (width === 390) {
+        await page.getByText('切换场景').click()
+        await expect(page.locator('[data-scene-id="double-helix"]')).toContainText('万人现场')
+        await selectScene(page, 'mobius')
+        await page.locator('.drawer-close').click()
+      }
+      // 在下一次尺寸更新时读取实际画布文字坐标，同时检查视觉名单和读屏名单。
+      const canvas = page.locator('.scene-art')
+      await canvas.evaluate((node: HTMLCanvasElement) => {
+        const context = node.getContext('2d')!
+        const draw = context.fillText.bind(context)
+        const boxes = new Map<string, DOMRect>()
+        context.fillText = (text, x, y, limit) => {
+          draw(text, x, y, limit)
+          if (!text.startsWith('（ID')) return
+          const pos = context.getTransform()
+          const point = pos.transformPoint({ x, y })
+          const m = context.measureText(text)
+          const w = Math.min(limit ?? Infinity, m.width) * pos.a
+          const h = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * pos.d
+          boxes.set(text, new DOMRect(point.x - w / 2, point.y - h / 2, w, h))
+          const all = [...boxes.values()]
+          const clear = all.every((r, i) => r.left >= 0 && r.top >= 0 && r.right <= node.width && r.bottom <= node.height &&
+            all.slice(i + 1).every(b => r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top))
+          node.dataset.visibleIds = clear ? String(boxes.size) : '遮挡'
+        }
+      })
+      await page.setViewportSize({ width, height: 844 })
+      await expect(canvas).toHaveAttribute('data-visible-ids', '12')
+      const names = await page.locator('.scene-results li').allTextContents()
+      expect(new Set(names)).toEqual(new Set(roster.map(row => '李欣（' + row.employeeId + '）')))
+      await checkGeometry(page)
+      expect(await progress(page)).toBe(saved)
+    }
+  })
+
   test('十个绘制场景逐一开抽，切回原版完整保留流水及姓名', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))

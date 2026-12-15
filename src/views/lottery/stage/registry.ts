@@ -13,7 +13,7 @@ const painters = {
   newspaper: () => import('../scenes/newspaper'),
   'photo-wall': () => import('../scenes/photo-wall'),
   fireworks: () => import('../scenes/fireworks'),
-  'double-helix': () => import('../scenes/double-helix'),
+  'double-helix': () => import('../scenes/concert'),
   'golden-fan': () => import('../scenes/golden-fan'),
 } satisfies Record<PaintedSceneId, () => Promise<{ default: ScenePainter }>>
 
