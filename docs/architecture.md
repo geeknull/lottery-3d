@@ -89,9 +89,11 @@ stateDiagram-v2
 
 ## 舞台外观、主题与顶栏结构
 
-视觉外观与抽奖进度解耦，全部改动即时生效且不清空进度：
+抽屉优先显示全场和按奖项选择的场景。「布局设置」和「高级设置」默认收起，仅两套姓名卡舞台提供「3D 形态与动效」。展开分组不写入偏好，改动外观不清空抽奖进度。
 
-- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，外观抽屉采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博，两套姓名卡舞台默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
+界面配色默认使用宿主按场景推荐的主题。手选预设后，即使与当前推荐色相同，换场也继续使用这套配色。仅自定义色槽时，未覆盖的部分仍随场景切换。「高级设置」中的「跟随场景」由 `followSceneTheme()` 移除预设和自定义颜色，立即应用当前推荐色。
+
+- **主题配色与三色槽自定义颜色**（`src/views/lottery/core/lottery-theme.ts`、`src/views/lottery/core/custom-colors.ts`、`src/views/lottery/core/lottery-theme.scss`）：主题 ID 保存在 localStorage 的 `___lottery_theme___`，「高级设置」采用「风格 × 精选配色」二级选择（先选 `简约实体` / `剧场光影` / `霓虹赛博`，再从该风格的 4 套精选配色中挑选，跨风格切换时按相近色系衔接并记住会话内上次所选），共十二套：简约实体（`paper` 宣纸素白、`slate` 晴空雾灰、`crimson` 朱红纸金、`obsidian` 曜石素黑，纯净哑光底、默认关闭星空与舞台光晕）、剧场光影（`cyan` 深空极光、`festive` 盛典红金、`violet` 星云紫金、`emerald` 翡翠鎏金）以及霓虹赛博（`classic` 经典赛博，两套姓名卡舞台默认、`amber` 琥珀终端、`synthwave` 霓虹品红、`matrix` 矩阵翠绿，纯黑虚空、锐利霓虹卡边、选中奖项四边流光与圆形 HUD）。抽屉内另提供默认折叠的「自定义颜色」面板（保存在 `___lottery_custom_colors___`，开放 `stageBg` 舞台底色、`accent` 强调色与 `winnerBg` 中奖卡色三个独立色槽，支持预设色、系统取色盘与一键恢复默认；点选任意预设配色或切换风格时自动覆盖清空自定义颜色）：由 `deriveCustomColorVars()` 按底色自动判定明暗模式并派生满足 WCAG 对比度的卡片、按钮、文字、边框、彩带与喜报色板，不参与 `configHash` 且不清空进度。
 - **舞台外观偏好**（`src/views/lottery/core/stage-appearance.ts`）：保存在 `___lottery_appearance___`，由右侧无遮罩抽屉 `LotteryAppearanceDrawer`（`src/views/lottery/components/LotteryAppearanceDrawer.tsx`）实时控制：
   - `sceneId` 控制全场，`sceneByPrize` 按奖项 ID 覆盖。无外观记录默认 `corona`，旧记录缺少场景字段则保留 `original`。两者均不参与配置指纹。
   - `idleLayout` 控制两套姓名卡舞台的开场与待机默认 3D 舞台形态，支持 `sphere`（默认）、`helix`、`grid`、`table`。
