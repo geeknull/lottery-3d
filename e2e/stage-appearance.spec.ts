@@ -82,6 +82,7 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
   expect(drawerBox.left).toBeGreaterThan(800)
 
   // 切换 3D 形态：螺旋卷 -> 立体网格 -> 平铺卡片墙（平铺墙开启微晃动）
+  await drawer.getByRole('button', { name: '3D 形态与动效', exact: true }).click()
   await drawer.locator('.layout-helix').click()
   await expect.poll(() => getCurrent3dLayout(page)).toBe('helix')
   await expect(page.locator('#primaryCta')).toBeEnabled({ timeout: 10_000 })
@@ -96,10 +97,12 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
   await expect(page.locator('#container')).toHaveAttribute('data-table-sway', 'active')
 
   // 主题「盛典红金」与布局完全独立，切布局不会覆盖已选主题
+  await drawer.getByRole('button', { name: '高级设置', exact: true }).click()
   await drawer.locator('.drawer-style-btn.style-stage').click()
   await drawer.locator('.drawer-theme-btn.theme-festive').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
 
+  await drawer.getByRole('button', { name: '布局设置', exact: true }).click()
   const prizeGroup = drawer.getByRole('group', { name: '奖项列表位置' })
   const actionGroup = drawer.getByRole('group', { name: '抽奖操作栏位置' })
   const titleGroup = drawer.getByRole('group', { name: '活动标题位置' })
@@ -119,6 +122,8 @@ test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 
   await expect(page.locator('html')).toHaveAttribute('data-title-align', 'left')
   await expect(page.locator('html')).toHaveAttribute('data-action-dock', 'bottom')
   await expect(titleGroup.getByRole('button', { name: '居中' })).toBeDisabled()
+  await expect(titleGroup.getByRole('button', { name: '居中' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(titleGroup.getByRole('button', { name: '左上' })).toHaveAttribute('aria-pressed', 'true')
   await expect(actionGroup.getByRole('button', { name: '随左侧栏' })).toBeDisabled()
 
   // 切回 3D 螺旋卷并刷新，验证开场形态、主题、布局与已抽进度全部保留
@@ -157,6 +162,7 @@ test('四种页面元素布局组合在 1440×900 与 1280×600 下均无页面�
     await page.setViewportSize(vp)
     await page.locator('.appearance-btn').click()
     const drawer = page.locator('.appearance-drawer')
+    await drawer.getByRole('button', { name: '布局设置', exact: true }).click()
     const prizeGroup = drawer.getByRole('group', { name: '奖项列表位置' })
     const actionGroup = drawer.getByRole('group', { name: '抽奖操作栏位置' })
 
@@ -241,6 +247,7 @@ test('风格×配色二级切换、折叠式三色槽自定义颜色、独立星
   await expect(drawer).toBeVisible()
 
   // 当前在默认霓虹赛博风格，只展示该风格的 4 套精选配色，且「自定义颜色」默认折叠
+  await drawer.getByRole('button', { name: '高级设置', exact: true }).click()
   await expect(drawer.locator('.drawer-theme-btn')).toHaveCount(4)
   const customToggle = drawer.locator('.drawer-custom-toggle')
   await expect(customToggle).toHaveAttribute('aria-expanded', 'false')
@@ -291,6 +298,7 @@ test('风格×配色二级切换、折叠式三色槽自定义颜色、独立星
   expect(winnerBg).toBe('#991b1b')
 
   // 独立背景星空开关：关闭 / 开启
+  await drawer.getByRole('button', { name: '3D 形态与动效', exact: true }).click()
   const starsGroup = drawer.getByRole('group', { name: '背景星空' })
   await starsGroup.getByRole('button', { name: '关闭' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-backdrop-stars', 'off')
@@ -308,12 +316,15 @@ test('风格×配色二级切换、折叠式三色槽自定义颜色、独立星
   // 重新打开外观抽屉，验证点选其他预设配色会直接覆盖清空自定义颜色
   await page.locator('.appearance-btn').click()
   await expect(drawer).toBeVisible()
+  await drawer.getByRole('button', { name: '高级设置', exact: true }).click()
+  await expect(drawer.getByRole('button', { name: '跟随场景', exact: true })).toHaveAttribute('aria-pressed', 'false')
   await expect(drawer.locator('.drawer-custom-toggle')).toContainText('已自定 3 项')
   await drawer.locator('.drawer-theme-btn.theme-festive').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
   await expect(page.locator('html')).not.toHaveAttribute('data-custom-colors', /.+/)
   await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark')
   await expect(drawer.locator('.drawer-custom-toggle')).toContainText('跟随主题')
+  await drawer.getByRole('button', { name: '3D 形态与动效', exact: true }).click()
   await drawer.getByRole('group', { name: '背景星空' }).getByRole('button', { name: '跟随主题' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-backdrop-stars', 'auto')
 
@@ -330,12 +341,42 @@ test('风格×配色二级切换、折叠式三色槽自定义颜色、独立星
   await expect.poll(async () => Number(
     await page.locator('.stage-light-halo').evaluate(el => getComputedStyle(el).opacity),
   )).toBe(0)
+})
 
-  // 抽屉自身在折叠与展开态下，默认与窄视口均不应产生横向滚动溢出
-  for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 600 }]) {
+test('外观抽屉优先显示场景，桌面与窄屏下收起和展开设置均无溢出或重叠', async ({ page }) => {
+  await gotoFresh(page)
+  const drawer = page.locator('.appearance-drawer')
+  const sections = ['3D 形态与动效', '布局设置', '高级设置'].map(name =>
+    drawer.getByRole('button', { name, exact: true }))
+  const checkDrawer = async () => {
+    const bounds = await getRect(page, '.appearance-drawer')
+    expect(bounds.left).toBeGreaterThanOrEqual(0)
+    expect(bounds.right).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
+    const body = drawer.locator('.drawer-body')
+    expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    const controls = await body.locator('button, .drawer-label, .drawer-toggle').evaluateAll(items =>
+      items.map(el => ({
+        name: el.getAttribute('aria-label') || el.textContent,
+        rect: el.getBoundingClientRect().toJSON() as Rect,
+      })))
+    const collisions = controls.flatMap(({ name, rect }, i) => controls.slice(i + 1)
+      .filter(other => overlaps(rect, other.rect)).map(other => [name, other.name]))
+    expect(collisions).toEqual([])
+  }
+  for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1280, height: 600 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp)
-    const drawerOverflowX = await drawer.locator('.drawer-body').evaluate(el => el.scrollWidth - el.clientWidth)
-    expect(drawerOverflowX).toBeLessThanOrEqual(1)
+    await page.locator('.appearance-btn').click()
+    await expect(drawer.locator('.scene-options button')).toHaveCount(12)
+    for (const section of sections) await expect(section).toHaveAttribute('aria-expanded', 'false')
+    await expect(drawer.locator('.drawer-layout-btn, .drawer-theme-btn, .drawer-seg')).toHaveCount(0)
+    if (vp.height >= 720) await expect(sections[2]).toBeInViewport({ ratio: 0.99 })
+    await checkDrawer()
+    for (const section of sections) await section.click()
+    await drawer.locator('.drawer-custom-toggle').click()
+    await expect(drawer.locator('.drawer-custom-panel')).toBeInViewport({ ratio: 0.99 })
+    for (const section of sections) await expect(section).toHaveAttribute('aria-expanded', 'true')
+    await checkDrawer()
+    await drawer.locator('.drawer-close').click()
   }
 })
 

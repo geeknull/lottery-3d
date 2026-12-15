@@ -10,6 +10,8 @@ import {
   getThemePalette,
   pickThemeForStyle,
   applyTheme,
+  followSceneTheme,
+  isFollowingSceneTheme,
   applyCustomColors,
   resetCustomColors,
   initTheme,
@@ -62,6 +64,68 @@ describe('lottery-theme', () => {
   it('存储里是非法值时回退默认主题', () => {
     localStorage.setItem('___lottery_theme___', '不存在的主题')
     expect(loadTheme()).toBe('classic')
+    expect(isFollowingSceneTheme()).toBe(true)
+  })
+
+  it('手选同款配色也会固定，恢复跟随时通知订阅者，刷新后继续跟随', () => {
+    syncSceneTheme('obsidian')
+    expect(isFollowingSceneTheme()).toBe(true)
+    const listener = vi.fn(isFollowingSceneTheme)
+    const unsubscribe = subscribeTheme(listener)
+    try {
+      applyTheme('obsidian')
+      expect(listener).toHaveLastReturnedWith(false)
+      followSceneTheme()
+      expect(listener).toHaveLastReturnedWith(true)
+      expect(listener).toHaveBeenCalledTimes(2)
+      expect(localStorage.getItem('___lottery_theme___')).toBeNull()
+      syncSceneTheme('slate')
+      expect(getActiveTheme()).toBe('slate')
+      initTheme()
+      syncSceneTheme('festive')
+      expect(getActiveTheme()).toBe('festive')
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('沿用旧的手动配色和自定义，恢复跟随时直接切到当前场景并清理色槽', () => {
+    localStorage.setItem('___lottery_theme___', 'festive')
+    localStorage.setItem('___lottery_custom_colors___', '{"accent":"#facc15"}')
+    initTheme()
+    syncSceneTheme('paper')
+    expect(getActiveTheme()).toBe('festive')
+    expect(isFollowingSceneTheme()).toBe(false)
+    expect(getCustomColors().accent).toBe('#facc15')
+    followSceneTheme()
+    expect(getActiveTheme()).toBe('paper')
+    expect(isFollowingSceneTheme()).toBe(true)
+    expect(getCustomColors()).toEqual({})
+    expect(localStorage.getItem('___lottery_custom_colors___')).toBeNull()
+    expect(document.documentElement.dataset.customColors).toBeUndefined()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('')
+  })
+
+  it('本地存储只读时，恢复跟随仍会覆盖旧的手选和本次未写入的配色', () => {
+    applyTheme('festive')
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota') })
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw Error('denied') })
+    try {
+      applyTheme('emerald')
+      applyCustomColors({ accent: '#cda049' })
+      syncSceneTheme('paper')
+      expect(isFollowingSceneTheme()).toBe(false)
+      followSceneTheme()
+      expect(getActiveTheme()).toBe('paper')
+      expect(isFollowingSceneTheme()).toBe(true)
+      syncSceneTheme('slate')
+      expect(loadTheme()).toBe('slate')
+      expect(getCustomColors()).toEqual({})
+      expect(localStorage.getItem('___lottery_theme___')).toBe('festive')
+    } finally {
+      write.mockRestore()
+      remove.mockRestore()
+    }
   })
 
   it('initTheme 启动时应用持久化的主题、分组样式、明暗色彩模式与三色槽自定义颜色', () => {
@@ -192,9 +256,11 @@ it('主题无法写入时仍保留主持人的本次选择，切换场景不覆�
 it('自定义色槽不固定场景配色，清空色槽后仍跟随场景', () => {
   syncSceneTheme('obsidian')
   applyCustomColors({ accent: '#cda049' })
+  expect(isFollowingSceneTheme()).toBe(false)
   syncSceneTheme('slate')
   expect(getCustomColors().accent).toBe('#cda049')
   resetCustomColors()
+  expect(isFollowingSceneTheme()).toBe(true)
   syncSceneTheme('paper')
   expect(getActiveTheme()).toBe('paper')
   expect(localStorage.getItem('___lottery_theme___')).toBeNull()
