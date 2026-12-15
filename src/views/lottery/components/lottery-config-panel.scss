@@ -540,6 +540,43 @@
     }
   }
 
+  .config-main > section.factory-reset {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border: 1px solid var(--status-danger-border);
+    border-radius: 12px;
+    padding: 16px;
+    background: var(--status-danger-bg);
+
+    h3 {
+      color: var(--status-danger-text);
+      margin: 0 0 4px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    button {
+      flex: none;
+      color: var(--status-danger-text);
+      border: 1px solid var(--status-danger-border);
+      background: var(--surface-strong);
+      padding: 9px 14px;
+      font-size: 13px;
+      border-radius: 9px;
+
+      &:hover:not(:disabled) {
+        border-color: currentColor;
+      }
+    }
+  }
+
   .panel-actions {
     flex: none;
     padding: 14px 24px 16px;
@@ -580,6 +617,7 @@
     }
 
     .danger {
+      margin-left: auto;
       border-color: var(--status-danger-border);
       color: var(--status-danger-text);
       background: var(--status-danger-bg);
@@ -598,7 +636,7 @@
     }
 
     .config-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .config-main {
@@ -607,6 +645,48 @@
 
     .config-preview-aside {
       display: none;
+    }
+  }
+
+  @media (max-width: 580px) {
+    .config-header, .config-main, .panel-actions {
+      padding: 12px 14px;
+    }
+
+    .config-main > section.factory-reset {
+      align-items: stretch;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .panel-actions {
+      .panel-action-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      button {
+        padding-inline: 4px;
+        font-size: 12px;
+      }
+
+      .danger {
+        margin-left: 0;
+        grid-column: 2;
+      }
+    }
+  }
+
+  // 横屏手机或矮窗口让整个面板滚动，避免固定的页头和操作栏挤掉内容。
+  @media (max-height: 480px) {
+    .config-shell {
+      overflow-y: auto;
+    }
+
+    .config-layout {
+      flex: none;
     }
   }
 }

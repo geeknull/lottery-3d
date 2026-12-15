@@ -19,6 +19,7 @@
 | `___lottery_sound___` / `___lottery_countdown___` | `src/views/lottery/core/lottery-sound.ts` / `src/views/lottery/core/lottery-countdown.ts` | 合成音效与 3-2-1 倒计时开关 | 否 |
 | `___lottery_music_preset___` | `src/views/lottery/core/lottery-music.ts` | 内置动态背景音乐曲风 ID（`game-show` / `neon-party` / `neo-chinese`，默认 `game-show`） | 否 |
 | `___lottery_music_custom___` | `src/views/lottery/core/lottery-music-store.ts` | 是否有自定义背景音乐的同步布尔标记（`'1'`） | 否 |
+| `___lottery_compat_dismissed___` | `src/views/lottery/components/LotteryCompatNotice.tsx` | 是否已关闭兼容提示。存储不可用时仍会提示 | 否 |
 
 ### IndexedDB 媒体存储
 
@@ -29,6 +30,12 @@
 - **配置保存顺序**：`createConfigApplication()`（`src/views/lottery/core/config-apply.ts`）强制按「重入保护 → 校验配置 → 若指纹变化则二次确认 → 持久化图片至 IndexedDB → 写入配置 JSON → 按需清空旧进度 → 回收无用图片 → 刷新页面」执行，保证图片或配置保存失败时绝不会先清空已有进度。
 - **配额失败保护**：每轮抽奖的 `setLocalStorage()` 捕获 `QuotaExceededError`，不打断揭晓动画，并通过 `storage-error` 事件向主持人发出一次性提示，提醒尽快导出数据。
 
+### 重置范围与失败处理
+
+主持人操作见[现场指南](event-guide.md#重新抽奖恢复外观与清空活动)。重置抽奖进度仅删除 `___lottery___`。恢复默认外观只删除场景布局、手选主题和自定义颜色三项，并实时更新舞台。存储受限时，界面会提示外观可能仅在当前窗口生效。
+
+恢复出厂由 `src/views/lottery/core/factory-reset.ts` 处理。先检查场次并清空进度，失败即中止。成功后禁止本场次继续写入，逐项删除配置、旧进度备份和偏好，等待图片库与音乐库各自完成清理。各存储之间没有统一事务，部分失败时列出未清除的项目，刷新后可重试。保留其他应用的存储和离线缓存。
+
 ## 多窗口单写保护
 
 同一浏览器中打开多个正式标签页或 PWA 窗口时，共享同一份 localStorage。为避免两个窗口用各自内存里的旧随机状态重复抽中同一批人或互相覆盖结果，`src/views/lottery/core/lottery-config.ts` 采用基于单调版本 `revision` 的乐观并发控制（不依赖仅安全上下文可用的 `navigator.locks`）：
@@ -38,7 +45,8 @@
 3. 过期窗口的 `start()`、`stop()`、`voidWinner()`、`undoLastDraw()` 与 `replaceProgress()` 全部被拦截，不再修改结果或写入存储；界面弹出模态遮罩 `LotteryStaleNotice`（`role="dialog"`，`z-index: 1300`，自动屏蔽全局快捷键），引导关闭多余窗口或刷新载入最新进度。
 4. 启动时无论旧存档是否通过恢复校验，都在 `getLocalStorage()` 后无条件将 `knownRevision` 同步为存储当前版本，避免旧存档被拒后新场次误判为过期。
 5. 彩排窗口（`?mode=rehearsal`）与只读控制窗不受影响，也不会令正式窗口过期。
-6. **已知边界**：版本检查非原子操作，两个窗口在同一毫秒同时写入仍存在理论竞态，但在人工触发抽奖场景可接受；其他窗口仅修改不触发清空进度的展示项（如图片或揭晓节奏）时不会触发过期提示。
+6. 保存或导入活动配置、重置进度、恢复出厂前，额外核对本窗口加载的活动配置，避免两个未开抽的窗口版本都为零时误删或写回旧名单。其他窗口修改图片或揭晓节奏不会中断抽奖，但覆盖配置或重置时需要先刷新。
+7. **已知边界**：版本检查与写入并非原子操作，两个窗口同时写入仍可能冲突。现场请只用一个正式窗口。
 
 ## 旧进度留底与验证文件恢复
 

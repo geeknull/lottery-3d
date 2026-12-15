@@ -60,6 +60,66 @@ test('新用户看到恒星日冕，切回原版保留默认配色、自动轮�
   await expect.poll(() => getCurrent3dLayout(page), { timeout: 12_000 }).toBe('helix')
 })
 
+test('恢复默认外观保留活动配置、音频和已定格的中奖结果，刷新后仍跟随场景', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const config = JSON.stringify({
+    version: 1, headerTitle: '年度庆典', roster: ['小林', '小张', '小周', '小陈'],
+    prizes: [{ name: '幸运奖', count: 2, everyTimeGet: 1 }],
+  })
+  await gotoFresh(page, { storage: {
+    ___lottery_config___: config,
+    ___lottery_sound___: 'off',
+    ___lottery_music_preset___: 'neo-chinese',
+    ___lottery_appearance___: JSON.stringify({ sceneId: 'evolution', autoShowcase: false, prizeDock: 'left', focusMode: false }),
+    ___lottery_theme___: 'festive',
+    ___lottery_custom_colors___: '{"accent":"#ff7700"}',
+  } })
+  const reset = page.getByRole('button', { name: '恢复默认外观', exact: true })
+  const scope = page.locator('.scene-scope input')
+  const progress = () => page.evaluate(() => localStorage.getItem('___lottery___'))
+  await page.locator('#primaryCta').click()
+  await expect(page.locator('.lottery-wrap')).toHaveAttribute('data-stage-phase', 'spinning')
+  await page.locator('.appearance-btn').click()
+  await expect(reset).toBeDisabled()
+  await page.locator('.drawer-close').click()
+  await page.locator('#primaryCta').click()
+  await expect(page.locator('.lottery-wrap')).toHaveAttribute('data-stage-phase', 'presenting')
+  await closeBanner(page)
+  const saved = await progress()
+  await page.locator('.appearance-btn').click()
+  await scope.check()
+  await reset.click()
+  await expect(page.locator('.confirm-dialog')).toContainText('保留活动配置')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.confirm-dialog')).toHaveCount(0)
+  await expect(scope).toBeChecked()
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'evolution')
+  await expect(page.locator('html')).toHaveAttribute('data-custom-colors', 'on')
+
+  await reset.click()
+  await page.getByRole('button', { name: '恢复外观', exact: true }).click()
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'corona')
+  await expect(page.locator('.scene-results li')).toHaveText(JSON.parse(saved!).drawLog[0].winnerNames)
+  await expect(scope).not.toBeChecked()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'obsidian')
+  await expect(page.locator('html')).not.toHaveAttribute('data-custom-colors', 'on')
+  await expect(page.locator('html')).toHaveAttribute('data-prize-dock', 'bottom')
+  await expect(page.locator('html')).toHaveAttribute('data-focus-mode', 'on')
+  expect(await progress()).toBe(saved)
+  expect(await page.evaluate(() => [
+    localStorage.getItem('___lottery_config___'), localStorage.getItem('___lottery_sound___'),
+    localStorage.getItem('___lottery_music_preset___'), localStorage.getItem('___lottery_countdown___'),
+  ])).toEqual([config, 'off', 'neo-chinese', 'off'])
+
+  await waitReloadReady(page)
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'corona')
+  await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 1/2')
+  await page.locator('.appearance-btn').click()
+  await page.getByRole('button', { name: '千里江山', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper')
+  await expect(page.locator('html')).not.toHaveAttribute('data-custom-colors', 'on')
+})
+
 test('开场默认 3D 球体，右侧无遮罩外观抽屉可实时切 4 种 3D 形态、主题与元素位置且不清空进度', async ({ page }) => {
   await gotoFresh(page)
 
@@ -352,6 +412,11 @@ test('外观抽屉优先显示场景，桌面与窄屏下收起和展开设置�
     const bounds = await getRect(page, '.appearance-drawer')
     expect(bounds.left).toBeGreaterThanOrEqual(0)
     expect(bounds.right).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
+    const reset = await getRect(page, '.drawer-reset')
+    expect(overlaps(reset, await getRect(page, '.drawer-header h2'))).toBe(false)
+    expect(overlaps(reset, await getRect(page, '.drawer-header p'))).toBe(false)
+    expect(overlaps(reset, await getRect(page, '.drawer-close'))).toBe(false)
+    expect(reset.right).toBeLessThanOrEqual(bounds.right)
     const body = drawer.locator('.drawer-body')
     expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
     const controls = await body.locator('button, .drawer-label, .drawer-toggle').evaluateAll(items =>

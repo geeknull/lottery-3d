@@ -1,5 +1,5 @@
 import { buildCards, createIdAllocator, defaultPeople } from './lottery-config-users';
-import { loadUserConfig, configHash, normalizeRoster } from './config-store';
+import { CONFIG_KEY, loadUserConfig, configHash, normalizeRoster } from './config-store';
 import { randomSalt, randomSeed } from './lottery-rng';
 import { isSavedRestorable } from './config-restore';
 import type { SavedCardReference, SavedProgress } from './config-restore';
@@ -8,6 +8,7 @@ import { resolveStyle, DEFAULT_AVATAR_STYLE } from './avatar-styles';
 import type { PrizeConfig } from './config-store';
 import type { Card, Prize, DrawLogEntry } from './lottery-types';
 import { isRehearsal } from './rehearsal';
+import { removeStoredItem } from './storage-remove';
 
 export const DEFAULT_HEADER_TITLE = '幸运大抽奖';
 export const DEFAULT_PRIZES: PrizeConfig[] = [
@@ -39,7 +40,7 @@ export interface LotteryConfig {
   getLocalStorage(): void;
   getRejectedProgress(): string | null; // 最近一次无法恢复的旧进度备份（JSON 文本），没有时为 null
   takeRejectedNotice(): boolean; // 本次启动有旧进度被拒绝时返回 true，只返回一次
-  clearLocalStorage(): void;
+  clearLocalStorage(): boolean; // 成功后当前场次只读，调用方须刷新
   // 用已通过 planProgressRestore 的存档替换正式进度。失败时存储和内存都不变；成功后由调用方刷新页面。
   replaceProgress(saved: SavedProgress): { ok: true } | { ok: false; reason: string };
 }
@@ -82,6 +83,7 @@ let isInit = false;
 let storageHealthy = true; // localStorage 写入是否正常（失败只提醒一次的去重标志）
 const localStorageKey = '___lottery___';
 const rejectedKey = '___lottery_rejected___';
+export { rejectedKey as REJECTED_PROGRESS_KEY };
 let rejectedNoticePending = false;
 
 // 旧进度校验不通过时先留底再开新场次，否则下一次保存会把它永久覆盖。
@@ -132,13 +134,20 @@ function readStoredRevision(): number {
 }
 
 // 比较存储和本窗口的版本。不一致说明别的窗口写入或清空过，本窗口就此失效。
-function checkProgressStale(): boolean {
+function checkProgressStale(invalidated = false): boolean {
   if (rehearsal) return false;
-  if (!progressStale && readStoredRevision() !== knownRevision) {
+  if (!progressStale && (invalidated || readStoredRevision() !== knownRevision)) {
     progressStale = true;
     bus.emit('progress-stale');
   }
   return progressStale;
+}
+
+// 两个尚未开抽的活动都可能没有进度。仅在覆盖配置或清空数据前，比对本窗口启动时的配置。
+// 平时抽奖仍只看进度版本，避免在每轮抽取时重新解析整份名单。
+export function isActivityStale(): boolean {
+  if (rehearsal) return false;
+  return checkProgressStale(JSON.stringify(loadUserConfig()) !== JSON.stringify(userConfig));
 }
 
 // 存档格式的唯一出处：正常写入和手动恢复后的读回核对都用它。
@@ -232,7 +241,7 @@ const lotteryConfig: LotteryConfig = {
   seedSalt: initialSalt,
   drawLog: [],
 
-  isProgressStale: checkProgressStale,
+  isProgressStale: () => checkProgressStale(),
 
   getCurrentPrize(prizeId = lotteryConfig.currentPrize) {
     return lotteryConfig.prizeList.find(_ => {
@@ -370,11 +379,10 @@ const lotteryConfig: LotteryConfig = {
     return { ok: true };
   },
   clearLocalStorage() {
-    if (rehearsal) return;
-    try {
-      localStorage.removeItem(localStorageKey);
-      knownRevision = 0;
-    } catch { /* 未清除时保留原有版本，避免错误重置多窗口检查 */ }
+    if (rehearsal || checkProgressStale() || !removeStoredItem(localStorageKey)) return false;
+    // 刷新前仍可能有异步公证计算回调，不能把上一场的记录写回去。
+    progressStale = true;
+    return true;
   },
 };
 
@@ -386,7 +394,10 @@ knownRevision = readStoredRevision();
 // 其他窗口写入或清空正式进度时，本窗口立即失效。storage 事件不会发给写入者自己。
 if (!rehearsal) {
   window.addEventListener('storage', event => {
-    if (event.key === localStorageKey || event.key === null) checkProgressStale();
+    // 未开抽和旧存档的版本可能都是 0。另一窗口已删除活动或进度时也必须停用旧名单。
+    const removed = event.newValue === null && event.oldValue !== null;
+    if (event.key === CONFIG_KEY && removed && userConfig) checkProgressStale(true);
+    if (event.key === localStorageKey || event.key === null) checkProgressStale(removed);
   });
 }
 

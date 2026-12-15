@@ -20,11 +20,11 @@
 
   .drawer-header {
     flex: none;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 15px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 9px 15px 12px;
     border-bottom: 1px solid var(--border-subtle);
 
     h2 {
@@ -35,9 +35,33 @@
     }
 
     p {
-      margin: 3px 0 0;
+      grid-column: 1 / -1;
+      margin: 0;
       font-size: 11px;
       color: var(--text-secondary);
+    }
+  }
+
+  .drawer-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+
+    &:hover:not(:disabled) {
+      color: var(--text-bright);
+      background: var(--surface-hover);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
   }
 

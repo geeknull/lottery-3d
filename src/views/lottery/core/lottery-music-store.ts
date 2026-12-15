@@ -3,6 +3,7 @@
 // UI / 播放控制无需异步即可判断"是否有自定义音乐"。
 
 import { createKeyValueStore } from './idb-kv'
+import { removeStoredItem } from './storage-remove'
 
 const DB_NAME = 'lottery-music'
 const STORE = 'music'
@@ -35,5 +36,5 @@ export async function getMusic(): Promise<string | null> {
 // 清除自定义音乐（回到内置合成音乐）
 export async function clearMusic(): Promise<void> {
   await withStore('readwrite', store => store.delete(KEY))
-  localStorage.removeItem(FLAG_KEY)
+  if (!removeStoredItem(FLAG_KEY)) throw new Error('未能清除自定义音乐标记')
 }

@@ -38,20 +38,46 @@ test.describe('抽奖核心流程', () => {
   })
 })
 
-test.describe('重置数据', () => {
+test.describe('重置抽奖进度', () => {
   test.use(REDUCED_MOTION)
 
-  test('重置数据走界面确认框并清空进度', async ({ page }) => {
-    await gotoFresh(page)
+  test('取消保留抽奖记录，确认后只清空本场进度', async ({ page }) => {
+    const storage = {
+      ___lottery_config___: JSON.stringify({
+        version: 1, headerTitle: '年会抽奖',
+        prizes: [{ name: '幸运奖', count: 2, everyTimeGet: 1 }],
+        roster: ['小张', '小王', '小李'],
+      }),
+      ___lottery_appearance___: JSON.stringify({ sceneId: 'landscape' }),
+      ___lottery_theme___: 'festive',
+      ___lottery_custom_colors___: JSON.stringify({ accent: '#ffaa55' }),
+      ___lottery_music_preset___: 'neo-chinese',
+      ___lottery_rejected___: JSON.stringify({ at: 1, reason: 'invalid-json', raw: '旧存档' }),
+    }
+    await gotoFresh(page, { storage })
     await drawOneRound(page)
     await closeBanner(page)
 
-    // 重置入口已移入配置面板（避免现场误点）
+    const before = await page.evaluate(() => localStorage.getItem('___lottery___'))
+    expect(JSON.parse(before!).drawLog).toHaveLength(1)
     await page.locator('.config-btn').click()
-    await page.locator('.panel-actions .danger').click()
-    await expect(page.locator('.confirm-dialog')).toBeVisible()
+    const reset = page.getByRole('button', { name: '重置抽奖进度', exact: true })
+    await reset.click()
+    await page.locator('.confirm-btns').getByRole('button', { name: '取消' }).click()
+    expect(await page.evaluate(() => localStorage.getItem('___lottery___'))).toBe(before)
+
+    await reset.click()
     await waitReloadReady(page, () => page.locator('.confirm-btns button.primary').click())
-    await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 0/20')
+    await expect(page.locator('.prize-item-count-text')).toHaveText('已抽 0/2')
+    await expect(page.locator('.lottery-header')).toHaveText('年会抽奖')
+    await expect(page.locator('#container')).toHaveAttribute('data-scene', 'landscape')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'festive')
+    expect(await page.evaluate(() => ({ ...localStorage }))).toMatchObject(storage)
+    expect(await page.evaluate(() => localStorage.getItem('___lottery___'))).toBeNull()
+    await drawOneRound(page)
+    const restarted = await page.evaluate(() => JSON.parse(localStorage.getItem('___lottery___')!))
+    expect(restarted.drawLog).toHaveLength(1)
+    expect(restarted.cardListWinAll).toHaveLength(1)
   })
 })
 

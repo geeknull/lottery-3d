@@ -1,4 +1,4 @@
-import lotteryConfig from './lottery-config'
+import lotteryConfig, { isActivityStale } from './lottery-config'
 import { configHash, isPrizePresentation, normalizeRoster, parseRosterEntries, saveUserConfig } from './config-store'
 import type { PrizeConfig, RosterEntry, UserLotteryConfig } from './config-store'
 import { collectConfigImageRefs, persistConfigImages } from './config-images'
@@ -151,12 +151,18 @@ export function currentResetConfirmMessage(config: UserLotteryConfig): string {
   })
 }
 
+// 即使确认时尚未过期，在异步写入图片期间，其他窗口也可能已经清空了活动。
+export function saveCurrentConfig(config: UserLotteryConfig): boolean {
+  if (isActivityStale()) throw new Error('配置保存失败：其他窗口已更新活动或抽奖进度，请先刷新页面')
+  return saveUserConfig(config)
+}
+
 export function makeConfigApplication(confirmReset: (config: UserLotteryConfig) => Promise<boolean>) {
   return createConfigApplication({
     activeHash: activeConfigHash,
-    confirmReset,
+    confirmReset: async config => await confirmReset(config) && !isActivityStale(),
     persistImages: persistConfigImages,
-    save: saveUserConfig,
+    save: saveCurrentConfig,
     clearProgress: () => lotteryConfig.clearLocalStorage(),
     collectImages: gcImages,
     reload: () => location.reload(),

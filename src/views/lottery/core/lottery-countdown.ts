@@ -3,7 +3,7 @@
 import { bus } from './event-bus'
 import { playTick } from './lottery-sound'
 
-const COUNTDOWN_KEY = '___lottery_countdown___'
+export const COUNTDOWN_KEY = '___lottery_countdown___'
 const STEP_MS = 800 // 每个数字停留
 const GO_MS = 500 // GO 停留
 

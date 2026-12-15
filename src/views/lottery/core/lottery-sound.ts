@@ -16,7 +16,7 @@ import {
 } from './lottery-audio-core'
 import { getMusicPreset, isMusicPlaying, type MusicPresetId } from './lottery-music'
 
-const SOUND_KEY = '___lottery_sound___'
+export const SOUND_KEY = '___lottery_sound___'
 const listeners = new Set<() => void>()
 
 function notifySoundChange(): void {

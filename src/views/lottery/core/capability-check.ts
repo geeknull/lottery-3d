@@ -1,6 +1,8 @@
 // 浏览器能力检测：核心抽奖在任何能跑 JS 的浏览器都可用，这里只检测“增强功能”
 // 在当前环境是否受限（已各自降级，不会崩），启动时温和提示用户，不阻断抽奖。
 
+export const COMPAT_DISMISS_KEY = '___lottery_compat_dismissed___'
+
 export interface CapabilityEnv {
   localStorage: boolean // 配置与进度能否持久保存
   secureContext: boolean // HTTPS / localhost：crypto.subtle、clipboard 需要

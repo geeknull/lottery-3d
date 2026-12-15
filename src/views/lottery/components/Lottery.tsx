@@ -312,7 +312,7 @@ export default function Lottery() {
 
       {showAppearance && <LotteryAppearanceDrawer cardScene={cardScene} onClose={() => setShowAppearance(false)} />}
       {showPreflight && <LotteryPreflight onClose={() => setShowPreflight(false)} controlConnected={controlConnected} />}
-      {showConfig && <LotteryConfigPanel onClose={() => setShowConfig(false)} />}
+      {showConfig && <LotteryConfigPanel onClose={() => setShowConfig(false)} controlConnected={controlConnected} />}
       {showFairness && <LotteryFairness onClose={() => setShowFairness(false)} controlConnected={controlConnected} />}
       {showHistory && <LotteryHistory onClose={() => setShowHistory(false)} />}
       {showSkill && <LotterySkillDialog onClose={() => setShowSkill(false)} />}

@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { detectEnv, checkCapabilities } from '../core/capability-check'
+import { detectEnv, checkCapabilities, COMPAT_DISMISS_KEY } from '../core/capability-check'
 import './lottery-compat-notice.scss'
-
-const DISMISS_KEY = '___lottery_compat_dismissed___'
 
 // 启动时若检测到当前环境有功能受限（file:// / 内网 HTTP / 老浏览器），温和提示一次。
 // 存储异常会影响正式进度，每次启动都要提醒，即使用户以前关过其他兼容提示。
@@ -11,7 +9,7 @@ export default function LotteryCompatNotice() {
   const issues = checkCapabilities(env)
   const [dismissed, setDismissed] = useState(() => {
     try {
-      return env.localStorage && localStorage.getItem(DISMISS_KEY) === '1'
+      return env.localStorage && localStorage.getItem(COMPAT_DISMISS_KEY) === '1'
     } catch {
       return false
     }
@@ -23,7 +21,7 @@ export default function LotteryCompatNotice() {
 
   function handleDismiss() {
     try {
-      if (env.localStorage) localStorage.setItem(DISMISS_KEY, '1')
+      if (env.localStorage) localStorage.setItem(COMPAT_DISMISS_KEY, '1')
     } catch {
       /* 隐私模式忽略 */
     }

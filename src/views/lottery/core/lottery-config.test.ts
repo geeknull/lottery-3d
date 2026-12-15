@@ -243,6 +243,28 @@ describe('多窗口写入保护', () => {
     expect(lotteryConfig.isProgressStale()).toBe(true)
   })
 
+  it('重置确认期间其他窗口的进度有更新时，不能清掉新进度', () => {
+    lotteryConfig.setLocalStorage()
+    writeFromOtherWindow()
+    expect(lotteryConfig.clearLocalStorage()).toBe(false)
+    expect(JSON.parse(localStorage.getItem('___lottery___')!).marker).toBe('other-window')
+  })
+
+  it('清空后到页面刷新前，延迟的保存不能把旧进度写回来', () => {
+    lotteryConfig.setLocalStorage()
+    expect(lotteryConfig.clearLocalStorage()).toBe(true)
+    lotteryConfig.setLocalStorage()
+    expect(localStorage.getItem('___lottery___')).toBeNull()
+  })
+
+  it('删除未生效时保留当前场次并允许重试', () => {
+    lotteryConfig.setLocalStorage()
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => {})
+    expect(lotteryConfig.clearLocalStorage()).toBe(false)
+    expect(lotteryConfig.isProgressStale()).toBe(false)
+    expect(lotteryConfig.clearLocalStorage()).toBe(true)
+  })
+
   it('无关键名的 storage 事件不会让本窗口失效', () => {
     const onStale = vi.fn()
     bus.on('progress-stale', onStale)

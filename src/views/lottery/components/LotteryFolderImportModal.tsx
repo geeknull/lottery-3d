@@ -9,9 +9,8 @@ import type {
   FolderImportModuleId,
   ParsedFolderPackage,
 } from '../core/event-folder-import'
-import { shortResetReasons } from '../core/config-apply'
-import { saveUserConfig } from '../core/config-store'
-import lotteryConfig from '../core/lottery-config'
+import { saveCurrentConfig, shortResetReasons } from '../core/config-apply'
+import lotteryConfig, { isActivityStale } from '../core/lottery-config'
 import { isRehearsal } from '../core/rehearsal'
 import { useOnEscape } from './useOnEscape'
 import './lottery-folder-import-modal.scss'
@@ -52,14 +51,14 @@ export default function LotteryFolderImportModal({ pkg, baseline, onClose, onApp
   }
 
   async function handleConfirm() {
-    if (applying || preview.errors.length > 0 || !preview.hasAnyChange) return
+    if (applying || preview.errors.length > 0 || !preview.hasAnyChange || isActivityStale()) return
     setApplying(true)
     setApplyError(null)
     setProgressText('正在准备导入…')
     try {
       const deps = createBrowserFolderImportDeps({
         readOnly: isRehearsal,
-        saveConfig: saveUserConfig,
+        saveConfig: saveCurrentConfig,
         clearProgress: () => lotteryConfig.clearLocalStorage(),
         onProgress: (stage, done, total) => {
           setProgressText(total > 1 ? `${stage}（${done} / ${total}）…` : `${stage}…`)

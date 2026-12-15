@@ -5,6 +5,7 @@ import {
   sceneForPrize,
   initStageAppearance,
   getStageAppearance,
+  resetStageAppearance,
   updateStageAppearance,
   resolveEffectiveActionDock,
   resolveEffectiveTitleAlign,
@@ -59,6 +60,38 @@ describe('stage-appearance', () => {
       expect(document.documentElement.dataset.prizeDock).toBe('left')
     } finally {
       unsub()
+    }
+  })
+
+  it('恢复默认外观时一次更新全部布局、动效和按奖项场景，重新加载仍为恒星日冕', () => {
+    updateStageAppearance({
+      sceneId: 'evolution', sceneByPrize: { 大奖: 'landscape' }, idleLayout: 'grid', autoShowcase: false,
+      prizeDock: 'left', actionDock: 'with-prizes', titleAlign: 'hidden', idleSway: false, focusMode: false, backdropStars: 'on',
+    })
+    const listener = vi.fn(getStageAppearance)
+    const unsubscribe = subscribeStageAppearance(listener)
+    try {
+      expect(resetStageAppearance()).toBe(true)
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(listener).toHaveReturnedWith(DEFAULT_STAGE_APPEARANCE)
+      expect(sceneForPrize('大奖')).toBe('corona')
+      expect(document.documentElement.dataset.actionDock).toBe('bottom')
+      expect(document.documentElement.dataset.focusMode).toBe('on')
+      expect(initStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('存储只读时在本窗口恢复默认外观并报告未保存', () => {
+    updateStageAppearance({ sceneId: 'landscape', titleAlign: 'hidden' })
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw Error('denied') })
+    try {
+      expect(resetStageAppearance()).toBe(false)
+      expect(getStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
+      expect(document.documentElement.dataset.titleAlign).toBe('center')
+    } finally {
+      remove.mockRestore()
     }
   })
 

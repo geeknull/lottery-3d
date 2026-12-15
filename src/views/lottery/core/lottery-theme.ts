@@ -5,6 +5,7 @@
 // - 霓虹赛博（cyber）：经典赛博[默认] / 琥珀终端 / 霓虹品红 / 矩阵翠绿（纯黑虚空 + 锐利霓虹线 + 四边流光）
 // 保留旧版 theme id（cyan / festive / violet / classic）兼容存档与活动文件夹导入。
 
+import { removeStoredItem } from './storage-remove'
 import {
   CUSTOM_COLOR_CSS_VAR_KEYS,
   countCustomColors,
@@ -216,8 +217,8 @@ const PALETTES: Record<ThemeId, ThemeCanvasPalette> = {
   },
 }
 
-const THEME_KEY = '___lottery_theme___'
-const CUSTOM_COLORS_KEY = '___lottery_custom_colors___'
+export const THEME_KEY = '___lottery_theme___'
+export const CUSTOM_COLORS_KEY = '___lottery_custom_colors___'
 const DEFAULT_THEME: ThemeId = 'classic'
 const listeners = new Set<() => void>()
 const themeById = new Map<string, ThemeMeta>(THEMES.map(t => [t.id, t]))
@@ -359,28 +360,36 @@ function syncDocumentTheme(id: ThemeId, colors: CustomColors = currentCustomColo
 }
 
 // 选择预设或恢复跟随时一次性清掉自定义色槽，只通知一次订阅者。
-function setThemePreference(id: ThemeId | null): void {
+function setThemePreference(id: ThemeId | null): boolean {
+  let saved = true
   if (id === null || countCustomColors(currentCustomColors) > 0) {
     currentCustomColors = {}
-    try {
-      localStorage.removeItem(CUSTOM_COLORS_KEY)
-    } catch { /* 静默 */ }
+    saved = removeStoredItem(CUSTOM_COLORS_KEY)
   }
   syncDocumentTheme(id ?? sceneTheme)
-  try {
-    if (id === null) localStorage.removeItem(THEME_KEY)
-    else localStorage.setItem(THEME_KEY, id)
-    unsavedTheme = undefined
-  } catch { unsavedTheme = id }
+  if (id === null) {
+    const removed = removeStoredItem(THEME_KEY)
+    unsavedTheme = removed ? undefined : null
+    saved = saved && removed
+  } else {
+    try {
+      localStorage.setItem(THEME_KEY, id)
+      unsavedTheme = undefined
+    } catch {
+      saved = false
+      unsavedTheme = id
+    }
+  }
   listeners.forEach(fn => fn())
+  return saved
 }
 
 export function applyTheme(id: ThemeId): void {
   setThemePreference(id)
 }
 
-export function followSceneTheme(): void {
-  setThemePreference(null)
+export function followSceneTheme(): boolean {
+  return setThemePreference(null)
 }
 
 // 增量更新自定义三色槽（舞台底色 / 强调色 / 中奖卡色），传入 null 表示该槽位恢复主题默认；不清空抽奖进度，不参与 configHash

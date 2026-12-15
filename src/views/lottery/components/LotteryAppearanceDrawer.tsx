@@ -26,6 +26,7 @@ import {
 import {
   IDLE_LAYOUTS,
   getStageAppearance,
+  resetStageAppearance,
   subscribeStageAppearance,
   updateStageAppearance,
   resolveEffectiveActionDock,
@@ -40,7 +41,8 @@ import { showStageLayout } from '../core/lottery-controller'
 import { startShowcase, stopShowcase, isShowcaseActive } from '../core/lottery-showcase'
 import STATUS from '../core/lottery-status'
 import { bus } from '../core/event-bus'
-import { toast } from './feedback'
+import { isRehearsal } from '../core/rehearsal'
+import { appConfirm, toast } from './feedback'
 import ScenePicker from './ScenePicker'
 import './lottery-appearance-drawer.scss'
 
@@ -145,6 +147,27 @@ export default function LotteryAppearanceDrawer({ cardScene = true, onClose }: P
     applyTheme(next)
   }
 
+  async function handleResetAppearance() {
+    const confirmed = await appConfirm(
+      '恢复恒星日冕、推荐配色、默认布局和动效？\n清除分奖项场景和自定义颜色。\n保留活动配置、抽奖进度和音频。',
+      {
+        confirmText: '恢复外观',
+        warning: isRehearsal() ? '彩排和正式场共用外观，正式场也会恢复默认外观。' : undefined,
+      },
+    )
+    if (!confirmed) return
+    // 其他控制窗可能在确认期间开抽。
+    if (!STATUS.isWait() && !isShowcaseActive()) {
+      toast('演出结束后可恢复默认外观')
+      return
+    }
+    lastThemeByStyleRef.current = {}
+    setCustomColorsOpen(false)
+    const themeSaved = followSceneTheme()
+    const appearanceSaved = resetStageAppearance()
+    if (!themeSaved || !appearanceSaved) toast('浏览器未能保存全部外观设置，刷新后请重新检查')
+  }
+
   function handleSelectLayout(next: IdleLayout) {
     updateStageAppearance({ idleLayout: next, autoShowcase: false })
     if (STATUS.isWait() || isShowcaseActive()) {
@@ -172,15 +195,24 @@ export default function LotteryAppearanceDrawer({ cardScene = true, onClose }: P
   return (
     <aside className="appearance-drawer" role="region" aria-label="舞台外观">
       <header className="drawer-header">
-        <div>
-          <h2>舞台外观</h2>
-          <p>实时预览，切换场景保留抽奖进度</p>
-        </div>
+        <h2>舞台外观</h2>
+        <button
+          type="button"
+          className="drawer-reset"
+          disabled={!canSwitchLayout && !showcaseOn}
+          onClick={handleResetAppearance}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 2v4h4M2 6a6 6 0 1 1 .6 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          恢复默认外观
+        </button>
         <button type="button" className="drawer-close" aria-label="关闭外观面板" onClick={onClose}>
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
             <path d="m4 4 10 10M4 14 14 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
           </svg>
         </button>
+        <p>实时预览，切换场景保留抽奖进度</p>
       </header>
 
       <div className="drawer-body">
