@@ -45,7 +45,7 @@ stateDiagram-v2
 - **唯一命令入口**：本地按钮、键盘快捷键（`src/views/lottery/core/lottery-shortcuts.ts`）与双屏控制窗全部通过 `dispatchLotteryCommand`（`src/views/lottery/core/lottery-controller.ts`）派发 `LotteryCommand`（`src/views/lottery/core/lottery-commands.ts`），接线层不自行判断阶段或直接调用算法与 3D 接口。
 - **停止先落盘后演出**：`stop()` 在第一个 `await` 前同步将阶段切为 `revealing` 以挡住任何来源的并发重复停止；随后只调用一次 `getRandomCard()` 抽取结果并立即持久化，再播放减速与飞卡演出。
 - **跳过与重放不碰随机流**：`skipReveal` 与 `replayReveal` 只使用已保存的 `RevealResult`，不接触随机数发生器。跳过时先撤销当前 `presentation` 所有权再 `abort()`，避免旧 Promise 随后完成时二次公布结果或覆盖新阶段。
-- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版和经典进化版回到平铺）并清除无效的中奖聚焦状态。
+- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版和星光名片回到平铺）并清除无效的中奖聚焦状态。
 - **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令停止轮播后，旧布局即使完成也无权改动阶段。拖拽、滚轮、复位视角或被拒绝的开抽与重放指令通过 `stopShowcase({ finish: true })` 把卡片和相机送到目标位置，恢复拖动。新布局或揭晓接手时仍取消旧动画，从当前位置过渡。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
 
 ### 全局快捷键边界
@@ -64,13 +64,13 @@ stateDiagram-v2
 
 新增画布场景时在 `src/views/lottery/stage/catalog.ts` 登记稳定 ID 与名称，在 `src/views/lottery/stage/registry.ts` 注册动态加载器，在宿主选择默认控件配色，并同步导入工具的允许列表。外观抽屉的缩略图只绘制一次示例数据。
 
-## 原版和经典进化版的 3D 场景生命周期与渲染管线
+## 原版和星光名片的 3D 场景生命周期与渲染管线
 
-两套姓名卡舞台由 `isCardScene` 识别。彼此切换时宿主保留 CSS3D 实例、卡片和相机，只挂载或释放经典进化版的光效。离开姓名卡舞台时先清理光效及订阅，再释放场景租约。
+两套姓名卡舞台由 `isCardScene` 识别。彼此切换时宿主保留 CSS3D 实例、卡片和相机，只挂载或释放星光名片的光效。离开姓名卡舞台时先清理光效及订阅，再释放场景租约。
 
 `src/views/lottery/3d/evolution-lighting.ts` 在原有动画循环中读取相机投影，拖拽和缩放只更新高光层的变换。形态、演出状态、尺寸或偏好变化时才调用 `src/views/lottery/3d/evolution-art.ts` 重绘装饰。名单达到 500 人时减少装饰并停用背景动效。
 
-大名单在经典进化版球面上由 `src/views/lottery/3d/evolution-sphere.ts` 轮换显示，每次最多 300 张。球面坐标可以复用，卡片 ID、索引和奖池顺序不变。刹停后冻结背景，中奖卡不受批次限制。切回原版时恢复全员球面坐标。
+大名单在星光名片球面上由 `src/views/lottery/3d/evolution-sphere.ts` 轮换显示，每次最多 300 张。球面坐标可以复用，卡片 ID、索引和奖池顺序不变。刹停后冻结背景，中奖卡不受批次限制。切回原版时恢复全员球面坐标。
 
 `Lottery3d`（`src/views/lottery/components/Lottery3d.tsx`）通过宿主调用 `createLotteryScene(sceneData)`（`src/views/lottery/3d/3d.ts`）并持有租约对象：
 

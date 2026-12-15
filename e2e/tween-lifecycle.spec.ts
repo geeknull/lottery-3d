@@ -67,7 +67,7 @@ test('原版轮播变形时按下鼠标，卡片落位且同一次拖动即可�
   }).toBeGreaterThan(0.01)
 })
 
-test('经典进化版轮播变形时按 R，卡片和相机一起复位', async ({ page }) => {
+test('星光名片轮播变形时按 R，卡片和相机一起复位', async ({ page }) => {
   await startShowcase(page, 'evolution')
   await page.keyboard.press('r')
   const [x, y, z, w] = await checkSettled(page)

@@ -109,7 +109,7 @@ test.describe('独立舞台与共用结果', () => {
     expect(errors).toEqual([])
   })
 
-  test('经典进化版四种形态与光效同步，开抽、重放和换场保留同一轮结果', async ({ page }) => {
+  test('星光名片四种形态与光效同步，开抽、重放和换场保留同一轮结果', async ({ page }) => {
     const wide = { width: 1440, height: 900 }
     const narrow = { width: 720, height: 600 }
     const regions = [
@@ -168,7 +168,7 @@ test.describe('独立舞台与共用结果', () => {
     }
   })
 
-  test('经典进化版仅在球面分批展示，平铺、原版和实际抽取都使用完整名单', async ({ page }) => {
+  test('星光名片仅在球面分批展示，平铺、原版和实际抽取都使用完整名单', async ({ page }) => {
     const roster = Array.from({ length: 601 }, (_, i) => '嘉宾' + (i + 1))
     await gotoFresh(page, { storage: {
       ___lottery_appearance___: JSON.stringify({ sceneId: 'evolution', autoShowcase: false }),
@@ -181,6 +181,8 @@ test.describe('独立舞台与共用结果', () => {
     await expect(visible).toHaveCount(201)
     await expect(page.locator('.sphere-batch-hint')).toBeVisible()
     await page.locator('.appearance-btn').click()
+    const selected = page.getByRole('button', { name: '星光名片', exact: true, pressed: true })
+    await expect(selected).toHaveAttribute('data-scene-id', 'evolution')
     await page.locator('.layout-table').click()
     await expect(visible).toHaveCount(601)
     await page.locator('.layout-sphere').click()

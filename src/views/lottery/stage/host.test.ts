@@ -34,7 +34,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('原版与经典进化版共用同一组卡片，离开和卸载各回收一次光效', async () => {
+it('原版与星光名片共用同一组卡片，离开和卸载各回收一次光效', async () => {
   updateStageAppearance({ sceneId: 'evolution' })
   await loadSelectedStage()
   expect(lighting).toHaveBeenCalledWith(host)

@@ -165,7 +165,7 @@ test('破坏性更新（breaking: true）不自动升级，弹出横幅等待确
   expect(await savedData(page)).toEqual(saved)
 })
 
-test('断网首次切换所有舞台，绘制场景与经典进化版均能开抽并重开', async ({ page, context }) => {
+test('断网首次切换所有舞台，绘制场景与星光名片均能开抽并重开', async ({ page, context }) => {
   await context.setOffline(true)
   await page.locator('.appearance-btn').click()
   await expect(page.locator('[data-scene-id]')).toHaveCount(SCENES.length)
@@ -186,7 +186,7 @@ test('断网首次切换所有舞台，绘制场景与经典进化版均能开�
   expect(await savedData(page)).toEqual(data)
 
   await page.locator('.appearance-btn').click()
-  await page.locator('[data-scene-id="evolution"]').click()
+  await page.getByRole('button', { name: '星光名片', exact: true }).click()
   await page.locator('.drawer-close').click()
   await waitStageReady(page)
   await expect(page.locator('.evolution-backdrop')).toBeVisible()

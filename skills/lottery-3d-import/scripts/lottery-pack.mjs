@@ -1681,7 +1681,7 @@ build 常用选项：
   --theme <id>                主题配色（paper | slate | crimson | obsidian | cyan | festive | violet | emerald | classic | amber | synthwave | matrix）
   --scene <id>                默认舞台（${[...VALID_SCENES].join(' | ')}）
   --scene-by-prize <json>     按奖项替换舞台设置，如 '{"特等奖":"fireworks"}'，用 '{}' 清空
-  --layout <id>               原版和经典进化版默认形态（sphere | helix | grid | table）
+  --layout <id>               原版和星光名片默认形态（sphere | helix | grid | table）
   --music-preset <id>         内置动态曲风（game-show | neon-party | neo-chinese）
   --avatar-style <id>         默认生成头像风格（letter-rich | fun-emoji | letter | bottts）
   --dedupe                    按工号（或姓名+部门）保序去重
