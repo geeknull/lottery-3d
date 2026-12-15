@@ -304,19 +304,97 @@ test.describe('对话框键盘可达', () => {
 test.describe('背景音乐', () => {
   test.use(REDUCED_MOTION)
 
-  test('点击音乐按钮切换播放状态，且不再请求已失效的外链', async ({ page }) => {
+  test('桌面和窄屏均能完整显示自动选曲和五个曲风的名称与说明', async ({ page }) => {
+    await gotoFresh(page, { storage: { ___lottery_music_preset___: 'game-show' } })
+    await page.locator('.config-btn').click()
+    const options = page.locator('.music-preset-option')
+    await expect(options).toHaveCount(6)
+    const selected = page.locator('.music-preset-option[aria-pressed="true"]')
+    await expect(selected.locator('.music-preset-name')).toHaveText('临界心跳')
+    await expect(selected.locator('.music-preset-desc')).toHaveText('低频心跳，倒数加速后骤停')
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect(options.first()).toBeVisible()
+      const fits = await options.evaluateAll(buttons => buttons.every(button => {
+        const rect = button.getBoundingClientRect()
+        const title = button.querySelector('.music-preset-name')!.getBoundingClientRect()
+        const desc = button.querySelector('.music-preset-desc')!.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= window.innerWidth &&
+          button.scrollWidth <= button.clientWidth && title.bottom <= desc.top && desc.bottom <= rect.bottom
+      }))
+      expect(fits, `${width}px 下曲风文字越界或重叠`).toBe(true)
+    }
+  })
+
+  test('切换舞台自动换曲，试听不会抽奖，结束后恢复背景音乐', async ({ page }) => {
+    await gotoFresh(page)
+    const progress = () => page.evaluate(() => localStorage.getItem('___lottery___'))
+    const saved = await progress()
+    await page.locator('.music-box').click()
+    await page.locator('.appearance-btn').click()
+    await page.locator('[data-scene-id="mobius"]').click()
+    await expect(page.locator('#container')).toHaveAttribute('data-scene', 'mobius')
+    await page.locator('.drawer-close').click()
+    await page.locator('.config-btn').click()
+    const section = page.locator('section').filter({ has: page.locator('.music-presets') }).last()
+    await expect(section.locator('.inline-status')).toContainText('鎏金序曲')
+    await page.getByRole('button', { name: '试听一轮' }).click()
+    await expect(section.locator('[role="status"]')).toHaveText('鎏金序曲 · 暖场')
+    await expect(section.locator('[role="status"]')).toHaveText('鎏金序曲 · 倒数 3', { timeout: 9000 })
+    await expect(page.locator('.lottery-wrap')).toHaveAttribute('data-stage-phase', 'idle')
+    await expect(page.locator('.lottery-countdown')).toHaveCount(0)
+    await page.getByRole('button', { name: '停止试听' }).click()
+    await expect(page.locator('.music-box')).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('[data-preset="film"]').click()
+    await page.getByRole('button', { name: '试听一轮' }).click()
+    await page.locator('.close-btn').click()
+    await expect(page.locator('.music-box')).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('.appearance-btn').click()
+    await page.locator('[data-scene-id="lantern"]').click()
+    await expect(page.locator('#container')).toHaveAttribute('data-scene', 'lantern')
+    await page.locator('.drawer-close').click()
+    await page.locator('.config-btn').click()
+    await expect(section.locator('.inline-status')).toContainText('时光快门')
+    await page.locator('[data-preset="auto"]').click()
+    await expect(section.locator('.inline-status')).toContainText('山河鼓鸣')
+    expect(await progress()).toBe(saved)
+  })
+
+  test('山河鼓鸣的乐器文件不可用时用合成音色继续播放', async ({ page }) => {
+    await gotoFresh(page, { storage: { ___lottery_music_preset___: 'neo-chinese' } })
+    await page.route('**/stage-instruments.mp3', route => route.fulfill({ status: 503 }))
+    const probe = await page.evaluateHandle(() => {
+      const start = OscillatorNode.prototype.start
+      const notes = { count: 0 }
+      OscillatorNode.prototype.start = function (...args) {
+        start.apply(this, args)
+        notes.count++
+      }
+      return notes
+    })
+    const btn = page.locator('.music-box')
+    const [bank] = await Promise.all([page.waitForResponse('**/stage-instruments.mp3'), btn.click()])
+    expect(bank.status()).toBe(503)
+    await expect.poll(() => probe.evaluate(notes => notes.count)).toBeGreaterThan(0)
+    await btn.click()
+    await expect(btn).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('顶栏播放和暂停默认临界心跳，不请求乐器采样或已失效的外链', async ({ page }) => {
     const badRequests: string[] = []
-    page.on('request', r => { if (r.url().includes('music.163.com')) badRequests.push(r.url()) })
+    page.on('request', r => {
+      if (r.url().includes('music.163.com') || r.url().endsWith('/stage-instruments.mp3')) badRequests.push(r.url())
+    })
     await gotoFresh(page)
 
     const btn = page.locator('.music-box')
     await expect(btn).toHaveAttribute('aria-pressed', 'false')
     await btn.click()
-    await expect(btn).toHaveAttribute('aria-pressed', 'true') // 无自定义音乐时启动内置合成音
+    await expect(btn).toHaveAttribute('aria-pressed', 'true') // 无自定义音乐时启动内置音乐
     await btn.click()
     await expect(btn).toHaveAttribute('aria-pressed', 'false')
 
-    expect(badRequests, '不应再请求已失效的网易云外链').toHaveLength(0)
+    expect(badRequests).toEqual([])
   })
 
   test('配置面板切换内置曲风即时生效、持久化不清空进度，且与顶栏播放态同步', async ({ page }) => {
@@ -326,12 +404,12 @@ test.describe('背景音乐', () => {
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
 
     await page.locator('.config-btn').click()
-    const defaultOpt = page.locator('.music-preset-option', { hasText: '综艺心跳' })
-    const chineseOpt = page.locator('.music-preset-option', { hasText: '国风新潮' })
+    const defaultOpt = page.locator('.music-preset-option', { hasText: '跟随舞台' })
+    const chineseOpt = page.locator('.music-preset-option', { hasText: '山河鼓鸣' })
     await expect(defaultOpt).toHaveAttribute('aria-pressed', 'true')
 
-    // 面板内点试听，同步点亮顶栏音乐按钮；再切曲风无缝继续播放
-    await page.getByRole('button', { name: '试听当前音乐' }).click()
+    // 面板内播放暖场，同步点亮顶栏音乐按钮；再切曲风继续播放
+    await page.getByRole('button', { name: '播放暖场' }).click()
     await expect(page.locator('.music-box')).toHaveAttribute('aria-pressed', 'true')
     await chineseOpt.click()
     await expect(chineseOpt).toHaveAttribute('aria-pressed', 'true')
@@ -345,7 +423,7 @@ test.describe('背景音乐', () => {
 
     await expect(page.locator('.prize-item-count-text').last()).toHaveText('已抽 10/20')
     await page.locator('.config-btn').click()
-    await expect(page.locator('.music-preset-option', { hasText: '国风新潮' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.music-preset-option', { hasText: '山河鼓鸣' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

@@ -1,6 +1,7 @@
 import { cancelLayout, finishLayout, transform, transformStatus } from '../3d/3d-animate'
 import { finishReveal, prepareSpin, revealWinners, rotateBall, rotateBallStop, showWinnerGroup } from '../3d/3d-action'
 import { resetCameraView } from '../3d/3d-camera-view'
+import type { HeartbeatStep } from '../core/heartbeat-timing'
 import type { IdleLayout } from '../core/stage-appearance'
 import type { Card, PrizePresentation } from '../core/lottery-types'
 
@@ -18,6 +19,8 @@ export interface RevealResult {
 export interface StageDriver {
   idle(layout: IdleLayout, duration: number): Promise<void>
   prepare(signal: AbortSignal): Promise<void>
+  // 返回 true 表示舞台已接管本拍字幕。null 结束倒数或取消准备。
+  heartbeat?(cue: HeartbeatStep | null): boolean
   spin(signal: AbortSignal): Promise<void>
   stop(): Promise<void>
   reveal(result: RevealResult, signal: AbortSignal, replay: boolean): Promise<void>

@@ -12,7 +12,7 @@ const stage = vi.hoisted(() => ({
   showWinnerGroup: vi.fn<() => Promise<void>>(),
   resetCameraView: vi.fn<() => Promise<void>>(),
 }))
-const sound = vi.hoisted(() => ({ startSpinTicks: vi.fn(), stopSpinTicks: vi.fn(), playReveal: vi.fn() }))
+const sound = vi.hoisted(() => ({ startSpinTicks: vi.fn(), stopSpinTicks: vi.fn(), playBrake: vi.fn(), playReveal: vi.fn(), resetSoundEngine: vi.fn() }))
 const countdown = vi.hoisted(() => ({ isCountdownEnabled: vi.fn(), playCountdown: vi.fn<() => Promise<void>>() }))
 vi.mock('../3d/3d-animate', () => ({
   transform: stage.transform, cancelLayout: stage.cancelLayout, finishLayout: stage.finishLayout, transformStatus: 'table',
@@ -168,6 +168,8 @@ describe('统一抽奖指令', () => {
     const result = controller.getLastReveal()!
     const rngAfterDraw = config.rngState
     await controller.dispatchLotteryCommand({ action: 'skipReveal' })
+    expect(sound.playBrake).toHaveBeenCalledExactlyOnceWith(result.presentation)
+    expect(sound.playReveal).toHaveBeenCalledOnce()
     expect(stage.finishReveal).toHaveBeenCalledWith(result.winners.map(card => card.index))
     expect(onReveal).toHaveBeenCalledTimes(1)
     await controller.lotteryStart()

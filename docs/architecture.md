@@ -104,7 +104,11 @@ stateDiagram-v2
   - `idleSway`（默认 `true`）：平铺墙待机时通过容器属性 `data-table-sway` 驱动纯 CSS GPU 轻晃动，不改动相机也不触发 `renderer.render`，大名单（≥ 500 人）、拖拽或减少动态效果下自动停稳。
 - **球体待机环绕**（`src/views/lottery/3d/idle-orbit.ts`）：处于 `sphere` 布局且 `phase === 'idle'` 时，镜头约每 3 分钟缓慢环绕一圈；拖拽、滚轮或显式视角复位会暂停环绕，仅在重新完成一次球体布局后才重新允许。
 - **顶栏组织**（`src/views/lottery/components/Lottery.tsx`）：右上角常驻背景音乐、抽奖音效（独立静音开关）、双屏控制、全屏、舞台外观、配置六个高频入口，其余能力（数据导入 Skill、现场检查、独立彩排、可验证公平性、抽奖历史、GitHub 源码）收拢于「更多工具」下拉菜单。
-- **动态背景音乐与独立音效**（`src/views/lottery/core/lottery-music.ts`、`src/views/lottery/core/lottery-music-synth.ts`、`src/views/lottery/core/lottery-sound.ts`、`src/views/lottery/core/lottery-audio-core.ts`）：背景音乐与抽奖音效彼此独立控制（顶栏各自有独立快捷按钮）。背景音乐优先循环播放用户上传至 IndexedDB 的自定义音频，无自定义音频时使用纯 Web Audio 动态编曲引擎（零外部音频文件，支持 `game-show` 综艺心跳、`neon-party` 霓虹派对、`neo-chinese` 国风新潮三套曲风，存于 `___lottery_music_preset___`，不参与 `configHash`），并订阅 `lottery-status.ts` 在待机、滚动加速与开奖间平滑变奏，开奖 5.5 秒后回落暖场；抽奖音效与背景音乐均经低通柔化与动态压限器拉平响度，背景音乐播放时音效自动适度闪避避免叠加过吵，全部 Web Audio 异常静默降级。
+- **背景音乐与抽奖音效**分别开关，共用 `lottery-music-synth.ts` 的播放逻辑。开启内置配乐后由配乐接管抽奖节拍。上传的音乐优先循环播放，独立音效只在倒数和定格时加入打击乐。
+  - `src/views/lottery/core/music-presets.ts` 定义五首配乐和舞台映射。默认 `auto` 根据宿主实际挂载的场景选曲，按奖项换场和加载失败回退也会同步。固定曲目时忽略场景变化。
+  - 「临界心跳」由 `lottery-heartbeat.ts` 合成，蓄势 1.2 秒。恒星日冕搭配该曲时通过 `StageDriver.heartbeat` 绘制倒数光圈，与声音共用 `heartbeat-timing.ts` 的节拍。其余四首按 `scores/score.ts` 编排，蓄势 0.8 秒。关闭倒计时或启用减少动态效果时直接滚动。
+  - 停抽先进入 `revealing`，结果保存后才奏响揭晓段。只有从 `revealing` 进入 `presenting` 才庆祝，定格 5.5 秒后回到暖场。换场和翻组不会重播。「试听一轮」独立播放各段，不执行抽奖命令。
+  - `src/views/lottery/core/stage-instruments.mp3` 取自 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e)（CC0）。22 个单音经裁剪、响度调整、首尾淡化后，按 `SAMPLES` 顺序拼接为 32 kHz 单声道 MP3，约 535 KiB。替换采样需同步核对各组的起点、单音长度和音高。离线缓存包含此文件，加载或解码失败时用合成音色继续演奏。
 
 ## 头像生成与防白屏策略
 

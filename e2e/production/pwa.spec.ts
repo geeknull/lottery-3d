@@ -37,6 +37,65 @@ async function expectRestored(page: Page, winners: string[]) {
   await expect(page.locator('.element.prize .symbol')).toHaveText(winners)
 }
 
+async function expectOfflineMusic(page: Page) {
+  const bankUrl = /\/stage-instruments-[\w-]+\.mp3$/
+  const requests: string[] = []
+  page.on('request', r => { if (bankUrl.test(r.url())) requests.push(r.url()) })
+  // 保留原生播放，分别记录合成音和 45.6 秒的乐器采样，排除短噪声。
+  const probe = await page.evaluateHandle(() => {
+    const synth = OscillatorNode.prototype.start
+    const start = AudioBufferSourceNode.prototype.start
+    const notes = {
+      firstSynth: null as { context: BaseAudioContext; at: number } | null,
+      count: 0,
+      firstAt: 0,
+      context: null as BaseAudioContext | null,
+      restore() {
+        OscillatorNode.prototype.start = synth
+        AudioBufferSourceNode.prototype.start = start
+      },
+    }
+    OscillatorNode.prototype.start = function (...args) {
+      synth.apply(this, args)
+      notes.firstSynth ??= { context: this.context, at: args[0] ?? 0 }
+    }
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      if (!this.buffer || Math.abs(this.buffer.duration - 45.6) > 0.1) return
+      if (notes.count === 0) notes.firstAt = args[0] ?? 0
+      notes.context = this.context
+      notes.count++
+    }
+    return notes
+  })
+  await page.getByRole('button', { name: '播放背景音乐', exact: true }).click()
+  await expect.poll(() => probe.evaluate(({ firstSynth }) =>
+    firstSynth?.context.state === 'running' && firstSynth.context.currentTime > firstSynth.at,
+  )).toBe(true)
+  await page.locator('.config-btn').click()
+  await expect(page.locator('.music-preset-option', { hasText: '跟随舞台' })).toHaveAttribute('aria-pressed', 'true')
+  expect(requests).toEqual([])
+
+  // 断网播放中切换曲风，首次使用实录乐器时才从离线缓存读取。
+  const [bank] = await Promise.all([
+    page.waitForResponse(bankUrl),
+    page.locator('.music-preset-option', { hasText: '山河鼓鸣' }).click(),
+  ])
+  expect(bank.fromServiceWorker()).toBe(true)
+  expect(bank.status()).toBe(200)
+  await expect.poll(() => probe.evaluate(({ firstSynth, context, firstAt }) =>
+    firstSynth?.context.state === 'closed' && context?.state === 'running' && context.currentTime > firstAt,
+  )).toBe(true)
+
+  await page.locator('.close-btn').click()
+  await page.getByRole('button', { name: '暂停背景音乐', exact: true }).click()
+  const paused = await probe.evaluate(notes => notes.count)
+  await expect.poll(() => probe.evaluate(notes => notes.context?.state)).toBe('closed')
+  expect(await probe.evaluate(notes => notes.count)).toBe(paused)
+  await probe.evaluate(notes => notes.restore())
+  await probe.dispose()
+}
+
 test.beforeEach(async ({ page, productionSite }) => {
   await productionSite.deploy('first')
   await page.goto(productionSite.url)
@@ -53,7 +112,7 @@ test.beforeEach(async ({ page, productionSite }) => {
   await waitStageReady(page)
 })
 
-test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度', async ({ page, context }) => {
+test('断网刷新后能播放临界心跳、切换采样配乐并抽奖，再次刷新保留名单和进度', async ({ page, context }) => {
   await context.setOffline(true)
   const response = await page.reload()
   expect(response?.fromServiceWorker()).toBe(true)
@@ -71,6 +130,7 @@ test('生产产物断网刷新后能抽奖，再次刷新保留名单和进度',
     expect(icon.status).toBe(200)
   }
   await waitStageReady(page)
+  await expectOfflineMusic(page)
   await drawOneRound(page)
   await expect(page.locator('.banner-winner')).toHaveCount(1)
   await closeBanner(page)

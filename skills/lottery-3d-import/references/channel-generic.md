@@ -57,7 +57,7 @@ node "$PACK" build --out ./prizes-patch --prizes-dir ./原始奖品图
   - 员工有重名时，头像文件必须按「工号.jpg」命名，或在 `roster.csv` 的「头像」列写明对应文件名；否则脚本与前端都会安全跳过该重名者，避免张冠李戴。
   - 奖品图直接按奖项名命名（如 `特等奖.png`、`一等奖.jpg`）即可免填 `prizes.csv` 的图片列。
 
-## 场景 4：自定义背景音乐
+## 场景 4：选择背景音乐
 
 支持 `.mp3` / `.wav` / `.ogg` / `.m4a` / `.aac` / `.flac`：
 
@@ -65,4 +65,4 @@ node "$PACK" build --out ./prizes-patch --prizes-dir ./原始奖品图
 node "$PACK" build --out ./annual-event --merge --bgm ./开场高燃.mp3
 ```
 
-若不想准备音频文件，直接设置 `--music-preset game-show|neon-party|neo-chinese` 即可启用内置纯合成动态背景音乐（零文件、离线可用）。
+使用内置配乐时，`--music-preset auto` 会跟随舞台选曲。想固定一首，可用 `--music-preset gala` 选择「鎏金序曲」，全部曲目见[格式速查](folder-spec.md)。已上传的音乐优先播放，仅在需要清除它时加 `--clear-custom-music`，并确保导入目录中没有新音频。

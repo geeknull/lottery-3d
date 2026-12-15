@@ -33,7 +33,7 @@ export async function getMusic(): Promise<string | null> {
   return v ?? null
 }
 
-// 清除自定义音乐（回到内置合成音乐）
+// 清除自定义音乐（回到内置音乐）
 export async function clearMusic(): Promise<void> {
   await withStore('readwrite', store => store.delete(KEY))
   if (!removeStoredItem(FLAG_KEY)) throw new Error('未能清除自定义音乐标记')

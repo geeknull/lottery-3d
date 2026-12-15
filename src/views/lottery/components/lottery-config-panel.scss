@@ -355,7 +355,7 @@
 
   .music-presets {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(154px, 100%), 1fr));
     gap: 10px;
     margin: 8px 0 12px;
     max-width: 640px;

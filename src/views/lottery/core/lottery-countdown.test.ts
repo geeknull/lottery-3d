@@ -33,10 +33,17 @@ describe('runCountdown', () => {
     expect(ticks).toEqual([3, 2, 1, 0, -1])
   })
 
-  it('每个倒数数字触发一次 beep（GO 与隐藏不发声）', async () => {
-    let beeps = 0
-    await runCountdown(3, { onTick: () => {}, wait: async () => {}, beep: () => beeps++ })
-    expect(beeps).toBe(3)
+  it('每个数字和 GO 都在字幕更新时起拍，隐藏字幕不发声', async () => {
+    const events: string[] = []
+    await runCountdown(3, {
+      onTick: n => events.push('字幕' + n),
+      beep: (n, seconds) => events.push('起拍' + n + '/' + seconds),
+      wait: async ms => { events.push('等待' + ms) },
+    })
+    expect(events).toEqual([
+      '字幕3', '起拍3/0.8', '等待800', '字幕2', '起拍2/0.8', '等待800',
+      '字幕1', '起拍1/0.8', '等待800', '字幕0', '起拍0/0.5', '等待500', '字幕-1',
+    ])
   })
 
   it('每步之间等待（数字之间 + GO 停留）', async () => {
@@ -68,10 +75,68 @@ describe('runCountdown', () => {
       const running = playCountdown(3, abort.signal)
       abort.abort()
       await running
-      expect(onTick.mock.calls).toEqual([[3], [-1]])
+      expect(onTick.mock.calls).toEqual([[{ prepareMs: 1200 }], [-1]])
       expect(vi.getTimerCount()).toBe(0)
     } finally {
       bus.off('countdown', onTick)
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('临界心跳与舞台联动', () => {
+  it('日冕接管数字后不叠加通用字幕，4.1 秒后移交滚动', async () => {
+    vi.useFakeTimers()
+    const onTick = vi.fn()
+    const draw = vi.fn(() => true)
+    bus.on('countdown', onTick)
+    try {
+      const running = playCountdown(3, undefined, draw)
+      expect(draw.mock.calls).toEqual([['prepare']])
+      await vi.advanceTimersByTimeAsync(1199)
+      expect(draw).toHaveBeenCalledOnce()
+      for (const n of [3, 2, 1, 0]) {
+        await vi.advanceTimersByTimeAsync(n === 3 ? 1 : 800)
+        expect(draw).toHaveBeenLastCalledWith(n)
+      }
+      await vi.advanceTimersByTimeAsync(500)
+      await running
+      expect(draw).toHaveBeenLastCalledWith(null)
+      expect(onTick.mock.calls).toEqual([[-1]])
+    } finally {
+      bus.off('countdown', onTick)
+      vi.useRealTimers()
+    }
+  })
+
+  it('画布中途失效只回退一次，不再把两层字幕叠起来', async () => {
+    vi.useFakeTimers()
+    const onTick = vi.fn()
+    const draw = vi.fn((step: unknown) => step !== 2)
+    bus.on('countdown', onTick)
+    try {
+      const running = playCountdown(3, undefined, draw)
+      await vi.advanceTimersByTimeAsync(4100)
+      await running
+      expect(draw.mock.calls).toEqual([['prepare'], [3], [2], [null]])
+      expect(onTick.mock.calls).toEqual([[2], [1], [0], [-1]])
+    } finally {
+      bus.off('countdown', onTick)
+      vi.useRealTimers()
+    }
+  })
+
+  it('蓄势中取消时当拍退出并清理光圈', async () => {
+    vi.useFakeTimers()
+    try {
+      const draw = vi.fn(() => true)
+      const abort = new AbortController()
+      const running = playCountdown(3, abort.signal, draw)
+      abort.abort()
+      await running
+      expect(draw.mock.calls).toEqual([['prepare'], [null]])
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
       vi.useRealTimers()
     }
   })

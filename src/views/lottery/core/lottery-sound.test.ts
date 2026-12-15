@@ -4,6 +4,7 @@ import {
   playTick, playReveal, startSpinTicks, stopSpinTicks, resetSoundEngine,
 } from './lottery-sound'
 import { setMusicPreset, type MusicPresetId } from './lottery-music'
+import STATUS from './lottery-status'
 
 function createFakeAudioContext() {
   const param = () => ({
@@ -21,7 +22,7 @@ function createFakeAudioContext() {
   class FakeAudioContext {
     state = 'running'
     sampleRate = 44100
-    currentTime = 1.0
+    get currentTime() { return 1 + performance.now() / 1000 }
     destination = node()
     resume = vi.fn(async () => {})
     close = vi.fn(async () => { this.state = 'closed' })
@@ -49,10 +50,12 @@ function createFakeAudioContext() {
       getChannelData: () => new Float32Array(len),
       numberOfChannels: ch,
       length: len,
+      duration: len / this.sampleRate,
     }))
     createBufferSource = vi.fn(() => ({
       ...node(),
       buffer: null,
+      playbackRate: param(),
       start: vi.fn(() => { bufCalls.started++ }),
       stop: vi.fn(() => { bufCalls.stopped++ }),
     }))
@@ -68,6 +71,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetSoundEngine()
+  STATUS.setPhase('init')
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
@@ -113,8 +117,30 @@ describe('音频函数在无 Web Audio 环境下静默不抛', () => {
   })
 })
 
-describe('按曲风自动搭配的合成音效', () => {
-  const presets: MusicPresetId[] = ['game-show', 'neon-party', 'neo-chinese']
+describe('按曲风自动搭配的抽奖音效', () => {
+  const presets: MusicPresetId[] = ['game-show', 'neon-party', 'neo-chinese', 'gala', 'film']
+
+  it('滚动中静音立即停止，重新打开时续响，停止抽奖后不再续响', () => {
+    vi.useFakeTimers()
+    const { FakeAudioContext, oscCalls } = createFakeAudioContext()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    STATUS.setPhase('spinning')
+    startSpinTicks()
+    const started = oscCalls.started
+    expect(started).toBeGreaterThan(0)
+    setSoundEnabled(false)
+    vi.advanceTimersByTime(600)
+    expect(oscCalls.started).toBe(started)
+    setSoundEnabled(true)
+    expect(oscCalls.started).toBeGreaterThan(started)
+    STATUS.setPhase('revealing')
+    stopSpinTicks()
+    const stopped = oscCalls.started
+    setSoundEnabled(false)
+    setSoundEnabled(true)
+    vi.advanceTimersByTime(600)
+    expect(oscCalls.started).toBe(stopped)
+  })
 
   it.each(presets)('曲风 %s 的滴答、滚动与开奖音效均可正常发声', (preset) => {
     vi.useFakeTimers()

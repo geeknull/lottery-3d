@@ -21,7 +21,7 @@
 | `headerTitle` | 非空字符串 | 是 |
 | `theme` | `paper`（宣纸素白）/ `slate`（晴空雾灰）/ `crimson`（朱红纸金）/ `obsidian`（曜石素黑）/ `cyan`（深空极光）/ `festive`（盛典红金）/ `violet`（星云紫金）/ `emerald`（翡翠鎏金）/ `classic`（经典赛博）/ `amber`（琥珀终端）/ `synthwave`（霓虹品红）/ `matrix`（矩阵翠绿） | 否 |
 | `customColors` | `{ stageBg?, accent?, winnerBg? }`（`#RRGGBB` 或 `null`），或 `null` 恢复默认 | 否 |
-| `musicPreset` | `game-show`（综艺心跳）/ `neon-party`（霓虹派对）/ `neo-chinese`（国风新潮） | 否 |
+| `musicPreset` | `auto`（跟随舞台）/ `game-show`（临界心跳）/ `neon-party`（全场沸腾）/ `neo-chinese`（山河鼓鸣）/ `gala`（鎏金序曲）/ `film`（时光快门） | 否 |
 | `avatarStyle` | `letter-rich`（渐变首字）/ `fun-emoji`（表情）/ `letter`（纯色首字）/ `bottts`（机器人） | 否 |
 | `avatarAutoDowngrade` | `boolean`（超过 500 人自动降级轻量首字头像） | 否 |
 | `sound` / `countdown` | `boolean` | 否 |
@@ -29,7 +29,9 @@
 | `appearance.sceneId` | 默认舞台 ID，见下方列表。待机形态 `idleLayout` 仅适用于原版和星光名片 | 否 |
 | `appearance.sceneByPrize` | 按奖项 ID 指定舞台，如 `{"特等奖":"fireworks"}` | 否 |
 | `musicFile` | 目录内相对路径，如 `music/opening.mp3` | 否 |
-| `clearCustomMusic` | `true` 时清除已有自定义音乐并回到内置动态曲风 | 否 |
+| `clearCustomMusic` | 设为 `true` 且未提供新音频时，清除已上传的音乐并恢复内置配乐 | 否 |
+
+首次使用默认跟随舞台。导入时省略 `musicPreset` 会保留现有选择，传 `auto` 可恢复自动选曲，指定曲目 ID 则换场也保留该曲目。已有自定义音乐优先播放。
 
 舞台 ID 可选 `corona`（恒星日冕）、`evolution`（星光名片）、`mobius`（剧院启幕）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`photo-wall`（全员合影）、`fireworks`（海港焰火）、`double-helix`（万人现场）、`golden-fan`（金扇）、`original`（原版）。
 

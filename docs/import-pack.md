@@ -43,7 +43,7 @@ JSON 对象，所有字段均可选，未出现的字段保持当前配置不变
 {
   "headerTitle": "2026 年度盛典抽奖",
   "theme": "festive",
-  "musicPreset": "neo-chinese",
+  "musicPreset": "auto",
   "sound": true,
   "countdown": true,
   "avatarStyle": "letter-rich",
@@ -72,8 +72,8 @@ JSON 对象，所有字段均可选，未出现的字段保持当前配置不变
 | `theme` | `paper` / `slate` / `crimson` / `obsidian` / `cyan` / `festive` / `violet` / `emerald` / `classic` / `amber` / `synthwave` / `matrix` | 否 | 主题配色 |
 | `customColors` | `{ stageBg?, accent?, winnerBg? }`（各项为 `#RRGGBB` 或 `null`）或 `null` | 否 | 自定义三色槽（舞台底色 / 强调色 / 中奖卡色；设为 `null` 恢复主题默认） |
 | `appearance` | `Partial<StageAppearance>` | 否 | 舞台外观偏好（含 `backdropStars: auto \| on \| off`），按子字段合并 |
-| `musicPreset` | `game-show` / `neon-party` / `neo-chinese` | 否 | 内置动态曲风 |
-| `sound` | 布尔值 | 否 | 合成音效开关 |
+| `musicPreset` | `auto` / `game-show` / `neon-party` / `neo-chinese` / `gala` / `film` | 否 | `auto` 跟随舞台，指定曲目后换场保留 |
+| `sound` | 布尔值 | 否 | 抽奖音效开关 |
 | `countdown` | 布尔值 | 否 | 开抽前 3-2-1 倒计时开关 |
 | `musicFile` | 字符串（相对路径） | 否 | 显式指定目录内的背景音乐文件（如 `music/opening.mp3`） |
 | `clearCustomMusic` | 布尔值 | 否 | 显式设为 `true` 且未提供新音频文件时，清除已有自定义音乐并回到内置动态曲风 |
@@ -133,7 +133,9 @@ UTF-8、UTF-16 或 GBK/GB18030 编码，支持标准带双引号的 CSV 单元�
 
 ### 背景音乐（可选）
 
-满足以下任一方式即自动识别并写入自定义音乐库（`lottery-music` IndexedDB）：
+首次使用默认按[舞台选曲](event-guide.md#选择配乐)。增量导入时省略 `musicPreset` 会保留现有选择，写入 `"auto"` 可恢复自动选曲。要固定配乐，可选 `game-show`（临界心跳）、`neon-party`（全场沸腾）、`neo-chinese`（山河鼓鸣）、`gala`（鎏金序曲）或 `film`（时光快门）。旧文件中的曲目 ID 继续有效。
+
+自定义音乐优先播放，单独修改 `musicPreset` 不会清除它。以下任一方式可将音频写入本机音乐库（`lottery-music` IndexedDB）。
 
 1. 在 `event.json` 中通过 `musicFile` 指定相对路径；
 2. 根目录放置名为 `bgm.<mp3|wav|ogg|m4a|aac|flac>` 的音频文件；

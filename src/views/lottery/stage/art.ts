@@ -1,3 +1,5 @@
+import type { HeartbeatStep } from '../core/heartbeat-timing'
+
 // 绘图在 1600 × 900 的舞台坐标中进行，宿主负责实际分辨率、缩放、时钟和清理。
 export interface Person {
   readonly id: string
@@ -10,6 +12,8 @@ export interface Frame {
   readonly elapsed: number // 本场景累计动态毫秒，跨阶段连续，静态模式固定
   readonly spin: number // 待机 0，开始后平滑加速到 1，揭晓后保持 1
   readonly reveal: number // 揭晓前 0，揭晓进度 0..1，定格 1
+  // 只在参与心跳倒数的本轮提供。滚动和刹停沿用同一时钟，不再显示数字。
+  readonly heartbeat?: { cue: HeartbeatStep | null; ageMs: number; totalMs: number }
   readonly title: string // 当前奖项名
   readonly gift: string // 奖项描述，可空
   readonly event: string // 活动标题
@@ -36,7 +40,10 @@ export interface Art {
   layer(key: string, draw: () => void): void
   avatar(person: Person): HTMLImageElement | null
 }
-export type ScenePainter = (art: Art) => (frame: Frame) => void
+export interface ScenePainter {
+  (art: Art): (frame: Frame) => void
+  readonly supportsHeartbeat?: boolean
+}
 
 export const W = 1600, H = 900, pi = Math.PI, tau = 2 * pi
 export const serif = '"Songti SC","STSong","Noto Serif CJK SC",serif'

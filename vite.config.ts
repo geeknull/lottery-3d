@@ -85,7 +85,7 @@ export default defineConfig({
       // 图标已经由 globPatterns 预缓存；不再按 manifest 里带参数的地址重复加一遍
       includeManifestIcons: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,mp3}'],
         // 默认只忽略 utm_* 和 fbclid；加上 v，带版本参数的图标请求也能命中离线缓存
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, new RegExp(`^${ICON_VERSION_PARAM}$`)],
       },

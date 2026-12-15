@@ -16,8 +16,8 @@
 | `___lottery_theme___` | `src/views/lottery/core/lottery-theme.ts` | 手选主题配色 ID，未设置时使用场景推荐色（`paper` / `slate` / `crimson` / `obsidian` / `cyan` / `festive` / `violet` / `emerald` / `classic` / `amber` / `synthwave` / `matrix`） | 否 |
 | `___lottery_custom_colors___` | `src/views/lottery/core/lottery-theme.ts` | 可选的三色槽自定义颜色 JSON（`{ stageBg?, accent?, winnerBg? }`），未设置时跟随主题默认 | 否 |
 | `___lottery_appearance___` | `src/views/lottery/core/stage-appearance.ts` | 舞台外观偏好 JSON（全场场景、按奖项 ID 覆盖、原版和星光名片的默认形态、自动轮播、控件位置、背景星空、专注模式、轻晃动） | 否 |
-| `___lottery_sound___` / `___lottery_countdown___` | `src/views/lottery/core/lottery-sound.ts` / `src/views/lottery/core/lottery-countdown.ts` | 合成音效与 3-2-1 倒计时开关 | 否 |
-| `___lottery_music_preset___` | `src/views/lottery/core/lottery-music.ts` | 内置动态背景音乐曲风 ID（`game-show` / `neon-party` / `neo-chinese`，默认 `game-show`） | 否 |
+| `___lottery_sound___` / `___lottery_countdown___` | `src/views/lottery/core/lottery-sound.ts` / `src/views/lottery/core/lottery-countdown.ts` | 抽奖音效与 3-2-1 倒计时开关 | 否 |
+| `___lottery_music_preset___` | `src/views/lottery/core/lottery-music.ts` | 缺失或无效时按 `auto` 跟随舞台。旧值 `game-show`、`neon-party`、`neo-chinese` 和新增的 `gala`、`film` 均固定曲目，换场不改写 | 否 |
 | `___lottery_music_custom___` | `src/views/lottery/core/lottery-music-store.ts` | 是否有自定义背景音乐的同步布尔标记（`'1'`） | 否 |
 | `___lottery_compat_dismissed___` | `src/views/lottery/components/LotteryCompatNotice.tsx` | 是否已关闭兼容提示。存储不可用时仍会提示 | 否 |
 
@@ -100,7 +100,7 @@
 | `navigator.locks` | 未采用 | 多窗口保护改用 `revision` + `storage` 事件，兼容内网 HTTP |
 | Service Worker / CacheStorage | PWA 离线资源预缓存 | 未受控或预缓存未完成时无法保证断网刷新，现场检查标为待确认 |
 | `clipboard.writeText` | 复制验证数据 | 失败时提示改用下载验证文件 |
-| Web Audio | 内置合成音乐与抽奖音效 | 需用户手势激活；受限时静音，不影响抽奖 |
+| Web Audio | 内置音乐与抽奖音效 | 需用户手势激活；受限时静音，不影响抽奖 |
 | `DecompressionStream` | 活动文件夹与名单 `.xlsx` 按需懒加载解析 | 缺失时明确提示改用 `.csv` 导入；不导入 `.xlsx` 时完全不加载该模块 |
 | HTTP(S) 外链头像 | 名单远程头像 | 不进入应用预缓存，断网后可能缺图；离线活动应改用活动文件夹 `avatars/` 离线入库或内置生成头像 |
 
