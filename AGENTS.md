@@ -35,7 +35,7 @@
 
 - `src/views/lottery/core/`：业务逻辑、持久化、公平验证、外观与主题、双屏通信。
 - `src/views/lottery/stage/` 与 `src/views/lottery/scenes/` 管理舞台宿主与各场景绘图。只从宿主获取展示数据，场景不自行抽奖。
-- `src/views/lottery/3d/`：原版 CSS3D 场景与动画，通过 `SceneData` 注入数据，不反向 import `lottery-config`。
+- `src/views/lottery/3d/`：经典与星光名片共用的 CSS3D 场景与动画，通过 `SceneData` 注入数据，不反向 import `lottery-config`。
 - `src/views/lottery/components/`：React 组件与抽屉/弹窗面板。
 - `docs/`：现行架构、公平验证、存储兼容与性能基准文档。
 - `e2e/`：Playwright，`e2e/production/` 是真实生产构建的 PWA 测试。

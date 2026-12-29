@@ -15,7 +15,7 @@
 | `___lottery_rejected___` | `src/views/lottery/core/lottery-config.ts` | 最近一份无法恢复或恢复覆盖前的旧进度留底 JSON（`{ at, reason, raw }`） | 否 |
 | `___lottery_theme___` | `src/views/lottery/core/lottery-theme.ts` | 手选主题配色 ID，未设置时使用场景推荐色（`paper` / `slate` / `crimson` / `obsidian` / `cyan` / `festive` / `violet` / `emerald` / `classic` / `amber` / `synthwave` / `matrix`） | 否 |
 | `___lottery_custom_colors___` | `src/views/lottery/core/lottery-theme.ts` | 可选的三色槽自定义颜色 JSON（`{ stageBg?, accent?, winnerBg? }`），未设置时跟随主题默认 | 否 |
-| `___lottery_appearance___` | `src/views/lottery/core/stage-appearance.ts` | 舞台外观偏好 JSON（全场场景、按奖项 ID 覆盖、原版和星光名片的默认形态、自动轮播、控件位置、背景星空、专注模式、轻晃动） | 否 |
+| `___lottery_appearance___` | `src/views/lottery/core/stage-appearance.ts` | 舞台外观偏好 JSON（全场场景、按奖项 ID 覆盖、经典和星光名片的默认形态、自动轮播、控件位置、背景星空、专注模式、轻晃动）。读到已下架的舞台 ID 时换成相近舞台 | 否 |
 | `___lottery_sound___` / `___lottery_countdown___` | `src/views/lottery/core/lottery-sound.ts` / `src/views/lottery/core/lottery-countdown.ts` | 抽奖音效与 3-2-1 倒计时开关 | 否 |
 | `___lottery_music_preset___` | `src/views/lottery/core/lottery-music.ts` | 缺失或无效时按 `auto` 跟随舞台。旧值 `game-show`、`neon-party`、`neo-chinese` 和新增的 `gala`、`film` 均固定曲目，换场不改写 | 否 |
 | `___lottery_music_custom___` | `src/views/lottery/core/lottery-music-store.ts` | 是否有自定义背景音乐的同步布尔标记（`'1'`） | 否 |
@@ -99,6 +99,7 @@
 | `navigator.storage` | 持久保存查询/申请与配额估算 | 现场检查提示无法确认持久保存，建议提前导出备份 |
 | `navigator.locks` | 未采用 | 多窗口保护改用 `revision` + `storage` 事件，兼容内网 HTTP |
 | Service Worker / CacheStorage | PWA 离线资源预缓存 | 未受控或预缓存未完成时无法保证断网刷新，现场检查标为待确认 |
+| `mediaDevices.getUserMedia` | 全场呐喊读取现场音量 | 说明原因并关闭该玩法，抽奖仍可手动停止 |
 | `clipboard.writeText` | 复制验证数据 | 失败时提示改用下载验证文件 |
 | Web Audio | 内置音乐与抽奖音效 | 需用户手势激活；受限时静音，不影响抽奖 |
 | `DecompressionStream` | 活动文件夹与名单 `.xlsx` 按需懒加载解析 | 缺失时明确提示改用 `.csv` 导入；不导入 `.xlsx` 时完全不加载该模块 |

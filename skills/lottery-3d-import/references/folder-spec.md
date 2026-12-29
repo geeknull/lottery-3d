@@ -26,14 +26,14 @@
 | `avatarAutoDowngrade` | `boolean`（超过 500 人自动降级轻量首字头像） | 否 |
 | `sound` / `countdown` | `boolean` | 否 |
 | `appearance` | `{ idleLayout: sphere\|helix\|grid\|table, autoShowcase, prizeDock: bottom\|left\|top, actionDock: bottom\|with-prizes, titleAlign: left\|center\|hidden, focusMode, idleSway, backdropStars: auto\|on\|off }` | 否 |
-| `appearance.sceneId` | 默认舞台 ID，见下方列表。待机形态 `idleLayout` 仅适用于原版和星光名片 | 否 |
+| `appearance.sceneId` | 默认舞台 ID，见下方列表。待机形态 `idleLayout` 仅适用于经典和星光名片 | 否 |
 | `appearance.sceneByPrize` | 按奖项 ID 指定舞台，如 `{"特等奖":"fireworks"}` | 否 |
 | `musicFile` | 目录内相对路径，如 `music/opening.mp3` | 否 |
 | `clearCustomMusic` | 设为 `true` 且未提供新音频时，清除已上传的音乐并恢复内置配乐 | 否 |
 
 首次使用默认跟随舞台。导入时省略 `musicPreset` 会保留现有选择，传 `auto` 可恢复自动选曲，指定曲目 ID 则换场也保留该曲目。已有自定义音乐优先播放。
 
-舞台 ID 可选 `corona`（恒星日冕）、`evolution`（星光名片）、`mobius`（剧院启幕）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`photo-wall`（全员合影）、`fireworks`（海港焰火）、`double-helix`（万人现场）、`golden-fan`（金扇）、`original`（原版）。
+舞台 ID 可选 `corona`（恒星日冕）、`evolution`（星光名片）、`mobius`（剧院启幕）、`lantern`（万家灯火）、`landscape`（千里江山）、`corridor`（无限光廊）、`newspaper`（头版时刻）、`fireworks`（海港焰火）、`double-helix`（万人现场）、`departures`（登机时刻）、`neon-street`（霓虹夜街）、`capsule`（幸运扭蛋）、`original`（经典）。旧文件夹里的 `photo-wall` 和 `golden-fan` 已下架，仍能导入，分别换成星光名片和剧院启幕，新建时不要再用。
 
 使用 `build --scene corona --scene-by-prize '{"特等奖":"fireworks"}'` 时，特等奖优先使用海港焰火，其余奖项使用恒星日冕。奖项 ID 通常为奖项名，重名时按原顺序加 `-2`、`-3` 等后缀并跳过已用 ID。未附奖项表时由浏览器在预览中核对已有奖项。即使加 `--merge`，指定 `--scene-by-prize` 也会替换整份奖项舞台设置，传 `'{}'` 可清空，省略则保留。
 

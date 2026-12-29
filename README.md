@@ -2,7 +2,7 @@
 
 # <img src="public/favicon.svg" width="32" height="32" alt="" align="absmiddle" /> lottery-3d
 
-**开源抽奖大屏** · 12 套舞台 · 离线可用
+**开源抽奖大屏** · 13 套舞台 · 离线可用
 
 **[试抽一轮](https://lottery.geeknull.cn/?mode=rehearsal)** · [正式抽奖](https://lottery.geeknull.cn/) · [指南](docs/event-guide.md) · [开发](#本地运行)
 
@@ -23,11 +23,11 @@
 | [![万人现场，演唱会大屏上的姓名随音浪切换](docs/images/concert-draw.jpg)](docs/images/concert-draw.jpg)<br>**万人现场** | [![演唱会大屏分两行展示十位三等奖得主](docs/images/concert-result.jpg)](docs/images/concert-result.jpg)<br>三等奖 · 10 位 |
 
 <details>
-<summary><strong>查看全部 12 套舞台</strong></summary>
+<summary><strong>查看全部 13 套舞台</strong></summary>
 
 在[舞台外观](docs/images/appearance-drawer.jpg)里选全场默认舞台。要给特等奖换个开场，先选中特等奖，勾选单独设置，再点舞台缩略图。
 
-[![依次为恒星日冕、星光名片、剧院启幕、万家灯火、千里江山、无限光廊、头版时刻、全员合影、海港焰火、万人现场、金扇、原版](docs/images/stages.jpg)](docs/images/stages.jpg)
+[![依次为恒星日冕、星光名片、剧院启幕、万家灯火、千里江山、无限光廊、头版时刻、海港焰火、万人现场、登机时刻、霓虹夜街、幸运扭蛋、经典](docs/images/stages.jpg)](docs/images/stages.jpg)
 
 </details>
 
@@ -40,7 +40,8 @@
 1. **准备活动**　在正式场打开「配置」，粘贴 Excel 名单并设置奖项。头像、奖品图和音乐可用[活动文件夹](docs/import-pack.md)一起导入。
 2. **断网彩排**　在「更多工具 → 现场检查」确认缓存就绪。按[离线清单](docs/event-guide.md#会前离线准备清单)断网刷新，再进「独立彩排」试抽。
 3. **正式开场**　返回正式场，核对奖项和舞台。需要双屏时，打开「双屏控制」，把控制窗拖到本机的另一块屏幕。
-4. **导出结果**　在「展示中奖」里下载中奖名单或喜报。
+4. **带动气氛**　想让全场一起喊停，打开「更多工具 → [全场呐喊](docs/event-guide.md#主持操作)」，喊满能量就自动停止。
+5. **导出结果**　在「展示中奖」里下载中奖名单或喜报。
 
 需要[验证抽奖结果](docs/event-guide.md#可验证公平公证卡与换机恢复)时，请在**开抽前**公布公证卡，活动结束后再导出验证文件。
 
