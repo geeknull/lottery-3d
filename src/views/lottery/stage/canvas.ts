@@ -29,7 +29,6 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
   host.append(ambient, canvas, board)
 
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-  const images = new Map<string, HTMLImageElement>()
   let disposed = false
   let failed = false
   let compact = false
@@ -49,23 +48,6 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
   let phase: Frame['phase'] = 'idle'
   let winners: Person[] = []
   let title = candidates.title
-
-  function avatar({ id, avatar }: Person) {
-    if (!avatar) return null
-    const cached = images.get(id)
-    if (cached) return cached.complete && cached.naturalWidth ? cached : null
-    if (images.size >= 128) {
-      const key = images.keys().next().value!
-      images.get(key)!.onload = null
-      images.delete(key)
-    }
-    const img = new Image()
-    img.decoding = 'async'
-    img.onload = () => { if (!disposed && !failed && (phase === 'presenting' || motion?.matches)) requestDraw() }
-    images.set(id, img)
-    img.src = avatar
-    return null
-  }
 
   function requestDraw() {
     if (!disposed && !raf && !failed) raf = requestAnimationFrame(draw)
@@ -105,7 +87,7 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
     canvas.width = Math.max(1, pixels)
     canvas.height = Math.max(1, Math.round(pixels * H / W))
     c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0)
-    paint = painter(drawing(c, avatar, ambient))
+    paint = painter(drawing(c, ambient))
     syncText()
     render(performance.now())
     requestDraw()
@@ -246,8 +228,6 @@ export function createCanvasStage(host: HTMLElement, painter: ScenePainter, sour
       observer?.disconnect()
       window.removeEventListener('resize', resize)
       motion?.removeEventListener?.('change', resize)
-      images.forEach(img => { img.onload = null })
-      images.clear()
       canvas.remove()
       board.remove()
       ambient.remove()

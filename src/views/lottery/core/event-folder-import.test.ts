@@ -133,8 +133,19 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     expect(deps.reload).not.toHaveBeenCalled()
   })
 
+  it('旧活动文件夹里已下架的舞台照常导入，并换成相近舞台', async () => {
+    const appearance = { sceneId: 'golden-fan', sceneByPrize: { 幸运奖: 'photo-wall' } }
+    const pkg = await parseEventFolder([
+      { path: 'event.json', file: makeFile('event.json', JSON.stringify({ appearance })) },
+      { path: 'prizes.csv', file: makeFile('prizes.csv', '名称,总数\n幸运奖,1') },
+    ])
+    const preview = buildFolderImportPreview(pkg, makeBaseline())
+    expect(preview.errors).toEqual([])
+    expect(preview.nextAppearance).toEqual({ sceneId: 'mobius', sceneByPrize: { 幸运奖: 'evolution' } })
+  })
+
   it('按合并后的奖项 ID 预览独立舞台，重名后缀冲突时与正式抽奖一致', async () => {
-    const appearance = { sceneId: 'original', sceneByPrize: { '幸运奖-3': 'photo-wall' } }
+    const appearance = { sceneId: 'original', sceneByPrize: { '幸运奖-3': 'capsule' } }
     const pkg = await parseEventFolder([
       { path: 'event.json', file: makeFile('event.json', JSON.stringify({ appearance })) },
       { path: 'prizes.csv', file: makeFile('prizes.csv', '名称,总数\n幸运奖,1\n幸运奖-2,1\n幸运奖,1') },
@@ -147,7 +158,7 @@ describe('活动文件夹增量覆盖策略（放什么覆什么，没放就不�
     await applyFolderImport(preview, deps)
     expect(deps.applyAppearance).toHaveBeenCalledWith(appearance, 'reload')
     expect(deps.reload).toHaveBeenCalledOnce()
-    expect(preview.modules.find(m => m.id === 'appearance')?.details).toEqual(['幸运奖-3 → 全员合影'])
+    expect(preview.modules.find(m => m.id === 'appearance')?.details).toEqual(['幸运奖-3 → 幸运扭蛋'])
     const withoutPrizes = buildFolderImportPreview(pkg, baseline, new Set(['appearance']))
     expect(withoutPrizes.errors.join()).toContain('幸运奖-3')
     const withoutAppearance = buildFolderImportPreview(pkg, baseline, new Set(['prizes']))

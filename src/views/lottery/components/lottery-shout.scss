@@ -1,0 +1,134 @@
+// 全场呐喊：两侧能量柱和底部口号只盖在舞台上，不挡操作栏。
+.lottery-shout {
+  --energy: 0;
+  --level: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  pointer-events: none;
+
+  .shout-tower {
+    position: absolute;
+    top: 5%;
+    bottom: 5%;
+    left: clamp(8px, 1.6vw, 30px);
+    width: clamp(12px, 2vw, 34px);
+    background: #05060ab8;
+    border-radius: 6px;
+    // 分格做成灯柱
+    mask-image: repeating-linear-gradient(to top, #000 0 10px, transparent 10px 14px);
+
+    &.is-right {
+      left: auto;
+      right: clamp(8px, 1.6vw, 30px);
+    }
+
+    i {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, #18d98b, #b8e93a 38%, #ffc42e 62%, #ff4b36);
+      clip-path: inset(calc(100% - var(--energy) * 100%) 0 0);
+      transition: clip-path 0.08s linear;
+    }
+  }
+
+  .shout-call {
+    position: absolute;
+    left: 50%;
+    bottom: 4%;
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding: 0.16em 0.6em 0.2em;
+    white-space: nowrap;
+    color: #fff;
+    background: #05060ad9;
+    border-radius: 0.36em;
+    font-size: clamp(26px, 4.4vw, 76px);
+    line-height: 1.2;
+    transform: translateX(-50%) scale(calc(1 + var(--level) * 0.16));
+    transform-origin: 50% 100%;
+    transition: transform 0.08s linear;
+
+    strong { font-weight: 900; }
+
+    span {
+      min-width: 2.5em;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #ffc42e;
+      text-align: right;
+    }
+  }
+
+  &[data-phase='revealing'] .shout-tower {
+    animation: shout-done 1.1s ease-out forwards;
+  }
+
+  .shout-chip {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 11px;
+    font-size: 13px;
+    color: var(--text-bright);
+    background: var(--surface-strong);
+    border: 1px solid var(--border-mid);
+    border-radius: 999px;
+    pointer-events: auto;
+
+    svg { width: 16px; height: 16px; }
+
+    button {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 0;
+      border-radius: 50%;
+      cursor: pointer;
+
+      &:hover { color: var(--text-bright); background: var(--surface-subtle); }
+      &:focus-visible { outline: 2px solid var(--accent); }
+    }
+  }
+
+  .shout-level {
+    position: relative;
+    width: 46px;
+    height: 6px;
+    overflow: hidden;
+    background: var(--surface-subtle);
+    border-radius: 3px;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: #18d98b;
+      transform: scaleX(var(--level));
+      transform-origin: 0 50%;
+    }
+  }
+}
+
+.control-active .lottery-shout .shout-chip { display: none; }
+
+@keyframes shout-done {
+  0%, 30% { opacity: 1; filter: brightness(1.8); }
+  15%, 45% { filter: brightness(1); }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lottery-shout {
+    .shout-call { transform: translateX(-50%); }
+    &[data-phase='revealing'] .shout-tower { animation: none; opacity: 0; }
+  }
+}

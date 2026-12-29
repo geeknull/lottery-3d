@@ -17,8 +17,8 @@ import { loadPainter } from './registry'
 
 const themes: Record<SceneId, ThemeId> = {
   corona: 'obsidian', mobius: 'festive', lantern: 'obsidian', landscape: 'paper', corridor: 'classic',
-  newspaper: 'paper', 'photo-wall': 'slate', fireworks: 'cyan', 'double-helix': 'obsidian',
-  'golden-fan': 'crimson', original: 'classic', evolution: 'classic',
+  newspaper: 'paper', fireworks: 'cyan', 'double-helix': 'obsidian',
+  departures: 'obsidian', 'neon-street': 'synthwave', capsule: 'paper', original: 'classic', evolution: 'classic',
 }
 
 export function preferredScene(config: LotteryConfig) {
@@ -49,7 +49,7 @@ export function mountStage(host: HTMLElement, config: LotteryConfig, onScene: (i
     const lease = createLotteryScene({ cardList, cardListWinAll, colCount, rowCount })
     release = lease.dispose
     bindStage(original)
-    // 光效初始化失败时保留可用的原版和卡片清理回调。
+    // 光效初始化失败时保留可用的经典舞台和卡片清理回调。
     active = 'original'
   }
 

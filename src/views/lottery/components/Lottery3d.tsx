@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import '../3d/origin-main.css'
 import '../3d/origin-periodictable.css'
 import '../3d/lottery-custom.css'
@@ -16,9 +16,10 @@ import LotteryPresentationControls from './LotteryPresentationControls'
 interface Props {
   cardScene: boolean
   onScene: (id: SceneId) => void
+  children?: ReactNode // 盖在舞台上的玩法层
 }
 
-export default function Lottery3d({ cardScene, onScene }: Props) {
+export default function Lottery3d({ cardScene, onScene, children }: Props) {
   const [resetting, setResetting] = useState(false)
   const status = useSyncExternalStore(STATUS.subscribe, STATUS.getStatus)
   const phase = useSyncExternalStore(STATUS.subscribe, STATUS.getPhase)
@@ -46,6 +47,7 @@ export default function Lottery3d({ cardScene, onScene }: Props) {
       </div>}
       <LotteryWinBanner visible={cardScene} />
       <div id="container"></div>
+      {children}
       <LotteryPresentationControls />
       {cardScene && <div className="lottery-view-controls">
         <span className="lottery-view-hint">

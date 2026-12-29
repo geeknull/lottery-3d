@@ -470,8 +470,7 @@ test.describe('头像风格设置', () => {
       }))
     }, bigRoster)
     await waitReloadReady(page)
-    const src = await page.locator('.element .card-avatar').first().getAttribute('src')
-    expect(src).toContain('linearGradient')
+    await expect(page.locator('.element .card-avatar').first()).toHaveClass(/is-letter/)
   })
 })
 

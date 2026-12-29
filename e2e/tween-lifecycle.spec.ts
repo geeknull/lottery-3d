@@ -51,7 +51,7 @@ async function checkSettled(page: Page) {
   return settled.rotation
 }
 
-test('原版轮播变形时按下鼠标，卡片落位且同一次拖动即可旋转相机', async ({ page }) => {
+test('经典舞台轮播变形时按下鼠标，卡片落位且同一次拖动即可旋转相机', async ({ page }) => {
   await startShowcase(page, 'original')
   const box = (await page.locator('#container').boundingBox())!
   const x = box.x + box.width / 2

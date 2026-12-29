@@ -242,7 +242,7 @@ test('断网首次切换所有舞台，绘制场景与星光名片均能开抽�
   const data = await savedData(page)
   expect((await page.reload())?.fromServiceWorker()).toBe(true)
   await waitStageReady(page)
-  await expect(page.locator('#container')).toHaveAttribute('data-scene', 'golden-fan')
+  await expect(page.locator('#container')).toHaveAttribute('data-scene', SCENES.filter(({ id }) => !isCardScene(id)).at(-1)!.id)
   expect(await savedData(page)).toEqual(data)
 
   await page.locator('.appearance-btn').click()

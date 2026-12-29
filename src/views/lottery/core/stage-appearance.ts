@@ -1,5 +1,5 @@
 // 舞台外观与布局参数：全部即时生效、独立于主题配色与抽奖进度，改动绝不清空已抽结果。
-import { isSceneId, type SceneId } from '../stage/catalog'
+import { isSceneId, toSceneId, type SceneId } from '../stage/catalog'
 import { setTableSwayEnabled } from '../3d/idle-orbit'
 import { removeStoredItem } from './storage-remove'
 
@@ -76,10 +76,10 @@ function normalize(raw: unknown): StageAppearance {
   const obj = raw as Partial<Record<keyof StageAppearance, unknown>>
   const overrides = obj.sceneByPrize
   const sceneByPrize = overrides && typeof overrides === 'object' && !Array.isArray(overrides)
-    ? Object.fromEntries(Object.entries(overrides).filter(([, id]) => isSceneId(id))) : {}
+    ? Object.fromEntries(Object.entries(overrides).flatMap(([prize, id]) => toSceneId(id) ? [[prize, toSceneId(id)]] : [])) : {}
   return {
     // 已有设置升级后保留原来的演出和布局。
-    sceneId: isSceneId(obj.sceneId) ? obj.sceneId : 'original',
+    sceneId: toSceneId(obj.sceneId) ?? 'original',
     sceneByPrize,
     idleLayout: LAYOUTS.has(obj.idleLayout as IdleLayout) ? (obj.idleLayout as IdleLayout) : DEFAULT_STAGE_APPEARANCE.idleLayout,
     autoShowcase: typeof obj.autoShowcase === 'boolean' ? obj.autoShowcase : DEFAULT_STAGE_APPEARANCE.autoShowcase,
@@ -142,7 +142,7 @@ export function updateStageAppearance(patch: Partial<StageAppearance>, mode: 'li
   return mode === 'reload' ? next : applyStageAppearance(next)
 }
 
-// 删除旧偏好，避免下次加载时把空对象当成需要保留原版的旧配置。
+// 删除旧偏好，避免下次加载时把空对象当成需要保留经典舞台的旧配置。
 export function resetStageAppearance(): boolean {
   const saved = removeStoredItem(STAGE_APPEARANCE_KEY)
   applyStageAppearance({ ...DEFAULT_STAGE_APPEARANCE, sceneByPrize: {} })

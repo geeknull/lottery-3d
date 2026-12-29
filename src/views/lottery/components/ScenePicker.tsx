@@ -8,7 +8,7 @@ import { SCENES, type SceneId, isSceneId } from '../stage/catalog'
 import { loadPainter } from '../stage/registry'
 import type { EvolutionFrame } from '../3d/evolution-art'
 
-const sample: Person = { id: '', name: '嘉宾', label: '嘉宾', avatar: '' }
+const sample: Person = { id: '', name: '嘉宾', label: '嘉宾' }
 
 function evolutionPreview({ c, line, dot }: Art, art: typeof import('../3d/evolution-art')) {
   const x = W / 2, y = H / 2, radius = 352
@@ -38,7 +38,7 @@ function evolutionPreview({ c, line, dot }: Art, art: typeof import('../3d/evolu
   art.paintRim(c, frame)
 }
 
-// 缩略图只画一帧，不创建舞台、不读取名单、不解码现场照片。
+// 缩略图只画一帧，不创建舞台、不读取名单。
 function Preview({ id }: { id: SceneId }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -59,10 +59,10 @@ function Preview({ id }: { id: SceneId }) {
       return
     }
     const preview = id === 'evolution' ? import('../3d/evolution-art').then(art => {
-      if (present) evolutionPreview(drawing(c, () => null), art)
+      if (present) evolutionPreview(drawing(c), art)
     }) : loadPainter(id).then(create => {
       if (!present) return
-      create(drawing(c, () => null))({
+      create(drawing(c))({
         title: '一等奖', gift: '', event: '年会', elapsed: 800, count: 1, person: () => sample, population: 100,
         winners: [], phase: 'idle', spin: 0, reveal: 0, reduced: true, compact: true, low: true,
       })

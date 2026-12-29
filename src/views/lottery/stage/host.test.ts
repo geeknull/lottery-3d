@@ -34,7 +34,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('原版与星光名片共用同一组卡片，离开和卸载各回收一次光效', async () => {
+it('经典与星光名片共用同一组卡片，离开和卸载各回收一次光效', async () => {
   updateStageAppearance({ sceneId: 'evolution' })
   await loadSelectedStage()
   expect(lighting).toHaveBeenCalledWith(host)
@@ -51,7 +51,7 @@ it('原版与星光名片共用同一组卡片，离开和卸载各回收一次�
   expect(disposeLighting).toHaveBeenCalledTimes(2)
 })
 
-it('异步光效返回前切回原版时，旧请求不能再挂载', async () => {
+it('异步光效返回前切回经典舞台时，旧请求不能再挂载', async () => {
   updateStageAppearance({ sceneId: 'evolution' })
   const pending = loadSelectedStage()
   updateStageAppearance({ sceneId: 'original' })
@@ -61,7 +61,7 @@ it('异步光效返回前切回原版时，旧请求不能再挂载', async () =
   expect(host.dataset.scene).toBe('original')
 })
 
-it('光效初始化失败时保留原版和卡片清理回调', async () => {
+it('光效初始化失败时保留经典舞台和卡片清理回调', async () => {
   lighting.mockImplementationOnce(() => { throw new Error('模拟光效初始化失败') })
   updateStageAppearance({ sceneId: 'evolution' })
   await loadSelectedStage()

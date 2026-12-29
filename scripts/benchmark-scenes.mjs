@@ -4,7 +4,8 @@ import { parseArgs } from 'node:util'
 const baseURL = process.env.BENCH_URL || 'http://127.0.0.1:18182'
 const scenes = [
   'corona', 'mobius', 'lantern', 'landscape', 'corridor',
-  'newspaper', 'photo-wall', 'fireworks', 'double-helix', 'golden-fan',
+  'newspaper', 'fireworks', 'double-helix',
+  'departures', 'neon-street', 'capsule',
   'original', 'evolution',
 ]
 
@@ -25,9 +26,9 @@ function cases() {
   const selected = values.scene ? [values.scene] : scenes
   const runs = selected.map(sceneId => ({ sceneId, count }))
   if (values.scene === undefined && values.count === undefined) {
-    // 原版 3000 人可能没有足够帧用于统计，保留显式选项单独诊断。
+    // 经典舞台 3000 人可能没有足够帧用于统计，保留显式选项单独诊断。
     runs.push({ sceneId: 'original', count: 1000 })
-    for (const sceneId of ['corona', 'photo-wall', 'evolution']) {
+    for (const sceneId of ['corona', 'neon-street', 'evolution']) {
       for (const n of [1000, 3000]) runs.push({ sceneId, count: n })
     }
   }

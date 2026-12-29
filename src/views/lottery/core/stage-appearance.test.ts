@@ -24,7 +24,7 @@ beforeEach(() => {
 })
 
 describe('stage-appearance', () => {
-  it('新安装使用恒星日冕，老外观保留原版，按奖项覆盖且校验场景 ID', () => {
+  it('新安装使用恒星日冕，老外观保留经典舞台，按奖项覆盖且校验场景 ID', () => {
     expect(sceneForPrize('大奖')).toBe('corona')
     localStorage.setItem('___lottery_appearance___', '{"idleLayout":"grid"}')
     expect(initStageAppearance().sceneId).toBe('original')
@@ -35,7 +35,14 @@ describe('stage-appearance', () => {
     expect(sceneForPrize('大奖', initStageAppearance())).toBe('mobius')
   })
 
-  it('原版默认开场使用 3D 球体、自动轮播、居中标题、底部横排、底部操作栏、开启专注与微晃', () => {
+  it('已下架的舞台换成相近舞台，全场和按奖项的选择都不丢', () => {
+    localStorage.setItem('___lottery_appearance___', '{"sceneId":"photo-wall","sceneByPrize":{"特等奖":"golden-fan","一等奖":"lantern"}}')
+    const prefs = initStageAppearance()
+    expect(prefs.sceneId).toBe('evolution')
+    expect(prefs.sceneByPrize).toEqual({ 特等奖: 'mobius', 一等奖: 'lantern' })
+  })
+
+  it('经典舞台默认开场使用 3D 球体、自动轮播、居中标题、底部横排、底部操作栏、开启专注与微晃', () => {
     expect(getStageAppearance()).toEqual(DEFAULT_STAGE_APPEARANCE)
     expect(IDLE_LAYOUTS.map(item => item.id)).toEqual(['sphere', 'helix', 'grid', 'table'])
     expect(getStageAppearance().autoShowcase).toBe(true)

@@ -221,13 +221,15 @@ test.describe('独立舞台与共用结果', () => {
     }
   })
 
-  test('十个绘制场景逐一开抽，切回原版完整保留流水及姓名', async ({ page }) => {
+  test('全部绘制场景逐一开抽，切回经典舞台完整保留流水及姓名', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     await gotoFresh(page, { storage: initial })
     await page.locator('.prize-item').first().click()
     for (const [index, { id }] of painted.entries()) {
-      if (index === 5) await page.locator('.prize-item').nth(1).click()
+      // 四个默认奖项依次够抽 5、5、2、2 轮，抽完换下一个。
+      const next = [0, 5, 10, 12].indexOf(index)
+      if (next > 0) await page.locator('.prize-item').nth(next).click()
       await page.locator('.appearance-btn').click()
       await selectScene(page, id)
       await page.locator('.drawer-close').click()
@@ -242,11 +244,12 @@ test.describe('独立舞台与共用结果', () => {
       expect(await progress(page)).toBe(saved)
     }
     const saved = await progress(page)
+    const log: { winnerNames: string[] }[] = JSON.parse(saved!).drawLog
     await page.locator('.appearance-btn').click()
     await selectScene(page, 'original')
-    await expect(page.locator('.element.prize')).toHaveCount(10)
+    await expect(page.locator('.element.prize')).toHaveCount(log.flatMap(round => round.winnerNames).length)
     await selectScene(page, 'corona')
-    await expect(page.locator('.scene-results li')).toHaveText(JSON.parse(saved!).drawLog[9].winnerNames)
+    await expect(page.locator('.scene-results li')).toHaveText(log.at(-1)!.winnerNames)
     expect(await progress(page)).toBe(saved)
     expect(errors).toEqual([])
   })
@@ -263,7 +266,7 @@ test.describe('独立舞台与共用结果', () => {
     await page.setViewportSize(wide)
     await gotoFresh(page, { storage: initial })
     await page.locator('.appearance-btn').click()
-    await expect(page.locator('[data-scene-id]')).toHaveCount(12)
+    await expect(page.locator('[data-scene-id]')).toHaveCount(SCENES.length)
     await selectScene(page, 'evolution')
     const population = await page.locator('#container .element').count()
     await expect(backdrop).toBeVisible()
@@ -311,7 +314,7 @@ test.describe('独立舞台与共用结果', () => {
     }
   })
 
-  test('星光名片仅在球面分批展示，平铺、原版和实际抽取都使用完整名单', async ({ page }) => {
+  test('星光名片仅在球面分批展示，平铺、经典舞台和实际抽取都使用完整名单', async ({ page }) => {
     const roster = Array.from({ length: 601 }, (_, i) => '嘉宾' + (i + 1))
     await gotoFresh(page, { storage: {
       ___lottery_appearance___: JSON.stringify({ sceneId: 'evolution', autoShowcase: false }),

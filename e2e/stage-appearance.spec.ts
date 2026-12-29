@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { gotoFresh, drawOneRound, closeBanner, waitStageReady, waitReloadReady } from './helpers'
+import { SCENES } from '../src/views/lottery/stage/catalog'
 
 interface Rect {
   left: number
@@ -33,7 +34,7 @@ async function getCurrent3dLayout(page: Page): Promise<string> {
   })
 }
 
-test('新用户看到恒星日冕，切回原版保留默认配色、自动轮播和布局', async ({ page }) => {
+test('新用户看到恒星日冕，切回经典舞台保留默认配色、自动轮播和布局', async ({ page }) => {
   await page.goto('/')
   await waitStageReady(page)
   await expect(page.locator('#container')).toHaveAttribute('data-scene', 'corona')
@@ -431,7 +432,7 @@ test('外观抽屉优先显示场景，桌面与窄屏下收起和展开设置�
   for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1280, height: 600 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp)
     await page.locator('.appearance-btn').click()
-    await expect(drawer.locator('.scene-options button')).toHaveCount(12)
+    await expect(drawer.locator('.scene-options button')).toHaveCount(SCENES.length)
     for (const section of sections) await expect(section).toHaveAttribute('aria-expanded', 'false')
     await expect(drawer.locator('.drawer-layout-btn, .drawer-theme-btn, .drawer-seg')).toHaveCount(0)
     if (vp.height >= 720) await expect(sections[2]).toBeInViewport({ ratio: 0.99 })
@@ -445,7 +446,7 @@ test('外观抽屉优先显示场景，桌面与窄屏下收起和展开设置�
   }
 })
 
-test('原版星空在窗口仅高度变化时同步调整绘图尺寸', async ({ page }) => {
+test('经典舞台星空在窗口仅高度变化时同步调整绘图尺寸', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await gotoFresh(page, { storage: {
     ___lottery_appearance___: JSON.stringify({ sceneId: 'original', autoShowcase: false, backdropStars: 'on' }),

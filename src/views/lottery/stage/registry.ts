@@ -11,10 +11,11 @@ const painters = {
   landscape: () => import('../scenes/landscape'),
   corridor: () => import('../scenes/corridor'),
   newspaper: () => import('../scenes/newspaper'),
-  'photo-wall': () => import('../scenes/photo-wall'),
   fireworks: () => import('../scenes/fireworks'),
   'double-helix': () => import('../scenes/concert'),
-  'golden-fan': () => import('../scenes/golden-fan'),
+  departures: () => import('../scenes/departures'),
+  'neon-street': () => import('../scenes/neon-street'),
+  capsule: () => import('../scenes/capsule'),
 } satisfies Record<PaintedSceneId, () => Promise<{ default: ScenePainter }>>
 
 export async function loadPainter(id: PaintedSceneId): Promise<ScenePainter> {

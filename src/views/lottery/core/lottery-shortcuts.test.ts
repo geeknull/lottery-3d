@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { getShortcutAction } from './lottery-shortcuts'
+import { afterEach, describe, it, expect } from 'vitest'
+import { getShortcutAction, releasePointerFocus } from './lottery-shortcuts'
 
 function keyEvent(key: string, targetTag = 'BODY') {
   const target = document.createElement(targetTag === 'BODY' ? 'div' : targetTag)
@@ -87,5 +87,28 @@ describe('getShortcutAction', () => {
     expect(getShortcutAction(keyEvent('f'), true)).toBeNull()
     expect(getShortcutAction(keyEvent('r'), true)).toBeNull()
     expect(getShortcutAction(keyEvent('R'), true)).toBeNull()
+  })
+})
+
+describe('鼠标点过按钮后让出焦点', () => {
+  afterEach(() => { document.body.replaceChildren() })
+
+  function focusAndClick(html: string, detail: number) {
+    document.body.innerHTML = html
+    const button = document.querySelector('button')!
+    button.focus()
+    button.addEventListener('click', releasePointerFocus)
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+    return document.activeElement === button
+  }
+
+  it('鼠标点击后空格不再落在按钮上', () => {
+    expect(focusAndClick('<button>全屏</button>', 1)).toBe(false)
+  })
+
+  it('键盘激活、弹窗和展开菜单的按钮保留焦点', () => {
+    expect(focusAndClick('<button>全屏</button>', 0)).toBe(true)
+    expect(focusAndClick('<div role="dialog"><button>关闭</button></div>', 1)).toBe(true)
+    expect(focusAndClick('<button aria-haspopup="menu">更多</button>', 1)).toBe(true)
   })
 })

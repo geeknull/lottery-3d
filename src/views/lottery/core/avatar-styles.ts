@@ -1,7 +1,7 @@
 // 头像风格注册表：把"生成款头像"抽象成可选风格，供配置面板选择、buildCards 生成。
 import { createAvatar } from '@dicebear/core'
 import { funEmoji, bottts } from '@dicebear/collection'
-import { avatarInitial, generateAvatar as letterAvatar, hashCode } from './avatar'
+import { avatarInitial, generateAvatar as letterAvatar, hashCode, rememberLetter } from './avatar'
 
 export interface AvatarStyle {
   id: string
@@ -48,7 +48,12 @@ function richAvatar(name: string): string {
     `<text x="50" y="53" text-anchor="middle" dominant-baseline="central" ` +
     `font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="44" font-weight="600" ` +
     `fill="rgba(255,255,255,0.95)">${ch}</text></svg>`
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+  // 与上面的 SVG 同一构图：右上微光、细内环、斜向渐变。SVG 的 0° 朝右，CSS 的 0° 朝上，相差 90°。
+  const background =
+    'radial-gradient(circle at 78% 20%, #ffffff17 0 30%, #fff0 30.6%),' +
+    'radial-gradient(closest-side, #fff0 86.2%, #ffffff29 87% 89%, #fff0 89.8%),' +
+    `linear-gradient(${ang + 90}deg, ${c1}, ${c2})`
+  return rememberLetter('data:image/svg+xml;utf8,' + encodeURIComponent(svg), name, background)
 }
 
 export const AVATAR_STYLES: AvatarStyle[] = [

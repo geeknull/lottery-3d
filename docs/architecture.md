@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `src/views/lottery/core/` | 抽奖算法、状态机、命令编排、持久化、公平验证、双屏通信、外观与主题状态、头像与音频 | 可被 `components/` 引用；纯逻辑模块尽量不依赖 `lottery-config.ts` 单例以便单测 |
 | `src/views/lottery/stage/` | 场景目录、生命周期、只读展示数据、统一驱动与分组 | 控制器经 `StageDriver` 调度演出，宿主注入显示数据 |
-| `src/views/lottery/scenes/` | 十套新场景的绘图与动效 | 只消费画面数据，不接触抽奖算法、存档、音频或浏览器事件 |
+| `src/views/lottery/scenes/` | 各画布舞台的绘图与动效 | 只消费画面数据，不接触抽奖算法、存档、音频或浏览器事件 |
 | `src/views/lottery/3d/` | CSS3D 场景初始化、镜头计算、布局变换、旋转与揭晓动画、卡片 DOM 构建 | 通过 `SceneData`（`src/views/lottery/3d/3d-scene-data.ts`）注入数据，**不反向 import `lottery-config.ts`** |
 | `src/views/lottery/components/` | React 界面组件、抽屉/弹窗面板、事件接线与错误边界 | 通过 `useSyncExternalStore` 订阅运行状态、主题与外观；通过 `dispatchLotteryCommand` 触发抽奖动作 |
 
@@ -45,32 +45,34 @@ stateDiagram-v2
 - **唯一命令入口**：本地按钮、键盘快捷键（`src/views/lottery/core/lottery-shortcuts.ts`）与双屏控制窗全部通过 `dispatchLotteryCommand`（`src/views/lottery/core/lottery-controller.ts`）派发 `LotteryCommand`（`src/views/lottery/core/lottery-commands.ts`），接线层不自行判断阶段或直接调用算法与 3D 接口。
 - **停止先落盘后演出**：`stop()` 在第一个 `await` 前同步将阶段切为 `revealing` 以挡住任何来源的并发重复停止；随后只调用一次 `getRandomCard()` 抽取结果并立即持久化，再播放减速与飞卡演出。
 - **跳过与重放不碰随机流**：`skipReveal` 与 `replayReveal` 只使用已保存的 `RevealResult`，不接触随机数发生器。跳过时先撤销当前 `presentation` 所有权再 `abort()`，避免旧 Promise 随后完成时二次公布结果或覆盖新阶段。
-- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（原版和星光名片回到平铺）并清除无效的中奖聚焦状态。
+- **作废与撤销即时失效展示**：`getLastReveal()` 校验对应流水记录未被撤销且所有赢家仍在奖项有效中奖列表中；一旦作废或撤销，页面返回待机画面（经典和星光名片回到平铺）并清除无效的中奖聚焦状态。
 - **轮播与倒计时取消安全**：`src/views/lottery/core/lottery-showcase.ts` 通过单调递增的 `generation` 与 `layoutOwner` 管理轮播所有权；新命令停止轮播后，旧布局即使完成也无权改动阶段。拖拽、滚轮、复位视角或被拒绝的开抽与重放指令通过 `stopShowcase({ finish: true })` 把卡片和相机送到目标位置，恢复拖动。新布局或揭晓接手时仍取消旧动画，从当前位置过渡。开抽前的 3-2-1 倒计时通过 `AbortSignal` 取消。
+
+- **全场呐喊只发停止命令**：`src/views/lottery/core/shout-mic.ts` 接入话筒并只输出音量，`src/views/lottery/core/shout-meter.ts` 把音量换算成进度，按现场底噪自动调整门槛。`LotteryShout`（`src/views/lottery/components/LotteryShout.tsx`）在满格时派发一次 `stop`，与按钮走同一条路径，不接触随机数。关闭玩法或话筒断开时释放话筒。
 
 ### 全局快捷键边界
 
 `useLotteryShortcuts` 监听全局按键：空格 / `PageDown` / `PageUp` / `Enter` / `B` 触发 `toggleDraw`（适配常见翻页笔），`F` 切换全屏，`R` 执行视角复位。以下场景自动屏蔽快捷键：
 
 - 存在输入控件焦点（`input`、`textarea`、`select`、`contenteditable`、`[role="textbox"]`）；
-- 焦点在按钮或链接上时，空格与 `Enter` 保留原生激活行为；
+- 用键盘把焦点移到按钮或链接上时，空格与 `Enter` 保留原生激活行为。鼠标或触摸点过按钮后焦点会立即释放，下一次空格仍用于抽奖；
 - 任意模态面板、确认框、过期提示或 `[role="dialog"]` / `[aria-modal="true"]` 打开时。
 
 ## 同一套抽奖流程如何切换舞台
 
-`src/views/lottery/stage/host.ts` 持有当前舞台。待机或定格时改外观走 `applyScene`，选奖走 `selectPrize`，两者都先进入 `transitioning`。加载选中的分块后释放旧舞台，异步回调按挂载版本失效。只有宿主卸载才销毁抽奖流程。定格时换场复用仍有效的 `RevealResult` 和组号，不写流水、不重复播放中奖音效。分块不可用时优先保留已有舞台，首次加载失败则回到原版并提示。
+`src/views/lottery/stage/host.ts` 持有当前舞台。待机或定格时改外观走 `applyScene`，选奖走 `selectPrize`，两者都先进入 `transitioning`。加载选中的分块后释放旧舞台，异步回调按挂载版本失效。只有宿主卸载才销毁抽奖流程。定格时换场复用仍有效的 `RevealResult` 和组号，不写流水、不重复播放中奖音效。分块不可用时优先保留已有舞台，首次加载失败则回到经典舞台并提示。
 
-十套画布舞台经 `src/views/lottery/stage/data.ts` 取得只读显示字段。开抽时固定候选名单，重名按完整名单加工号或部门。画面可以循环显示部分候选人，实际抽取仍使用完整有序奖池。`src/views/lottery/stage/canvas.ts` 管理画布、缩放、帧时钟和取消信号。待机限速，持续慢帧时降低分辨率和装饰密度，定格后停止连续绘制。系统减少动态效果时直接定格。超过 12 人用文字总榜，分组后继续使用场景专属构图。
+画布舞台经 `src/views/lottery/stage/data.ts` 取得只读显示字段。开抽时固定候选名单，重名按完整名单加工号或部门。画面可以循环显示部分候选人，实际抽取仍使用完整有序奖池。`src/views/lottery/stage/canvas.ts` 管理画布、缩放、帧时钟和取消信号。待机限速，持续慢帧时降低分辨率和装饰密度，定格后停止连续绘制。系统减少动态效果时直接定格。超过 12 人用文字总榜，分组后继续使用场景专属构图。
 
-新增画布场景时在 `src/views/lottery/stage/catalog.ts` 登记稳定 ID 与名称，在 `src/views/lottery/stage/registry.ts` 注册动态加载器，在宿主选择默认控件配色，并同步导入工具的允许列表。外观抽屉的缩略图只绘制一次示例数据。
+新增画布场景时在 `src/views/lottery/stage/catalog.ts` 登记稳定 ID 与名称，在 `src/views/lottery/stage/registry.ts` 注册动态加载器，在宿主选择默认控件配色，并同步导入工具的允许列表。下架舞台时在同一文件的 `RETIRED` 里指定替代舞台，旧偏好和旧活动文件夹才能继续使用。外观抽屉的缩略图只绘制一次示例数据。
 
-## 原版和星光名片的 3D 场景生命周期与渲染管线
+## 经典和星光名片的 3D 场景生命周期与渲染管线
 
 两套姓名卡舞台由 `isCardScene` 识别。彼此切换时宿主保留 CSS3D 实例、卡片和相机，只挂载或释放星光名片的光效。离开姓名卡舞台时先清理光效及订阅，再释放场景租约。
 
 `src/views/lottery/3d/evolution-lighting.ts` 在原有动画循环中读取相机投影，拖拽和缩放只更新高光层的变换。形态、演出状态、尺寸或偏好变化时才调用 `src/views/lottery/3d/evolution-art.ts` 重绘装饰。名单达到 500 人时减少装饰并停用背景动效。
 
-大名单在星光名片球面上由 `src/views/lottery/3d/evolution-sphere.ts` 轮换显示，每次最多 300 张。球面坐标可以复用，卡片 ID、索引和奖池顺序不变。刹停后冻结背景，中奖卡不受批次限制。切回原版时恢复全员球面坐标。
+大名单在星光名片球面上由 `src/views/lottery/3d/evolution-sphere.ts` 轮换显示，每次最多 300 张。球面坐标可以复用，卡片 ID、索引和奖池顺序不变。刹停后冻结背景，中奖卡不受批次限制。切回经典舞台时恢复全员球面坐标。
 
 `Lottery3d`（`src/views/lottery/components/Lottery3d.tsx`）通过宿主调用 `createLotteryScene(sceneData)`（`src/views/lottery/3d/3d.ts`）并持有租约对象：
 
@@ -116,12 +118,13 @@ stateDiagram-v2
 
 | 风格 ID | 名称 | 特性 |
 | --- | --- | --- |
-| `letter-rich` | 渐变首字（默认，也是大名单降级目标） | 零依赖 SVG，宝石色调渐变底与首字 |
+| `letter-rich` | 渐变首字（默认，也是大名单降级目标） | 宝石色调渐变底与首字 |
 | `fun-emoji` | 表情 | 静态内置 `@dicebear/collection` `funEmoji` |
-| `letter` | 纯色首字 | 零依赖 SVG（`src/views/lottery/core/avatar.ts`），同时作为异常兜底 |
+| `letter` | 纯色首字 | 由 `src/views/lottery/core/avatar.ts` 生成，同时作为异常兜底 |
 | `bottts` | 机器人（标记 `heavy: true`） | 静态内置 `@dicebear/collection` `bottts` |
 
 - **大名单降级**：当名单人数超过 `AVATAR_HEAVY_WARN = 500` 且选用重风格时，配置面板给出性能黄字提示；勾选「大名单自动用轻量头像」（`avatarAutoDowngrade`）后，`resolveStyle()` 在建卡时自动降级为 `letter-rich`，面板仍保留用户所选风格。`avatarStyle` 与 `avatarAutoDowngrade` 不参与 `configHash`，切换风格不清空抽奖进度。
+- **首字头像用 CSS 绘制**：姓名卡遇到两种首字头像时，由 `src/views/lottery/3d/3d-card-element.ts` 直接画出底色和文字，不为每人创建一张 SVG 图片。SVG 图片各不相同，数千张同时上屏会占用大量内存并拖慢每一帧。其他位置仍使用同一份 SVG。
 - **Unicode 与 SVG 安全**：`avatarInitial()`（`src/views/lottery/core/avatar.ts`）使用 `Array.from()` 按码点取首字（兼容 Firefox 114，不使用 `Intl.Segmenter` 或 `String.prototype.toWellFormed`），将孤立代理字符（`/\p{Cs}/gu`）替换为 `?` 并转义 `&`、`<`、`>` 为 XML 实体，避免以 emoji、扩展区汉字或特殊符号开头的姓名在 `encodeURIComponent` 或 SVG 解析时抛错白屏。`generateAvatarFor()` 采用两层 `try/catch`，任何风格异常均回退纯色首字直至 `'?'`，保证永不抛出异常。
 
 ## 双屏遥控架构

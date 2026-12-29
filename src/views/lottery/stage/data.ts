@@ -2,7 +2,7 @@ import type { Card, Prize } from '../core/lottery-types'
 import { createWinnerLabeler } from '../core/participant-identity'
 import type { Person } from './art'
 
-const empty: Person = { id: '', name: '', label: '', avatar: '' }
+const empty: Person = { id: '', name: '', label: '' }
 
 // 两种渲染方式的舞台提示都沿用旧配置的小数名额规则。
 export function upcomingDraw(prize: Prize | undefined, population: number) {
@@ -16,7 +16,7 @@ export function upcomingDraw(prize: Prize | undefined, population: number) {
 export function stageData(cards: readonly Card[]) {
   const labelOf = createWinnerLabeler(cards)
   const people = new Map(cards.map(card => [card.id, {
-    id: card.id, name: card.name, avatar: card.avatar, label: labelOf(card),
+    id: card.id, name: card.name, label: labelOf(card),
   }]))
   const person = (card: Card) => people.get(card.id) ?? empty
   return {

@@ -21,9 +21,12 @@ const VALID_THEMES = new Set(['paper', 'slate', 'crimson', 'obsidian', 'cyan', '
 const VALID_AVATAR_STYLES = new Set(['letter-rich', 'fun-emoji', 'letter', 'bottts'])
 const VALID_MUSIC_PRESETS = new Set(['auto', 'game-show', 'neon-party', 'neo-chinese', 'gala', 'film'])
 const VALID_SCENES = new Set([
-  'corona', 'evolution', 'mobius', 'lantern', 'landscape', 'corridor', 'newspaper', 'photo-wall',
-  'fireworks', 'double-helix', 'golden-fan', 'original',
+  'corona', 'evolution', 'mobius', 'lantern', 'landscape', 'corridor', 'newspaper',
+  'fireworks', 'double-helix', 'departures', 'neon-street', 'capsule', 'original',
 ])
+// 已下架的舞台。旧文件夹照常通过校验，导入时由浏览器换成相近舞台；新建时不能再选。
+const RETIRED_SCENES = new Set(['photo-wall', 'golden-fan'])
+const isKnownScene = id => VALID_SCENES.has(id) || RETIRED_SCENES.has(id)
 const VALID_LAYOUTS = new Set(['sphere', 'helix', 'grid', 'table'])
 const VALID_PRIZE_DOCKS = new Set(['bottom', 'left', 'top'])
 const VALID_ACTION_DOCKS = new Set(['bottom', 'with-prizes'])
@@ -971,7 +974,7 @@ function prizeSceneError(overrides) {
   if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) return '必须是奖项 ID 到场景 ID 的对象'
   for (const [prizeId, sceneId] of Object.entries(overrides)) {
     if (!prizeId.trim()) return '不允许空奖项 ID'
-    if (!VALID_SCENES.has(sceneId)) return `「${prizeId}」的场景无效`
+    if (!isKnownScene(sceneId)) return `「${prizeId}」的场景无效`
   }
 }
 
@@ -1068,7 +1071,7 @@ export function validateEventFolder(dirPath) {
             errors.push('event.json 的 appearance 必须是对象')
           } else {
             const a = parsed.appearance
-            if ('sceneId' in a && !VALID_SCENES.has(a.sceneId)) errors.push('appearance.sceneId 无效')
+            if ('sceneId' in a && !isKnownScene(a.sceneId)) errors.push('appearance.sceneId 无效')
             if ('sceneByPrize' in a) {
               const reason = prizeSceneError(a.sceneByPrize)
               if (reason) errors.push(`appearance.sceneByPrize ${reason}`)
@@ -1681,7 +1684,7 @@ build 常用选项：
   --theme <id>                主题配色（paper | slate | crimson | obsidian | cyan | festive | violet | emerald | classic | amber | synthwave | matrix）
   --scene <id>                默认舞台（${[...VALID_SCENES].join(' | ')}）
   --scene-by-prize <json>     按奖项替换舞台设置，如 '{"特等奖":"fireworks"}'，用 '{}' 清空
-  --layout <id>               原版和星光名片默认形态（sphere | helix | grid | table）
+  --layout <id>               经典和星光名片默认形态（sphere | helix | grid | table）
   --music-preset <id>         内置配乐（${[...VALID_MUSIC_PRESETS].join(' | ')}）
                               auto 跟随舞台，其他 ID 固定曲目，增量导入时省略保留原选择
   --clear-custom-music        未提供新音频文件时清除已上传的音乐，恢复内置配乐

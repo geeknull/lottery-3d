@@ -126,11 +126,28 @@
   background-color: var(--card-avatar-bg);
   border: 1.5px solid var(--card-avatar-border);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.20);
+  --avatar-size: 82px;
+}
+
+/* 首字头像由 CSS 直接绘制，字号随头像尺寸等比。 */
+.card-avatar.is-letter {
+  box-sizing: border-box;
+  background-clip: padding-box !important; /* 行内 background 简写会重置它 */
+  color: rgba(255, 255, 255, 0.95);
+  font: 600 calc(var(--avatar-size) * 0.44) / calc(var(--avatar-size) - 3px) 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  text-align: center;
+  text-shadow: none;
+}
+
+.card-avatar.is-letter.is-plain {
+  font-size: calc(var(--avatar-size) * 0.52);
+  font-weight: 400;
 }
 
 :root[data-theme-style='cyber'] .card-avatar {
   height: 92px;
   width: 92px;
+  --avatar-size: 92px;
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
   box-shadow: none;
 }

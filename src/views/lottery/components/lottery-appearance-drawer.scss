@@ -643,7 +643,8 @@
   .appearance-drawer {
     .drawer-header { padding-block: 8px; line-height: 1.35; }
     .drawer-group { padding-block: 7px 10px; gap: 6px; }
-    .scene-picker .scene-options { row-gap: 5px; }
+    // 矮屏每行多放一个，下方的布局和高级设置仍留在首屏。
+    .scene-picker .scene-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
     .scene-scope { min-height: 24px; }
     .drawer-section-toggle { min-height: 40px; }
   }

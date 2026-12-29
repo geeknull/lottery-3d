@@ -5,7 +5,6 @@ export interface Person {
   readonly id: string
   readonly name: string
   readonly label: string
-  readonly avatar: string
 }
 export interface Frame {
   readonly phase: 'idle' | 'spinning' | 'revealing' | 'presenting'
@@ -38,7 +37,6 @@ export interface Art {
   lettering(str: string, x: number, y: number, size: number, color: Paint, face?: string, weight?: number, gap?: number, align?: CanvasTextAlign, maxWidth?: number): void
   // 在主画布上用逻辑坐标绘制一次，后续按键复用透明离屏图。仅用于与名单、时钟无关的背景。
   layer(key: string, draw: () => void): void
-  avatar(person: Person): HTMLImageElement | null
 }
 export interface ScenePainter {
   (art: Art): (frame: Frame) => void

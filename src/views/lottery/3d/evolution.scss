@@ -34,13 +34,14 @@
     .details { color: #bde7f2; }
   }
   .card-avatar {
+    --avatar-size: 78px;
     width: 78px;
     height: 78px;
     border: 1.5px solid #a3e6f2a6;
     box-shadow: none;
   }
   // 仅收敛生成的首字头像，保留上传照片的肤色。
-  &:not(.is-large-roster) .element:not(.prize) .card-avatar[src^='data:image/svg+xml;utf8,'] {
+  &:not(.is-large-roster) .element:not(.prize) .card-avatar:is(.is-letter, [src^='data:image/svg+xml;utf8,']) {
     filter: saturate(.64) brightness(1.13);
   }
   &.is-large-roster .element:not(.winner-current) {
@@ -73,7 +74,7 @@
     }
   }
   .winner-current {
-    .card-avatar { width: 69px; height: 69px; }
+    .card-avatar { --avatar-size: 69px; width: 69px; height: 69px; }
     .symbol { font-size: calc(var(--winner-name-size) * 1.12); }
   }
 }
