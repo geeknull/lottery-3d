@@ -52,6 +52,15 @@ export function toggleFullscreen() {
   }
 }
 
+// 鼠标点过的按钮不保留焦点，否则接着按空格或翻页笔会再次触发那个按钮，而不是开始抽奖。
+// 键盘激活（detail 为 0）、弹窗内的按钮和展开菜单的按钮不处理，焦点顺序保持原样。
+export function releasePointerFocus(event: MouseEvent) {
+  if (!event.detail || !(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLElement>('button, a[href], summary, [role="button"]')
+  if (!button || button.closest('[role="dialog"], [aria-modal="true"], dialog, [aria-haspopup]')) return
+  if (button.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
+}
+
 export function useLotteryShortcuts() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -69,6 +78,11 @@ export function useLotteryShortcuts() {
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // 捕获阶段先于按钮自身的处理，随后打开的确认框不会把焦点还给它。
+    window.addEventListener('click', releasePointerFocus, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('click', releasePointerFocus, true)
+    }
   }, [])
 }
