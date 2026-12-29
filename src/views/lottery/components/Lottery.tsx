@@ -11,6 +11,7 @@ import LotteryAppearanceDrawer from './LotteryAppearanceDrawer'
 import LotteryConfigPanel from './LotteryConfigPanel'
 import LotteryFairness from './LotteryFairness'
 import LotteryHistory from './LotteryHistory'
+import LotteryShout from './LotteryShout'
 import LotterySkillDialog from './LotterySkillDialog'
 import LotteryUpdateBanner from './LotteryUpdateBanner'
 import LotteryCompatNotice from './LotteryCompatNotice'
@@ -49,6 +50,7 @@ export default function Lottery() {
   const [showFairness, setShowFairness] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [showSkill, setShowSkill] = useState(false)
+  const [shout, setShout] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const moreMenuRef = useRef<HTMLDivElement>(null)
   const { connected: controlConnected, exit: exitDualScreen } = useDisplaySync() // 控制窗连上后自动隐藏操作 UI
@@ -207,6 +209,21 @@ export default function Lottery() {
                 <button
                   type="button"
                   role="menuitem"
+                  className="more-menu-item shout-btn"
+                  aria-label="全场呐喊"
+                  onClick={() => { setShowMore(false); setShout(on => !on) }}
+                >
+                  <span className="more-menu-main">
+                    <svg className="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+                    </svg>
+                    <span>{shout ? '关闭全场呐喊' : '全场呐喊'}</span>
+                  </span>
+                  <small>喊满能量自动停</small>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
                   className="more-menu-item skill-btn"
                   aria-label="数据导入 Skill"
                   onClick={() => { setShowMore(false); setShowAppearance(false); setShowSkill(true) }}
@@ -319,7 +336,9 @@ export default function Lottery() {
 
       <div className="lottery-content">
         <LotteryPrize />
-        <Lottery3d cardScene={cardScene} onScene={setScene} />
+        <Lottery3d cardScene={cardScene} onScene={setScene}>
+          {shout && <LotteryShout onClose={() => setShout(false)} />}
+        </Lottery3d>
         <LotteryAction cardScene={cardScene} openScenes={() => setShowAppearance(v => !v)} />
       </div>
     </div>
