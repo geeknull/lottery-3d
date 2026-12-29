@@ -149,7 +149,7 @@ describe('lottery-pack CLI 核心能力', () => {
     expect(appearance).toEqual({ sceneId: id, sceneByPrize })
   })
 
-  it('命令行可同时写入舞台、奖项舞台和原版形态，增量更新仅覆盖显式提供的字段', async () => {
+  it('命令行可同时写入舞台、奖项舞台和经典舞台形态，增量更新仅覆盖显式提供的字段', async () => {
     const script = join(import.meta.dirname, 'lottery-pack.mjs')
     execFileSync(process.execPath, [
       script, 'build', '--out', workDir, '--scene', 'original', '--layout', 'helix',
@@ -165,10 +165,16 @@ describe('lottery-pack CLI 核心能力', () => {
 
   it('按奖项表中重名、后缀冲突的顺序验证舞台设置', async () => {
     writeFileSync(join(workDir, 'prizes.csv'), '名称,总数\n幸运奖,1\n幸运奖-2,1\n幸运奖,1')
-    const valid = await buildEventFolder({ out: workDir, sceneByPrize: { '幸运奖-3': 'photo-wall' } })
+    const valid = await buildEventFolder({ out: workDir, sceneByPrize: { '幸运奖-3': 'capsule' } })
     expect(valid.validation.errors).toEqual([])
     const bad = await buildEventFolder({ out: workDir, sceneByPrize: { '幸运奖-4': 'newspaper' } })
     expect(bad.validation.errors.join()).toContain('幸运奖-4')
+  })
+
+  it('旧文件夹里已下架的舞台仍通过校验，新建时不能再选', async () => {
+    writeFileSync(join(workDir, 'event.json'), JSON.stringify({ appearance: { sceneId: 'golden-fan', sceneByPrize: { 特等奖: 'photo-wall' } } }))
+    expect(validateEventFolder(workDir).errors).toEqual([])
+    await expect(buildEventFolder({ out: workDir, scene: 'golden-fan' })).rejects.toThrow('--scene')
   })
 
   it('生成前和独立校验时都能拦截未知舞台或不合法的奖项映射', async () => {

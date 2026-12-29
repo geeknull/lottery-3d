@@ -23,8 +23,9 @@ export const sceneMusic: Record<SceneId, ScoreId> = {
   corona: 'game-show', original: 'game-show', evolution: 'game-show',
   'double-helix': 'neon-party', corridor: 'neon-party', fireworks: 'neon-party',
   landscape: 'neo-chinese', lantern: 'neo-chinese',
-  mobius: 'gala', 'golden-fan': 'gala',
-  newspaper: 'film', 'photo-wall': 'film',
+  mobius: 'gala',
+  newspaper: 'film', departures: 'film',
+  'neon-street': 'neon-party', capsule: 'neon-party',
 }
 
 export function prepareMs(id: ScoreId) {

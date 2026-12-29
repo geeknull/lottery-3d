@@ -428,7 +428,7 @@ export default function LotteryAppearanceDrawer({ cardScene = true, onClose }: P
 
           {customColorsOpen && (
             <div className="drawer-custom-panel" ref={revealOptions}>
-              {!cardScene && <p className="drawer-hint">中奖卡色用于「星光名片」和「原版」。</p>}
+              {!cardScene && <p className="drawer-hint">中奖卡色用于「星光名片」和「经典」。</p>}
               {colorSlots.map(row => {
                 const value = customColors[row.slot] ?? null
                 const isCustomPicked = Boolean(value && !row.presets.some(p => p.hex === value))

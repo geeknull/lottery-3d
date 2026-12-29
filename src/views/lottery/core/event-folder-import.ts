@@ -25,7 +25,7 @@ import type { CustomColorSlot, CustomColorsPatch } from './custom-colors'
 import { updateStageAppearance } from './stage-appearance'
 import type { ActionDock, BackdropStarsMode, IdleLayout, PrizeDock, StageAppearance, TitleAlign } from './stage-appearance'
 import { createIdAllocator } from './lottery-config-users'
-import { isSceneId, SCENES, type SceneId } from '../stage/catalog'
+import { SCENES, toSceneId, type SceneId } from '../stage/catalog'
 
 export interface FolderFileEntry {
   path: string // 规范化后的相对路径（`/` 分隔，已剥离统一顶层文件夹名）
@@ -647,7 +647,8 @@ function parseEventJson(rawText: string, errors: string[], warnings: string[]): 
       const app: Partial<StageAppearance> = {}
       const raw = data.appearance
       if ('sceneId' in raw) {
-        if (isSceneId(raw.sceneId)) app.sceneId = raw.sceneId
+        const sceneId = toSceneId(raw.sceneId)
+        if (sceneId) app.sceneId = sceneId
         else errors.push(`event.json 的 appearance.sceneId 无效（可选：${SCENES.map(s => s.id).join(' / ')}）`)
       }
       if ('sceneByPrize' in raw) {
@@ -655,9 +656,10 @@ function parseEventJson(rawText: string, errors: string[], warnings: string[]): 
           errors.push('event.json 的 appearance.sceneByPrize 必须是奖项 ID 到场景 ID 的对象')
         } else {
           const entries: [string, SceneId][] = []
-          for (const [prizeId, sceneId] of Object.entries(raw.sceneByPrize)) {
+          for (const [prizeId, id] of Object.entries(raw.sceneByPrize)) {
+            const sceneId = toSceneId(id)
             if (!prizeId.trim()) errors.push('event.json 的 appearance.sceneByPrize 不允许空奖项 ID')
-            else if (!isSceneId(sceneId)) errors.push(`event.json 的 appearance.sceneByPrize「${prizeId}」场景无效`)
+            else if (!sceneId) errors.push(`event.json 的 appearance.sceneByPrize「${prizeId}」场景无效`)
             else entries.push([prizeId, sceneId])
           }
           app.sceneByPrize = Object.fromEntries(entries)

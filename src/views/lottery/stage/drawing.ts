@@ -1,6 +1,6 @@
 import { clamp, H, pi, sans, tau, W, type Art } from './art'
 
-export function drawing(c: CanvasRenderingContext2D, avatar: Art['avatar'], ambient?: HTMLCanvasElement): Art {
+export function drawing(c: CanvasRenderingContext2D, ambient?: HTMLCanvasElement): Art {
   let background: { key: string; image: HTMLCanvasElement } | undefined
   const glow: Art['glow'] = (x, y, rx, ry, color, opacity) => {
     if (opacity <= 0 || rx <= 0 || ry <= 0) return
@@ -19,7 +19,7 @@ export function drawing(c: CanvasRenderingContext2D, avatar: Art['avatar'], ambi
   }
 
   return {
-    c, avatar, glow,
+    c, glow,
     alpha(opacity, draw) {
       if (opacity < .002) return
       c.save()
