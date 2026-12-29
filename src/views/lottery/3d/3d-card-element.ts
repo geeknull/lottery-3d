@@ -2,6 +2,7 @@ import { scene, objects } from './3d-core';
 import { getSceneData } from './3d-scene-data';
 import { CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import type { Card } from '../core/lottery-types';
+import { letterAvatarOf } from '../core/avatar';
 
 // 构建单张卡片的 DOM（纯 DOM，不碰 three.js，便于单测）。
 // 名字、工号与部门都来自用户名单，必须用 textContent，绝不能用 innerHTML——
@@ -16,11 +17,21 @@ export function createCardElement(card: Card, isPrize: boolean): HTMLDivElement 
     element.classList.add('prize');
   }
 
-  const imgEle = document.createElement('img');
-  imgEle.src = card.avatar;
-  imgEle.alt = '';
-  imgEle.className = 'card-avatar';
-  element.appendChild(imgEle);
+  const letter = letterAvatarOf(card.avatar);
+  if (letter) {
+    const badge = document.createElement('div');
+    badge.className = 'card-avatar is-letter' + (letter.plain ? ' is-plain' : '');
+    badge.setAttribute('aria-hidden', 'true');
+    badge.style.background = letter.background;
+    badge.textContent = letter.text;
+    element.appendChild(badge);
+  } else {
+    const imgEle = document.createElement('img');
+    imgEle.src = card.avatar;
+    imgEle.alt = '';
+    imgEle.className = 'card-avatar';
+    element.appendChild(imgEle);
+  }
 
   const symbol = document.createElement('div');
   symbol.className = 'symbol';

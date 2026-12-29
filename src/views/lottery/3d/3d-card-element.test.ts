@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createCardElement } from './3d-card-element'
 import type { Card } from '../core/lottery-types'
+import { generateAvatarFor } from '../core/avatar-styles'
 
 // 业务模块加载时有调试日志，保持测试输出干净
 vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -55,5 +56,26 @@ describe('卡片身份显示', () => {
     const el = createCardElement(card({ employeeId: '<i>1</i>', department: '<b>x</b>' }), false)
     expect(el.querySelector('.details')?.children).toHaveLength(0)
     expect(el.querySelector('.details')?.textContent).toBe('<i>1</i>')
+  })
+})
+
+describe('卡片头像', () => {
+  it.each(['letter-rich', 'letter'])('%s 首字头像直接绘制，不加载图片', style => {
+    const el = createCardElement(card({ name: '张三', avatar: generateAvatarFor('张三', style) }), false)
+    const badge = el.querySelector('.card-avatar.is-letter')
+    expect(badge?.textContent).toBe('张')
+    expect(el.querySelector('img')).toBeNull()
+  })
+
+  it('首字是尖括号时按纯文本显示', () => {
+    const el = createCardElement(card({ name: '<b>', avatar: generateAvatarFor('<b>') }), false)
+    expect(el.querySelector('.is-letter')?.textContent).toBe('<')
+    expect(el.querySelector('.is-letter')?.children).toHaveLength(0)
+  })
+
+  it('上传照片和图案头像仍是图片', () => {
+    for (const avatar of ['data:image/webp;base64,AA', generateAvatarFor('张三', 'fun-emoji')]) {
+      expect(createCardElement(card({ avatar }), false).querySelector('img')?.src).toBe(avatar)
+    }
   })
 })
